@@ -152,6 +152,8 @@ class Store:
 
     def delete_file(self, path: str):
         self.replace_file(path, "-", "-", [], [], [])
+        self.conn.execute("DELETE FROM files WHERE path = ?", (path,))
+        self.conn.commit()
 
     def prune_missing(self, present_paths: set[str]):
         rows = self.conn.execute("SELECT path FROM files").fetchall()
