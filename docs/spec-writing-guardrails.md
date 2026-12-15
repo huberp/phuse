@@ -14,7 +14,7 @@ The spec ([docs/SPEC.md](SPEC.md)) stays the source of truth. These guardrails g
 | G2.3 | **Adopted** as a guideline (about 200 lines per file; split longer concerns). |
 | G3.1, G3.2 | **Relaxed**: prefer one fact per sentence and 25 words or fewer in new text; no retroactive rewrite. |
 | G5.1, G5.2 | **Not applicable**: `docs/SPEC.md` is a single file and no glossary exists. The requirement headings in `docs/SPEC.md` are the index. |
-| G4.3 | **Adopted**: phuse has no `docs/test-matrix.md`; name the verifying test in `tests/` instead. |
+| G4.3 | **Adopted**: link the verifying test in [docs/test-matrix.md](test-matrix.md). |
 | G6.3 anchor format | Adapted: `REQ-PHUSE-NN` for requirements; sections keep the existing `§n` numbering as their stable anchor. Never renumber or reuse an anchor. |
 
 Everything below is the rule text. Where a rule conflicts with the table above, the table wins.
