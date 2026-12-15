@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from phuse.cli import EXIT_ERROR, main
+from phuse import embedder
 from phuse.embedder import HashEmbedder
 from phuse.indexer import index_repo
 from phuse.store import Store
@@ -55,11 +56,13 @@ def test_cli_commands_run_without_network(no_network, offline_repo, tmp_path):
     assert out.exists()
 
 
-def test_network_failure_is_reported_as_error(no_network, monkeypatch, offline_repo, tmp_path):
+def test_setup_failure_is_reported_as_error(no_network, monkeypatch, offline_repo, tmp_path):
     import urllib.request
 
     db = tmp_path / "idx.db"
     Store(db).close()
+    empty_model_dir = tmp_path / "models"
+    monkeypatch.setattr(embedder, "models_dir", lambda: empty_model_dir)
     monkeypatch.setattr(urllib.request, "urlretrieve", lambda *a, **k: None)
     assert cli(["setup"], offline_repo, db) == EXIT_ERROR
 
