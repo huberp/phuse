@@ -5,9 +5,9 @@ optional ONNX embeddings, SQLite + FTS5 hybrid retrieval with graph expansion
 over class relationships. A CLI for indexing and queries, plus a library layer
 (`phuse.store`, `phuse.indexer`, `phuse.query`) with no network service.
 
-This directory is self-contained: code, tests, spec, and design live only here
-(`docs/SPEC.md`, `docs/DESIGN.md`). Nothing is added at repository top level,
-and the plugin spec/architecture docs (`spec/`, `docs/`) are not touched.
+phuse is a self-contained repository: code, tests, spec, and design live here
+(`docs/SPEC.md`, `docs/DESIGN.md`). It was extracted from the phu-sequential
+plugin repository; that repository no longer carries the phuse sources.
 
 ## Installation
 

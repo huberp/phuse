@@ -13,8 +13,8 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
 | REQ-PHUSE-01 | S-PHUSE-01 | `phuse setup` is the only command that accesses the network | — | run every other command with network access blocked | todo |
-| REQ-PHUSE-02 | S-PHUSE-01 | all artifacts self-contained | — | — | n/t: spec text predates the standalone extraction; artifacts live at the repository top level now |
-| REQ-PHUSE-03 | S-PHUSE-01 | library modules provide the full functionality; CLI is a thin layer | — | import `phuse.store`, `phuse.indexer`, `phuse.query`, `phuse.chunker`, `phuse.embedder` without the CLI | todo |
+| REQ-PHUSE-02 | S-PHUSE-01 | this repository contains all phuse artifacts | — | repository layout: `docs/SPEC.md`, `docs/DESIGN.md`, `src/phuse/`, `tests/` present at top level | todo |
+| REQ-PHUSE-03 | S-PHUSE-01 | library modules provide the full functionality; CLI is a thin layer | — | import `phuse.store`, `phuse.indexer`, `phuse.query`, `phuse.chunker`, `phuse.embedder`, `phuse.prose`, `phuse.graph` without the CLI | todo |
 | REQ-PHUSE-04 | S-PHUSE-01 | no network service | — | — | n/t: no service exists by design (D-PHUSE-01) |
 
 ## 2. Indexing
@@ -62,7 +62,7 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | REQ-PHUSE-22 | S-PHUSE-05 | symbol lookup exact or substring | test_sym_lookup | `phu::SemanticIndex::insert` found by exact symbol | done |
 | REQ-PHUSE-23 | S-PHUSE-05 | exit codes 0/1/2 | — | hit → 0, no hit → 1, error → 2 | todo |
 | REQ-PHUSE-24 | S-PHUSE-05 | machine-readable `--json`, no prompts, no TTY | — | `--json` output parses; command runs without a TTY | todo |
-| REQ-PHUSE-39 | S-PHUSE-05 | `--kind code|spec|all` restriction, expansion obeys it | test_kind_filter | `code` excludes `section`, `spec` keeps only `section` | done |
+| REQ-PHUSE-39 | S-PHUSE-05 | `--kind code\|spec\|all` restriction, expansion obeys it | test_kind_filter | `code` excludes `section`, `spec` keeps only `section` | done |
 | REQ-PHUSE-30 | S-PHUSE-05 | query correction against the index vocabulary, length ≥ 4 | test_query_correction_fixes_typo, test_no_correction_for_known_token, test_natural_word_not_corrected | typo corrected to vocabulary word; known tokens untouched | done |
 | REQ-PHUSE-31 | S-PHUSE-05 | candidate trigram overlap and Damerau-Levenshtein limits, tie-break | test_correction_respects_distance_limit | token beyond the distance limit not corrected | done |
 | REQ-PHUSE-32 | S-PHUSE-05 | corrected-only ranking, `corrections` field | test_query_correction_fixes_typo | every result carries the applied corrections | done |

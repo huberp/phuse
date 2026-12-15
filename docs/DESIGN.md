@@ -8,13 +8,13 @@ requirements it serves. Anchors are never renumbered or reused.
 
 | Anchor | Decision (one line) | Requirements |
 | --- | --- | --- |
-| D-PHUSE-01 | Library layer without a service; the CLI is a thin consumer | REQ-PHUSE-03, REQ-PHUSE-04 |
+| D-PHUSE-01 | Library layer without a service; the CLI is a thin consumer | REQ-PHUSE-01, REQ-PHUSE-03, REQ-PHUSE-04 |
 | D-PHUSE-02 | Symbol-boundary chunking from the tree-sitter AST | REQ-PHUSE-10 |
 | D-PHUSE-03 | Embedding text order: doc comment, context, symbol, signature, body | REQ-PHUSE-12 |
 | D-PHUSE-04 | Doc comments attach to the following chunk | REQ-PHUSE-11 |
 | D-PHUSE-05 | Split large functions, merge small declarations | REQ-PHUSE-13, REQ-PHUSE-14 |
 | D-PHUSE-06 | Line-window fallback on parser errors | REQ-PHUSE-15 |
-| D-PHUSE-07 | Quantized ONNX MiniLM via `onnxruntime` + `tokenizers` | REQ-PHUSE-25 |
+| D-PHUSE-07 | Quantized ONNX MiniLM via `onnxruntime` + `tokenizers` | REQ-PHUSE-25, REQ-PHUSE-26 |
 | D-PHUSE-08 | Deterministic hash embedder as degraded mode | REQ-PHUSE-27 |
 | D-PHUSE-09 | One SQLite file per repo with FTS5 | REQ-PHUSE-09 |
 | D-PHUSE-10 | Vectors as float32 BLOBs with NumPy brute force | REQ-PHUSE-20 |
@@ -31,13 +31,15 @@ requirements it serves. Anchors are never renumbered or reused.
 | D-PHUSE-21 | GraphML export via stdlib `xml.etree`; ids are chunk ids; unresolved endpoints become external nodes in unfiltered exports, cause edge drops under a kind filter | REQ-PHUSE-40 to REQ-PHUSE-42 |
 | D-PHUSE-22 | Edges carry their source file; per-file replacement on re-index | REQ-PHUSE-43 |
 | D-PHUSE-23 | Symbols from the full declarator path: qualified identifiers keep every `Class::` segment | REQ-PHUSE-44 |
+| D-PHUSE-24 | Incremental maintenance without a watcher; fixed file selection | REQ-PHUSE-06, REQ-PHUSE-07, REQ-PHUSE-08 |
 
 ## D-PHUSE-01: Library layer without a service
 
 `index_repo(store, embedder, repo)` and `search(store, embedder, query)` are
 the two primary API entry points. The CLI consumes only this layer. A future
 MCP server or hook adapter consumes the same library (REQ-PHUSE-03,
-REQ-PHUSE-04).
+REQ-PHUSE-04). phuse runs fully locally; `phuse setup` is the only command
+that touches the network (REQ-PHUSE-01).
 
 ## D-PHUSE-02: Symbol-boundary chunking
 
@@ -81,7 +83,8 @@ The model is `Xenova/all-MiniLM-L6-v2` (quantized ONNX, 384 dim) via
 `onnxruntime` + `tokenizers`, deliberately without
 `sentence-transformers`/`transformers` to keep the dependency load small. Mean
 pooling over the attention mask, L2 normalization; cosine similarity is
-therefore a dot product (REQ-PHUSE-25).
+therefore a dot product (REQ-PHUSE-25). `phuse setup` downloads the tokenizer
+and model once and skips files that already exist (REQ-PHUSE-26).
 
 ## D-PHUSE-08: Deterministic hash embedder as degraded mode
 
@@ -294,3 +297,13 @@ by tests on an out-of-line fixture: constructor, destructor, operator, and
 plain method symbols, the collision prohibition of REQ-PHUSE-44, and the
 unchanged in-class form; the FOR_LATER entry "out-of-line constructor
 symbol collides with class symbol" leaves the list through this step.
+
+## D-PHUSE-24: Incremental maintenance without a watcher
+
+Incrementality comes from the indexer's per-file SHA-256 comparison;
+`--full` bypasses it, and a re-index removes files that disappeared together
+with their chunks and edges (REQ-PHUSE-06, REQ-PHUSE-07). File selection is
+the fixed C/C++ extension set plus `spec/` and `docs/` Markdown, minus
+`.gitignore` entries and excluded directories (REQ-PHUSE-08). No file
+watcher, daemon, or timestamp cache exists; the plain re-scan keeps the CLI
+stateless (D-PHUSE-01, D-PHUSE-11).
