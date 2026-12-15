@@ -92,7 +92,7 @@ title as its first context entry, and the document title MUST appear exactly
 once in the context.
 
 ### REQ-PHUSE-37: Anchor aliases
-An anchor matching `§<n>(.<n>)*`, `REQ-<a>-<b>`, or `D-<n>` occurring in a
+An anchor matching `REQ-<a>-<b>` or `D-<n>` occurring in a
 prose chunk MUST be stored as an alias of that chunk. `phuse sym <anchor>`
 MUST find the chunk through its aliases. The chunk symbol MUST be the heading
 path joined with ` :: `.

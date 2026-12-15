@@ -25,7 +25,7 @@ requirements it serves. Anchors are never renumbered or reused.
 | D-PHUSE-15 | Accepted gap: `#ifdef` branches indexed twice | REQ-PHUSE-10 |
 | D-PHUSE-16 | Typo-tolerant query correction via trigram overlap + edit distance against an index vocabulary | REQ-PHUSE-30 to REQ-PHUSE-34 |
 | D-PHUSE-17 | Heading-based prose chunker for `spec/` + `docs/` Markdown | REQ-PHUSE-35, REQ-PHUSE-36 |
-| D-PHUSE-18 | Spec anchors (`§n`, `REQ-a-b`, `D-nn`) as chunk aliases findable via `phuse sym` | REQ-PHUSE-37 |
+| D-PHUSE-18 | Spec anchors (`REQ-a-b`, `D-nn`) as chunk aliases findable via `phuse sym` | REQ-PHUSE-37 |
 | D-PHUSE-19 | One unified ranking with a post-fusion `--kind` filter | REQ-PHUSE-39 |
 | D-PHUSE-20 | Heading hierarchy as `contains` edges; code↔spec cross-link deferred | REQ-PHUSE-38 |
 | D-PHUSE-21 | GraphML export via stdlib `xml.etree`; ids are chunk ids; unresolved endpoints become external nodes in unfiltered exports, cause edge drops under a kind filter | REQ-PHUSE-40 to REQ-PHUSE-42 |
@@ -195,10 +195,10 @@ fallback path — Markdown cannot fail to parse (REQ-PHUSE-35, REQ-PHUSE-36).
 
 ## D-PHUSE-18: Anchors as aliases
 
-Anchors (`§<n>(.<n>)*`, `REQ-<a>-<b>`, `D-<n>`) found in a chunk's text are
+Anchors (`REQ-<a>-<b>`, `D-<n>`) found in a chunk's text are
 stored in a `chunk_aliases` table. `chunks_for_symbol` falls back to the alias
-table when the exact symbol lookup misses, so `phuse sym REQ-24-17`,
-`phuse sym §22.3`, and `phuse sym D-69` land on the chunk that cites or owns
+table when the exact symbol lookup misses, so `phuse sym REQ-24-17` and
+`phuse sym D-69` land on the chunk that cites or owns
 the anchor — including the decision-index table, whose single chunk carries
 all `D-nn` anchors it lists (REQ-PHUSE-37).
 
@@ -215,9 +215,9 @@ the filter cannot (REQ-PHUSE-39).
 
 Every emitted prose section gets a `contains` edge from its nearest emitted
 ancestor section, stored in the existing `edges` table. Graph expansion
-treats `contains` like `inherits` or `calls`: a hit on `§22` pulls its
+treats `contains` like `inherits` or `calls`: a hit on a section pulls its
 subsections in at score × 0.5 with `via` provenance. The code↔spec cross-link
-(code comments citing `§n` → `specified-by` edges) is deliberately deferred to
+(code comments citing spec anchors → `specified-by` edges) is deliberately deferred to
 its own step; this decision only covers structure internal to the documents
 (REQ-PHUSE-38).
 

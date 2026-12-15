@@ -9,7 +9,7 @@ Checks:
   `D-PHUSE-NN`.
 - G1.6/G6.1: an anchor is defined at most once.
 - G6.5: every `S-PHUSE-NN`, `REQ-PHUSE-NN`, and `D-PHUSE-NN` reference in the
-  scanned documents resolves to a defined anchor. `§n.m`, `D-nn`, and
+  scanned documents resolves to a defined anchor. `D-nn` and
   `REQ-a-b` forms belong to indexed repositories, not to phuse, and are not
   checked.
 
@@ -27,7 +27,7 @@ SCAN_GLOBS = ["docs/*.md", "README.md", ".github/copilot-instructions.md"]
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
 DEFINITION_RE = re.compile(r"^((?:S|REQ|D)-PHUSE-\d+): ")
 TOKEN_RE = re.compile(r"\b((?:S|REQ|D)-PHUSE-\d+)\b")
-MALFORMED_RE = re.compile(r"^((?:S|REQ|D)-PHUSE-\d+|§\d+)")
+MALFORMED_RE = re.compile(r"^((?:S|REQ|D)-PHUSE-\d+)")
 
 
 def scan_files():

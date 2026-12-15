@@ -9,7 +9,7 @@ from .chunker import Chunk, FileResult, _embed_text
 
 MIN_SECTION_CHARS = 200
 HEADING_RE = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
-ANCHOR_RE = re.compile(r"§\d+(?:\.\d+)*|REQ-[A-Za-z0-9]+-[A-Za-z0-9]+|D-\d+")
+ANCHOR_RE = re.compile(r"REQ-[A-Za-z0-9]+-[A-Za-z0-9]+|D-\d+")
 
 
 def _unique(items: list[str]) -> list[str]:
