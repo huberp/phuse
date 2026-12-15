@@ -1,0 +1,172 @@
+"""CLI contract and robustness tests: REQ-PHUSE-21/23/24/27/28/29.
+
+The CLI runs in a subprocess against an isolated HOME (no model cache, so the
+hash-embedder fallback path is exercised) with stdin disabled (no TTY). The
+child resolves `phuse` and its dependencies through PYTHONPATH because an
+editable install may live under the real HOME's user site-packages.
+"""
+
+import json
+import os
+import re
+import site
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from phuse.embedder import HashEmbedder
+from phuse.indexer import index_repo
+from phuse.store import Store
+
+from test_phuse import CPP, GUIDE_MD
+
+CLI_ENTRY = "import sys; from phuse.cli import main; sys.exit(main())"
+REQUIRED_JSON_FIELDS = ("path", "line_start", "symbol", "kind", "score", "via", "snippet")
+HIT_LINE_RE = re.compile(r"^\S+:\d+: .+ \[[a-z-]+\] score=\d")
+
+
+def run_cli(repo: Path, args: list[str], home: Path, timeout: int = 120):
+    env = dict(os.environ)
+    env["HOME"] = str(home)
+    parts = [str(Path(__file__).resolve().parents[1] / "src")]
+    user_site = site.getusersitepackages()
+    if user_site and Path(user_site).is_dir():
+        parts.append(user_site)
+    env["PYTHONPATH"] = os.pathsep.join(parts)
+    return subprocess.run(
+        [sys.executable, "-c", CLI_ENTRY, *args],
+        cwd=repo, env=env, stdin=subprocess.DEVNULL,
+        capture_output=True, text=True, timeout=timeout,
+    )
+
+
+@pytest.fixture()
+def cli_repo(tmp_path: Path):
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    (repo / "src" / "index.cpp").write_bytes(CPP)
+    (repo / "docs").mkdir()
+    (repo / "docs" / "guide.md").write_text(GUIDE_MD)
+    home = tmp_path / "home"
+    home.mkdir()
+    db = tmp_path / "index.db"
+    r = run_cli(repo, ["index", "--db", str(db), "--repo", str(repo)], home)
+    assert r.returncode == 0, r.stderr
+    return repo, db, home
+
+
+def test_q_json_output_contract(cli_repo):
+    repo, db, home = cli_repo
+    r = run_cli(repo, ["q", "ChunkStore", "--json", "--db", str(db), "--repo", str(repo)], home)
+    assert r.returncode == 0, r.stderr
+    data = json.loads(r.stdout)
+    assert data["count"] >= 1
+    for hit in data["results"]:
+        for field in REQUIRED_JSON_FIELDS:
+            assert field in hit, hit
+        assert isinstance(hit["snippet"], str)
+        assert len(hit["snippet"]) <= 400
+
+
+def test_q_human_output_format(cli_repo):
+    repo, db, home = cli_repo
+    r = run_cli(repo, ["q", "ChunkStore", "--no-correct", "--no-expand",
+                       "--db", str(db), "--repo", str(repo)], home)
+    assert r.returncode == 0, r.stderr
+    hits = [ln for ln in r.stdout.splitlines() if ln.startswith(("src/", "docs/"))]
+    assert hits
+    for ln in hits:
+        assert HIT_LINE_RE.match(ln), ln
+
+
+def test_exit_code_hit(cli_repo):
+    repo, db, home = cli_repo
+    r = run_cli(repo, ["sym", "ChunkStore", "--db", str(db), "--repo", str(repo)], home)
+    assert r.returncode == 0, r.stderr
+    assert "ChunkStore" in r.stdout
+
+
+def test_exit_code_no_hits(cli_repo):
+    repo, db, home = cli_repo
+    r = run_cli(repo, ["sym", "NoSuchSymbolZZZ", "--db", str(db), "--repo", str(repo)], home)
+    assert r.returncode == 1, r.stderr
+
+
+def test_exit_code_error(cli_repo, tmp_path):
+    repo, db, home = cli_repo
+    bad_db = tmp_path / "garbage.db"
+    bad_db.write_bytes(b"definitely not a sqlite database")
+    r = run_cli(repo, ["status", "--db", str(bad_db), "--repo", str(repo)], home)
+    assert r.returncode == 2, r.stderr
+    assert "error:" in r.stderr
+
+
+def test_json_machine_readable_without_tty(cli_repo):
+    repo, db, home = cli_repo
+    r = run_cli(repo, ["q", "semantic index over a codebase", "--json",
+                       "--db", str(db), "--repo", str(repo)], home)
+    assert r.returncode in (0, 1), r.stderr
+    data = json.loads(r.stdout)
+    assert set(data) == {"count", "corrections", "results"}
+    s = run_cli(repo, ["status", "--json", "--db", str(db), "--repo", str(repo)], home)
+    assert s.returncode == 0, s.stderr
+    json.loads(s.stdout)
+
+
+def test_hash_fallback_warns(cli_repo):
+    repo, db, home = cli_repo
+    r = run_cli(repo, ["q", "ChunkStore", "--db", str(db), "--repo", str(repo)], home)
+    assert "warning: semantic model not found" in r.stderr
+    assert r.returncode in (0, 1), r.stderr
+
+
+def test_strict_aborts_without_model(cli_repo):
+    repo, db, home = cli_repo
+    r = run_cli(repo, ["q", "ChunkStore", "--strict", "--db", str(db), "--repo", str(repo)], home)
+    assert r.returncode == 2, r.stderr
+    assert "error: model not downloaded" in r.stderr
+
+
+def test_store_wal_allows_concurrent_reader(tmp_path):
+    db = tmp_path / "idx.db"
+    s = Store(db)
+    try:
+        assert s.conn.execute("PRAGMA journal_mode").fetchone()[0].lower() == "wal"
+        s.conn.execute("BEGIN IMMEDIATE")
+        s.conn.execute("INSERT INTO vocab(word) VALUES ('txprobe')")
+        reader = sqlite3.connect(str(db), timeout=5)
+        try:
+            n = reader.execute("SELECT COUNT(*) FROM vocab").fetchone()[0]
+            assert isinstance(n, int)
+        finally:
+            reader.close()
+        s.conn.rollback()
+    finally:
+        s.close()
+
+
+class BoomEmbedder:
+    dim = HashEmbedder.dim
+
+    def embed_batch(self, texts):
+        raise RuntimeError("boom")
+
+
+def test_index_failure_keeps_prior_state(cli_repo):
+    repo, db, home = cli_repo
+    store = Store(db)
+    try:
+        before = store.all_file_hashes()
+        assert before
+        (repo / "src" / "new.cpp").write_bytes(b"void fresh() {}")
+        with pytest.raises(RuntimeError):
+            index_repo(repo, store, BoomEmbedder(), full=False)
+        assert store.all_file_hashes() == before
+        assert store.conn.execute(
+            "SELECT COUNT(*) FROM chunks WHERE path = 'src/new.cpp'"
+        ).fetchone()[0] == 0
+    finally:
+        store.close()
