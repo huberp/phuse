@@ -1,3 +1,0 @@
-# Anchors that cite an indexed repository instead of the phuse spec (G6.5 exception).
-# One "<file> <anchor>" per line.
-docs/DESIGN.md §22
