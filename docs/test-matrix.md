@@ -13,8 +13,8 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
 | REQ-PHUSE-01 | S-PHUSE-01 | `phuse setup` is the only command that accesses the network | — | run every other command with network access blocked | todo |
-| REQ-PHUSE-02 | S-PHUSE-01 | this repository contains all phuse artifacts | — | repository layout: `docs/SPEC.md`, `docs/DESIGN.md`, `src/phuse/`, `tests/` present at top level | todo |
-| REQ-PHUSE-03 | S-PHUSE-01 | library modules provide the full functionality; CLI is a thin layer | — | import `phuse.store`, `phuse.indexer`, `phuse.query`, `phuse.chunker`, `phuse.embedder`, `phuse.prose`, `phuse.graph` without the CLI | todo |
+| REQ-PHUSE-02 | S-PHUSE-01 | this repository contains all phuse artifacts | test_repository_contains_all_artifacts | repository layout: `docs/SPEC.md`, `docs/DESIGN.md`, `src/phuse/`, `tests/` present at top level | done |
+| REQ-PHUSE-03 | S-PHUSE-01 | library modules provide the full functionality; CLI is a thin layer | test_library_modules_import_without_cli | import `phuse.store`, `phuse.indexer`, `phuse.query`, `phuse.chunker`, `phuse.embedder`, `phuse.prose`, `phuse.graph` without the CLI | done |
 | REQ-PHUSE-04 | S-PHUSE-01 | no network service | — | — | n/t: no service exists by design (D-PHUSE-01) |
 
 ## 2. Indexing
@@ -26,7 +26,7 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | REQ-PHUSE-07 | S-PHUSE-02 | deleted files removed from the index | — | delete a source file, re-index → its file row and chunks are gone | todo |
 | REQ-PHUSE-43 | S-PHUSE-02 | edge lifecycle: edges replaced per file, stale edges removed | test_edges_follow_file_changes | drop the `inherits` base, re-index → old edge gone, `has-a` edge kept | done |
 | REQ-PHUSE-08 | S-PHUSE-02 | file selection: C/C++ extensions, `.md` under `spec/`/`docs/`, exclusions | test_index_skips_gitignore_and_build | `src/index.cpp` indexed; `build/` excluded via `.gitignore` | done |
-| REQ-PHUSE-09 | S-PHUSE-02 | index at `~/.cache/phuse/indexes/<repo-hash>.db` | — | index a repo, db file exists outside the repo at the hashed path | todo |
+| REQ-PHUSE-09 | S-PHUSE-02 | index at `~/.cache/phuse/indexes/<repo-hash>.db` | test_default_db_path | index a repo, db file exists outside the repo at the hashed path | done |
 
 ## 3. Chunking
 
@@ -34,10 +34,10 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 |---|---|---|---|---|---|
 | REQ-PHUSE-10 | S-PHUSE-03 | chunks follow symbol boundaries | test_chunker_extracts_symbols | `phu::ChunkStore` as `class`, `phu::SemanticIndex::insert` as `method` | done |
 | REQ-PHUSE-11 | S-PHUSE-03 | doc comment attaches to the following definition | test_chunker_attaches_doc_comments | doc comments present on both class chunks | done |
-| REQ-PHUSE-12 | S-PHUSE-03 | embedding text order: doc comment, context, symbol, signature, body | — | chunk text starts with the doc comment, then context, symbol, signature, body | todo |
-| REQ-PHUSE-13 | S-PHUSE-03 | functions above 2000 characters split into `symbol#i/n` part chunks | — | function over the size limit → numbered part chunks | todo |
-| REQ-PHUSE-14 | S-PHUSE-03 | small declarations merged into one preamble chunk | — | macros and one-line declarations form one preamble chunk | todo |
-| REQ-PHUSE-15 | S-PHUSE-03 | parse-error fallback: line-window chunks, file not dropped | — | file with a syntax error → line-window chunks present | todo |
+| REQ-PHUSE-12 | S-PHUSE-03 | embedding text order: doc comment, context, symbol, signature, body | test_embed_text_order | chunk text starts with the doc comment, then context, symbol, signature, body | done |
+| REQ-PHUSE-13 | S-PHUSE-03 | functions above 2000 characters split into `symbol#i/n` part chunks | test_large_function_split_into_numbered_parts | function over the size limit → numbered part chunks | done |
+| REQ-PHUSE-14 | S-PHUSE-03 | small declarations merged into one preamble chunk | test_small_declarations_merge_into_preamble | macros and one-line declarations form one preamble chunk | done |
+| REQ-PHUSE-15 | S-PHUSE-03 | parse-error fallback: line-window chunks, file not dropped | test_parse_error_falls_back_to_line_windows | file with a syntax error → line-window chunks present | done |
 | REQ-PHUSE-35 | S-PHUSE-03 | `.md` only under `spec/` and `docs/` | test_markdown_scope | `spec/state.md`, `docs/guide.md` indexed; `README.md` not | done |
 | REQ-PHUSE-36 | S-PHUSE-03 | prose chunking: heading chunks, short-section merge, ancestor context, title once | test_prose_chunking | `##`/`###` chunks, `Tiny` merged into parent, context paths unique | done |
 | REQ-PHUSE-37 | S-PHUSE-03 | anchor aliases findable via symbol lookup | test_anchor_aliases | `REQ-4-2`, `§9.1`, `D-14` resolve to their chunks | done |
@@ -66,7 +66,7 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | REQ-PHUSE-30 | S-PHUSE-05 | query correction against the index vocabulary, length ≥ 4 | test_query_correction_fixes_typo, test_no_correction_for_known_token, test_natural_word_not_corrected | typo corrected to vocabulary word; known tokens untouched | done |
 | REQ-PHUSE-31 | S-PHUSE-05 | candidate trigram overlap and Damerau-Levenshtein limits, tie-break | test_correction_respects_distance_limit | token beyond the distance limit not corrected | done |
 | REQ-PHUSE-32 | S-PHUSE-05 | corrected-only ranking, `corrections` field | test_query_correction_fixes_typo | every result carries the applied corrections | done |
-| REQ-PHUSE-33 | S-PHUSE-05 | vocabulary from symbols and chunk text, snake_case and camelCase parts | — | vocabulary contains identifier parts; rebuild keeps embeddings | todo |
+| REQ-PHUSE-33 | S-PHUSE-05 | vocabulary from symbols and chunk text, snake_case and camelCase parts | test_vocabulary_contains_identifier_parts, test_rebuild_vocab_keeps_embeddings | vocabulary contains identifier parts; rebuild keeps embeddings | done |
 | REQ-PHUSE-34 | S-PHUSE-05 | `--no-correct` opt-out | test_correction_opt_out | corrections absent from results and output | done |
 
 ## 6. Embeddings
