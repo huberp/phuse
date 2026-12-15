@@ -68,3 +68,4 @@ DWG6.1: A `DWGx.y` identifier anchors one rule. An identifier is never renumbere
 ## Enforcement
 
 Design-writing rules require review; no design-specific linter exists.
+The anchor check (`scripts/check_anchors.py`) enforces anchor format and reference resolution (DWG2.4, DWG2.6) in CI.
