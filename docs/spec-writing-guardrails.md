@@ -15,7 +15,7 @@ The spec ([docs/SPEC.md](SPEC.md)) stays the source of truth. These guardrails g
 | G3.1, G3.2 | **Relaxed**: prefer one fact per sentence and 25 words or fewer in new text; no retroactive rewrite. |
 | G5.1, G5.2 | **Not applicable**: `docs/SPEC.md` is a single file and no glossary exists. The requirement headings in `docs/SPEC.md` are the index. |
 | G4.3 | **Adopted**: link the verifying test in [docs/test-matrix.md](test-matrix.md). |
-| G6.3 anchor format | Adapted: `REQ-PHUSE-NN` for requirements; sections keep the existing `§n` numbering as their stable anchor. Never renumber or reuse an anchor. |
+| G6.3 anchor format | Adapted: `REQ-PHUSE-NN` for requirements; sections keep the existing `§n` numbering as their stable anchor. An anchor is the heading prefix (`### REQ-PHUSE-NN: Title`, `## §n Title`); renaming the title does not touch the anchor. Never renumber or reuse an anchor. Enforced by `scripts/check_anchors.py` (CI). |
 
 Everything below is the rule text. Where a rule conflicts with the table above, the table wins.
 
@@ -120,4 +120,4 @@ G6.6: A superseded spec MUST forward its anchors to the successor.
 
 Human review only: G1.1, G1.2, G1.5, G2.4, G2.5, G2.7, G3.4, G3.5, G3.10, G4.1, G4.3, G6.1, G6.2, G6.6, and all of G5.
 
-No linter exists yet; add one under `scripts/` (Python or cross-platform) before enforcing the lintable rules in CI.
+The anchor check `scripts/check_anchors.py` runs in CI and enforces G6.3 (anchor format), G1.6/G6.1 (uniqueness), and G6.5 (reference resolution) for `REQ-PHUSE-NN`, `D-PHUSE-NN`, and bare `§n` tokens. The remaining lintable rules have no linter yet.
