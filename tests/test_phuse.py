@@ -407,3 +407,120 @@ bool Widget::operator==(const Widget& other) const { return state_ == other.stat
     rels = {(e[0], e[1], e[2]) for e in result.edges}
     assert ("phu::Derived", "Base", "inherits") in rels
     assert ("phu::Widget", "Widget", "has-a") in rels
+
+
+def test_embed_text_order():
+    result = chunk_source("index.cpp", CPP)
+    chunk = next(c for c in result.chunks if c.symbol == "phu::SemanticIndex")
+    text = chunk.embed_text
+    markers = [
+        m
+        for m in (
+            chunk.doc_comment,
+            " :: ".join(chunk.context),
+            chunk.symbol,
+            chunk.signature,
+        )
+        if m
+    ]
+    positions = [text.index(m) for m in markers]
+    assert positions == sorted(positions)
+    assert text.endswith(chunk.text)
+
+
+def _large_function_source() -> bytes:
+    lines = [b"namespace phu {", b"void big() {"]
+    for i in range(220):
+        lines.append(f"    int variable_{i} = {i};".encode())
+    lines += [b"}", b"}"]
+    return b"\n".join(lines) + b"\n"
+
+
+def test_large_function_split_into_numbered_parts():
+    result = chunk_source("big.cpp", _large_function_source())
+    parts = [c for c in result.chunks if c.symbol.startswith("phu::big#")]
+    assert len(parts) > 1
+    n = len(parts)
+    for i, chunk in enumerate(parts, 1):
+        assert chunk.symbol == f"phu::big#{i}/{n}"
+        assert chunk.kind == "function-part"
+    combined = "\n".join(c.text for c in parts)
+    assert "variable_0 =" in combined
+    assert "variable_219 =" in combined
+
+
+def test_small_declarations_merge_into_preamble():
+    result = chunk_source("index.cpp", CPP)
+    preambles = [c for c in result.chunks if c.kind == "preamble"]
+    assert len(preambles) == 1
+    assert preambles[0].symbol == "index.cpp#preamble"
+    assert "#define" in preambles[0].text
+
+
+def test_parse_error_falls_back_to_line_windows(repo, store):
+    broken = b"namespace phu {\nclass Broken {\n" + b"    void f( {\n" * 50 + b"}\n"
+    (repo / "src" / "broken.cpp").write_bytes(broken)
+    index_repo(repo, store, HashEmbedder())
+    kinds = {k for (k,) in store.conn.execute(
+        "SELECT kind FROM chunks WHERE path = 'src/broken.cpp'"
+    )}
+    assert "window" in kinds
+
+
+def test_vocabulary_contains_identifier_parts(store):
+    vocab = store.vocabulary()
+    assert "rendezvous" in vocab
+    assert "semantic" in vocab
+    assert "index" in vocab
+
+
+def test_rebuild_vocab_keeps_embeddings(store):
+    before = store.conn.execute(
+        "SELECT chunk_id, vec FROM embeddings ORDER BY chunk_id"
+    ).fetchall()
+    count = store.rebuild_vocab()
+    after = store.conn.execute(
+        "SELECT chunk_id, vec FROM embeddings ORDER BY chunk_id"
+    ).fetchall()
+    assert count > 0
+    assert before == after
+
+
+def test_default_db_path(tmp_path, monkeypatch):
+    import hashlib
+
+    from phuse.cli import default_db_path
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    repo = tmp_path / "repo"
+    path = default_db_path(repo)
+    key = hashlib.sha1(str(repo.resolve()).encode()).hexdigest()[:16]
+    assert path == tmp_path / ".cache" / "phuse" / "indexes" / f"{key}.db"
+
+
+def test_repository_contains_all_artifacts():
+    root = Path(__file__).resolve().parent.parent
+    for rel in (
+        "docs/SPEC.md",
+        "docs/DESIGN.md",
+        "docs/test-matrix.md",
+        "src/phuse/__init__.py",
+        "tests/test_phuse.py",
+        "pyproject.toml",
+    ):
+        assert (root / rel).is_file(), rel
+
+
+def test_library_modules_import_without_cli():
+    import importlib
+
+    for name in (
+        "phuse.store",
+        "phuse.indexer",
+        "phuse.query",
+        "phuse.chunker",
+        "phuse.embedder",
+        "phuse.prose",
+        "phuse.graph",
+    ):
+        assert importlib.import_module(name) is not None
