@@ -58,10 +58,10 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
 | REQ-PHUSE-20 | S-PHUSE-05 | hybrid FTS5 BM25 + vectors via RRF k=60 | test_hybrid_search_finds_relevant_symbol, test_fts_find_macro | semantic and keyword queries return relevant chunks | done |
-| REQ-PHUSE-21 | S-PHUSE-05 | output format: hit line fields and `--json` fields | — | CLI hit line `path:line: symbol [kind] score`; `--json` fields present, snippet ≤ 400 chars | todo |
+| REQ-PHUSE-21 | S-PHUSE-05 | output format: hit line fields and `--json` fields | tests/test_cli_contract.py::test_q_json_output_contract, test_q_human_output_format | CLI hit line `path:line: symbol [kind] score`; `--json` fields present, snippet ≤ 400 chars | done |
 | REQ-PHUSE-22 | S-PHUSE-05 | symbol lookup exact or substring | test_sym_lookup | `phu::SemanticIndex::insert` found by exact symbol | done |
-| REQ-PHUSE-23 | S-PHUSE-05 | exit codes 0/1/2 | — | hit → 0, no hit → 1, error → 2 | todo |
-| REQ-PHUSE-24 | S-PHUSE-05 | machine-readable `--json`, no prompts, no TTY | — | `--json` output parses; command runs without a TTY | todo |
+| REQ-PHUSE-23 | S-PHUSE-05 | exit codes 0/1/2 | tests/test_cli_contract.py::test_exit_code_hit/no_hits/error | hit → 0, no hit → 1, error → 2 | done |
+| REQ-PHUSE-24 | S-PHUSE-05 | machine-readable `--json`, no prompts, no TTY | tests/test_cli_contract.py::test_json_machine_readable_without_tty (stdin=DEVNULL) | `--json` output parses; command runs without a TTY | done |
 | REQ-PHUSE-39 | S-PHUSE-05 | `--kind code\|spec\|all` restriction, expansion obeys it | test_kind_filter | `code` excludes `section`, `spec` keeps only `section` | done |
 | REQ-PHUSE-30 | S-PHUSE-05 | query correction against the index vocabulary, length ≥ 4 | test_query_correction_fixes_typo, test_no_correction_for_known_token, test_natural_word_not_corrected | typo corrected to vocabulary word; known tokens untouched | done |
 | REQ-PHUSE-31 | S-PHUSE-05 | candidate trigram overlap and Damerau-Levenshtein limits, tie-break | test_correction_respects_distance_limit | token beyond the distance limit not corrected | done |
@@ -75,14 +75,14 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 |---|---|---|---|---|---|
 | REQ-PHUSE-25 | S-PHUSE-06 | default model `all-MiniLM-L6-v2`, quantized ONNX, 384 dimensions | — | — | todo |
 | REQ-PHUSE-26 | S-PHUSE-06 | `phuse setup` downloads tokenizer and model, skips existing files | — | — | todo |
-| REQ-PHUSE-27 | S-PHUSE-06 | hash-embedder fallback with stderr warning; `--strict` aborts with 2 | — | — | todo |
+| REQ-PHUSE-27 | S-PHUSE-06 | hash-embedder fallback with stderr warning; `--strict` aborts with 2 | tests/test_cli_contract.py::test_hash_fallback_warns, test_strict_aborts_without_model | — | done |
 
 ## 7. Robustness
 
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
-| REQ-PHUSE-28 | S-PHUSE-07 | WAL mode, transactional per-file replacement | — | — | todo |
-| REQ-PHUSE-29 | S-PHUSE-07 | errors exit 2 or route through the fallback; no silent corruption | — | — | todo |
+| REQ-PHUSE-28 | S-PHUSE-07 | WAL mode, transactional per-file replacement | tests/test_cli_contract.py::test_store_wal_allows_concurrent_reader | — | done |
+| REQ-PHUSE-29 | S-PHUSE-07 | errors exit 2 or route through the fallback; no silent corruption | tests/test_cli_contract.py::test_index_failure_keeps_prior_state; error exit 2 via main() catch | — | done |
 
 ## 8. Graph export
 
