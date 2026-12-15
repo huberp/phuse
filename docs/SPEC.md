@@ -1,10 +1,10 @@
 # phuse — Specification (Prototype)
 
 Requirements for the local-only semantic code search prototype. Every requirement
-carries a stable anchor (`REQ-PHUSE-NN`) as its own heading; sections keep the
-`§n` numbering as their stable anchor. Anchors are never renumbered or reused.
+carries a stable anchor (`REQ-PHUSE-NN`) as its own heading; sections carry
+`S-PHUSE-NN` anchors. Anchors are never renumbered or reused.
 
-## §1 Scope
+## S-PHUSE-01: Scope
 
 ### REQ-PHUSE-01: Local execution
 phuse MUST run fully locally. The `phuse setup` command MUST be the only phuse
@@ -22,7 +22,7 @@ over the library modules.
 ### REQ-PHUSE-04: No network service
 phuse MUST NOT require a network service (no REST endpoint, no mandatory daemon).
 
-## §2 Indexing
+## S-PHUSE-02: Indexing
 
 ### REQ-PHUSE-05: Incremental indexing
 `phuse index` MUST index only files whose SHA-256 changed against the index.
@@ -51,7 +51,7 @@ starts with `spec/` or `docs/` (REQ-PHUSE-35). Indexing MUST exclude
 The index MUST live outside the repository at
 `~/.cache/phuse/indexes/<repo-hash>.db`.
 
-## §3 Chunking
+## S-PHUSE-03: Chunking
 
 ### REQ-PHUSE-10: Symbol boundaries
 Chunks MUST follow symbol boundaries (functions, methods, class and struct
@@ -110,7 +110,7 @@ REQ-PHUSE-42: the collision MUST be removed at the symbol, not at the
 resolution. Because symbols change, an existing index MUST be rebuilt with
 `phuse index --full` (REQ-PHUSE-05).
 
-## §4 Relationships
+## S-PHUSE-04: Relationships
 
 ### REQ-PHUSE-16: Edge extraction
 phuse MUST extract relationship edges from the AST: `inherits` (base classes),
@@ -134,7 +134,7 @@ A prose section chunk MUST have a `contains` edge from its nearest emitted
 ancestor section chunk. Graph expansion MUST treat `contains` like any other
 relation.
 
-## §5 Query
+## S-PHUSE-05: Query
 
 ### REQ-PHUSE-20: Hybrid retrieval
 `phuse q <query>` MUST combine FTS5 BM25 ranking and vector cosine similarity
@@ -189,7 +189,7 @@ vocabulary MUST NOT recompute embeddings.
 `--no-correct` MUST disable the query correction for one `phuse q` call.
 Corrections MUST NOT be applied and MUST NOT appear in the output.
 
-## §6 Embeddings
+## S-PHUSE-06: Embeddings
 
 
 ### REQ-PHUSE-25: Default model
@@ -204,7 +204,7 @@ The default embedding model MUST be `all-MiniLM-L6-v2` (quantized ONNX,
 Without the model, phuse MUST fall back to a deterministic hash embedder and
 MUST print a warning to stderr. `--strict` MUST abort with exit code 2 instead.
 
-## §7 Robustness
+## S-PHUSE-07: Robustness
 
 ### REQ-PHUSE-28: Store concurrency
 The SQLite database MUST run in WAL mode. Per-file replacement in the index
@@ -215,7 +215,7 @@ A parse, embedding, or database error MUST abort the operation with exit code 2,
 or MUST route the affected file through the fallback path (REQ-PHUSE-15). An
 error MUST NOT produce silently wrong results.
 
-## §8 Graph export
+## S-PHUSE-08: Graph export
 
 ### REQ-PHUSE-40: GraphML export
 `phuse graph` MUST export chunks as nodes and the stored edges as edges of one
