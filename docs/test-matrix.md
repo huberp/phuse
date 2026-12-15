@@ -12,7 +12,7 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
-| REQ-PHUSE-01 | S-PHUSE-01 | `phuse setup` is the only command that accesses the network | — | run every other command with network access blocked | todo |
+| REQ-PHUSE-01 | S-PHUSE-01 | `phuse setup` is the only command that accesses the network | tests/test_offline_contract.py::test_cli_commands_run_without_network (socket + urllib blocked) | run every other command with network access blocked | done |
 | REQ-PHUSE-02 | S-PHUSE-01 | this repository contains all phuse artifacts | test_repository_contains_all_artifacts | repository layout: `docs/SPEC.md`, `docs/DESIGN.md`, `src/phuse/`, `tests/` present at top level | done |
 | REQ-PHUSE-03 | S-PHUSE-01 | library modules provide the full functionality; CLI is a thin layer | test_library_modules_import_without_cli | import `phuse.store`, `phuse.indexer`, `phuse.query`, `phuse.chunker`, `phuse.embedder`, `phuse.prose`, `phuse.graph` without the CLI | done |
 | REQ-PHUSE-04 | S-PHUSE-01 | no network service | — | — | n/t: no service exists by design (D-PHUSE-01) |
@@ -22,8 +22,8 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
 | REQ-PHUSE-05 | S-PHUSE-02 | incremental indexing: only changed files, no re-embedding of unchanged files | test_incremental_index_only_changes_changed_files | unchanged repo → `changed=0`, counts equal; one appended file → `changed=1` | done |
-| REQ-PHUSE-06 | S-PHUSE-02 | `--full` rebuilds the index for all files | — | index, then `--full` → every file re-indexed | todo |
-| REQ-PHUSE-07 | S-PHUSE-02 | deleted files removed from the index | — | delete a source file, re-index → its file row and chunks are gone | todo |
+| REQ-PHUSE-06 | S-PHUSE-02 | `--full` rebuilds the index for all files | tests/test_offline_contract.py::test_full_reindex_rebuilds_every_file | index, then `--full` → every file re-indexed | done |
+| REQ-PHUSE-07 | S-PHUSE-02 | deleted files removed from the index | tests/test_offline_contract.py::test_deleted_file_removed_from_index | delete a source file, re-index → its file row and chunks are gone | done |
 | REQ-PHUSE-43 | S-PHUSE-02 | edge lifecycle: edges replaced per file, stale edges removed | test_edges_follow_file_changes | drop the `inherits` base, re-index → old edge gone, `has-a` edge kept | done |
 | REQ-PHUSE-08 | S-PHUSE-02 | file selection: C/C++ extensions, `.md` under `spec/`/`docs/`, exclusions | test_index_skips_gitignore_and_build | `src/index.cpp` indexed; `build/` excluded via `.gitignore` | done |
 | REQ-PHUSE-09 | S-PHUSE-02 | index at `~/.cache/phuse/indexes/<repo-hash>.db` | test_default_db_path | index a repo, db file exists outside the repo at the hashed path | done |
@@ -73,8 +73,8 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
-| REQ-PHUSE-25 | S-PHUSE-06 | default model `all-MiniLM-L6-v2`, quantized ONNX, 384 dimensions | — | — | todo |
-| REQ-PHUSE-26 | S-PHUSE-06 | `phuse setup` downloads tokenizer and model, skips existing files | — | — | todo |
+| REQ-PHUSE-25 | S-PHUSE-06 | default model `all-MiniLM-L6-v2`, quantized ONNX, 384 dimensions | tests/test_model.py::test_default_model_contract, test_real_model_is_minilm_384_normalized (skipif without model) | — | done |
+| REQ-PHUSE-26 | S-PHUSE-06 | `phuse setup` downloads tokenizer and model, skips existing files | tests/test_model.py::test_setup_skips_existing_files, test_setup_downloads_missing_files; CI: phuse setup + cache step | — | done |
 | REQ-PHUSE-27 | S-PHUSE-06 | hash-embedder fallback with stderr warning; `--strict` aborts with 2 | tests/test_cli_contract.py::test_hash_fallback_warns, test_strict_aborts_without_model | — | done |
 
 ## 7. Robustness
