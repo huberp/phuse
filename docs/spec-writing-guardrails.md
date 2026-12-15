@@ -41,7 +41,7 @@ This document uses RFC 2119 keywords. MUST, MUST NOT, SHOULD, and MAY are normat
 
 ## Module G1: Identity
 
-G1.1: A named thing MUST have a speaking name. A speaking name uses CamelCase. A name MUST NOT use a self-invented abbreviation or acronym. Widely known industry terms and acronyms MAY be used as they are, for example `MIDI`, `VST3`, `BPM`, `PPQ`, `DAW`, `UI`, `CPU`. Project identifiers (`§n`, `D-nn`, `A-nn`, `Mnn`) are allowed. For phuse, widely known acronyms include for example `ONNX`, `SQLite`, `FTS5`, `CLI`, `JSON`.
+G1.1: A named thing MUST have a speaking name. A speaking name uses CamelCase. A name MUST NOT use a self-invented abbreviation or acronym. Widely known industry terms and acronyms MAY be used as they are, for example `MIDI`, `VST3`, `BPM`, `PPQ`, `DAW`, `UI`, `CPU`. Project identifiers (`S-PHUSE-NN`, `REQ-PHUSE-NN`, `D-PHUSE-NN`) are allowed. For phuse, widely known acronyms include for example `ONNX`, `SQLite`, `FTS5`, `CLI`, `JSON`.
 G1.2: A named thing MUST be defined exactly once. The definition is the single source of truth.
 G1.3: A spec MUST NOT use a synonym for a named thing. A spec MUST NOT use a pronoun that refers to a named thing across a sentence boundary.
 G1.4: A named thing MUST be defined before or at first use. A use of an undefined name is a spec error.
@@ -94,7 +94,7 @@ G5.6: A requirement or value stated in the spec MUST NOT be restated in another 
 
 G6.1: An anchor is a stable identifier created with the element. An anchor MUST NOT be renamed or reused. A rename of a named thing changes the speaking name, not the anchor.
 G6.2: Sections, requirements, definitions and open questions carry anchors. A reference to an unanchored sentence is a spec error; promote the fact to a requirement or a definition.
-G6.3: A requirement anchor uses the format `REQ-<SPEC-NAME>-<NN>`. A section anchor is its `§n` number.
+G6.3: All anchors share the grammar `<KIND>-<SPEC-NAME>-<NN>` with `<KIND>` one of `S`, `REQ`, `D`: a section anchor uses `S-<SPEC-NAME>-<NN>`, a requirement anchor `REQ-<SPEC-NAME>-<NN>`, a decision anchor `D-<SPEC-NAME>-<NN>`.
 G6.4: A reference states an anchor and a spec name, for example "see `REQ-LANES-03` in `SequencerLanes`". A reference MUST NOT use a paragraph, line, or page number.
 G6.5: A reference MUST resolve to an existing anchor. A dangling reference is a spec error.
 G6.6: A superseded spec MUST forward its anchors to the successor.
