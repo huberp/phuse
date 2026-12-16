@@ -62,7 +62,7 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | REQ-PHUSE-22 | S-PHUSE-05 | symbol lookup exact or substring | test_sym_lookup | `phu::SemanticIndex::insert` found by exact symbol | done |
 | REQ-PHUSE-23 | S-PHUSE-05 | exit codes 0/1/2 | tests/test_cli_contract.py::test_exit_code_hit/no_hits/error | hit → 0, no hit → 1, error → 2 | done |
 | REQ-PHUSE-24 | S-PHUSE-05 | machine-readable `--json`, no prompts, no TTY | tests/test_cli_contract.py::test_json_machine_readable_without_tty (stdin=DEVNULL) | `--json` output parses; command runs without a TTY | done |
-| REQ-PHUSE-39 | S-PHUSE-05 | `--kind code\|spec\|all` restriction, expansion obeys it | test_kind_filter | `code` excludes `section`, `spec` keeps only `section` | done |
+| REQ-PHUSE-39 | S-PHUSE-05 | `--kind code/spec/all` restriction, expansion obeys it | test_kind_filter | `code` excludes `section`, `spec` keeps only `section` | done |
 | REQ-PHUSE-30 | S-PHUSE-05 | query correction against the index vocabulary, length ≥ 4 | test_query_correction_fixes_typo, test_no_correction_for_known_token, test_natural_word_not_corrected | typo corrected to vocabulary word; known tokens untouched | done |
 | REQ-PHUSE-31 | S-PHUSE-05 | candidate trigram overlap and Damerau-Levenshtein limits, tie-break | test_correction_respects_distance_limit | token beyond the distance limit not corrected | done |
 | REQ-PHUSE-32 | S-PHUSE-05 | corrected-only ranking, `corrections` field | test_query_correction_fixes_typo | every result carries the applied corrections | done |
