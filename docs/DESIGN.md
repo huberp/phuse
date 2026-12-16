@@ -32,6 +32,8 @@ requirements it serves. Anchors are never renumbered or reused.
 | D-PHUSE-22 | Edges carry their source file; per-file replacement on re-index | REQ-PHUSE-43 |
 | D-PHUSE-23 | Symbols from the full declarator path: qualified identifiers keep every `Class::` segment | REQ-PHUSE-44 |
 | D-PHUSE-24 | Incremental maintenance without a watcher; fixed file selection | REQ-PHUSE-06, REQ-PHUSE-07, REQ-PHUSE-08 |
+| D-PHUSE-25 | Per-language chunker modules behind one dispatch seam; `tree-sitter-python` as a core dependency | REQ-PHUSE-45, REQ-PHUSE-46 |
+| D-PHUSE-26 | Python constructs mapped onto the existing chunk model; dotted symbols normalized to `::` | REQ-PHUSE-46 to REQ-PHUSE-50 |
 
 ## D-PHUSE-01: Library layer without a service
 
@@ -303,7 +305,32 @@ symbol collides with class symbol" leaves the list through this step.
 Incrementality comes from the indexer's per-file SHA-256 comparison;
 `--full` bypasses it, and a re-index removes files that disappeared together
 with their chunks and edges (REQ-PHUSE-06, REQ-PHUSE-07). File selection is
-the fixed C/C++ extension set plus `spec/` and `docs/` Markdown, minus
-`.gitignore` entries and excluded directories (REQ-PHUSE-08). No file
+the fixed C/C++ extension set plus `.py` (REQ-PHUSE-45) plus `spec/` and
+`docs/` Markdown, minus `.gitignore` entries and excluded directories
+(REQ-PHUSE-08). No file
 watcher, daemon, or timestamp cache exists; the plain re-scan keeps the CLI
 stateless (D-PHUSE-01, D-PHUSE-11).
+
+## D-PHUSE-25: Per-language chunkers behind one dispatch seam
+
+`chunk_source` dispatches by file extension to one chunker module per
+language (`chunker_cpp`, `chunker_python`). The shared `Chunk` and
+`FileResult` model, the line-window fallback (D-PHUSE-06), and the
+preamble merge (D-PHUSE-05) stay language-independent. `tree-sitter-python`
+ships as a core dependency next to `tree-sitter-cpp`: a language option or an
+optional extra would add an end-user decision that file detection already
+answers. A plugin registry would be machinery for two languages and is
+deliberately not built (REQ-PHUSE-45, REQ-PHUSE-46).
+
+## D-PHUSE-26: Python constructs mapped onto the existing chunk model
+
+The Python walker maps its constructs onto the existing chunk machinery
+instead of inventing new chunk kinds: docstrings become `doc_comment`
+(REQ-PHUSE-47), the module docstring and imports form the `preamble` chunk
+(REQ-PHUSE-48), decorators become part of the signature (REQ-PHUSE-49).
+Symbols join the file path, enclosing classes, and the definition name with
+`::`, the separator the store and query layers already resolve
+(REQ-PHUSE-46). Edge extraction covers `inherits`, `calls`, and `uses`;
+`has-a` is not extracted because Python attribute types are usually absent
+from the syntax — an accepted gap in the spirit of D-PHUSE-15
+(REQ-PHUSE-50).

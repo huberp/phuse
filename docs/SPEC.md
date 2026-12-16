@@ -52,6 +52,11 @@ starts with `spec/` or `docs/` (REQ-PHUSE-35). Indexing MUST exclude
 The index MUST live outside the repository at
 `~/.cache/phuse/indexes/<repo-hash>.db`.
 
+### REQ-PHUSE-45: Python file selection
+Indexing MUST cover files with the extension `.py`. Indexing MUST exclude
+`__pycache__` directories. A `.py` file MUST be chunked by the Python chunker
+(REQ-PHUSE-46 to REQ-PHUSE-50), never by the C++ chunker.
+
 ## S-PHUSE-03: Chunking
 
 ### REQ-PHUSE-10: Symbol boundaries
@@ -110,6 +115,32 @@ change edge extraction, kind assignment, or the lowest-id resolution of
 REQ-PHUSE-42: the collision MUST be removed at the symbol, not at the
 resolution. Because symbols change, an existing index MUST be rebuilt with
 `phuse index --full` (REQ-PHUSE-05).
+
+### REQ-PHUSE-46: Python symbol boundaries
+The Python chunker MUST emit chunks at symbol boundaries: top-level functions,
+classes, methods, and nested classes. A Python symbol MUST start with the file
+path relative to the repository root without extension, with `/` replaced by
+`::`, followed by the enclosing class and the definition name, joined with
+`::` (`src::phuse::store::Store`). The `::` form MUST match the C++ symbol
+form (REQ-PHUSE-44), so symbol lookup, aliases, and edge resolution stay
+language-independent (REQ-PHUSE-17, REQ-PHUSE-22).
+
+### REQ-PHUSE-47: Python docstrings
+The docstring of a module, class, or function MUST be attached to that
+definition's chunk as its doc comment.
+
+### REQ-PHUSE-48: Python preamble
+The module docstring and import statements MUST be merged into one preamble
+chunk per file (REQ-PHUSE-14).
+
+### REQ-PHUSE-49: Python decorators
+A decorator line MUST be part of the decorated definition's signature. A
+decorator MUST NOT change the definition's symbol.
+
+### REQ-PHUSE-50: Python edges
+The Python chunker MUST extract the edge relations of REQ-PHUSE-16 that the
+syntax carries: `inherits` (base classes), `calls` (callee names), `uses`
+(referenced names in function bodies).
 
 ## S-PHUSE-04: Relationships
 
