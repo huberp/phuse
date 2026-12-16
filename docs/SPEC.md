@@ -97,10 +97,13 @@ title as its first context entry, and the document title MUST appear exactly
 once in the context.
 
 ### REQ-PHUSE-37: Anchor aliases
-An anchor matching `REQ-<a>-<b>` or `D-<n>` occurring in a
-prose chunk MUST be stored as an alias of that chunk. `phuse sym <anchor>`
-MUST find the chunk through its aliases. The chunk symbol MUST be the heading
-path joined with ` :: `.
+An anchor matching `S-<NAME>-<NN>`, `REQ-<NAME>-<NN>`, or `D-<NAME>-<NN>`
+occurring in a prose chunk MUST be stored as an alias of that chunk. `<NAME>`
+is a run of two or more characters that starts with an uppercase letter and
+continues with uppercase letters or digits. `phuse sym <anchor>` MUST find
+the chunk through its aliases. The chunk symbol MUST be the heading path
+joined with ` :: `. The short form `D-<NN>` without `<NAME>` MUST NOT
+produce an alias.
 
 ### REQ-PHUSE-44: Qualified symbols for out-of-line member definitions
 The chunker MUST derive the symbol of a function or method definition from
