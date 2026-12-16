@@ -12,11 +12,11 @@ from .chunker import chunk_source
 from .prose import chunk_markdown
 from .store import Store
 
-SOURCE_EXTS = {".cpp", ".cc", ".cxx", ".c", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".inl"}
+SOURCE_EXTS = {".cpp", ".cc", ".cxx", ".c", ".h", ".hh", ".hpp", ".hxx", ".ipp", ".inl", ".py"}
 PROSE_TOP_DIRS = {"spec", "docs"}
 EXCLUDED_DIRS = {
     ".git", ".github", "build", "builds", "node_modules", ".cache", ".venv",
-    "cmake-build-debug", "cmake-build-release", "_deps",
+    "cmake-build-debug", "cmake-build-release", "_deps", "__pycache__",
 }
 
 
