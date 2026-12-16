@@ -45,6 +45,7 @@ DWG3.4: No author or implementer resolves an unresolved question through an unst
 DWG3.5: The specification takes precedence when a design conflicts with specified behavior.
 DWG3.6: The design is reconciled with the specification before implementation proceeds.
 DWG3.7: A resolution is recorded in its owning document; other documents reference it.
+DWG3.8: An implementer presents each unresolved implementation choice to the user as named options before implementing.
 
 ## Module DWG4: Code Examples
 
@@ -60,6 +61,7 @@ DWG5.1: A change to a design-owned responsibility, boundary, interface intent, a
 DWG5.2: A refactor that preserves the design does not add implementation details to the design document.
 DWG5.3: Not applicable in phuse: `docs/DESIGN.md` is the single design document.
 DWG5.4: A design review checks traceability, conflicts, unresolved questions, risk-based detail, and code-block labels.
+DWG5.5: A design review verifies that every implemented choice outside the design resolves to a `D-PHUSE-NN` decision. An undocumented choice is drift.
 
 ## Module DWG6: References
 
