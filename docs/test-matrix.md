@@ -96,9 +96,9 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
-| REQ-PHUSE-45 | S-PHUSE-02 | `.py` indexed via the Python chunker; `__pycache__` excluded | — | index a Python repo: `.py` files in `files`; `__pycache__/*.py` absent; no line-window chunks for `.py` | todo |
-| REQ-PHUSE-46 | S-PHUSE-03 | Python symbol boundaries and `::`-qualified symbols | — | `Store` class in `src/phuse/store.py` → symbol `src::phuse::store::Store`; method and top-level function symbols qualified likewise; no `window` chunks | todo |
-| REQ-PHUSE-47 | S-PHUSE-03 | docstrings attach as doc comments | — | class, method, and function chunks carry their docstrings in `doc_comment` | todo |
-| REQ-PHUSE-48 | S-PHUSE-03 | module docstring + imports form the preamble chunk | — | one `preamble` chunk per `.py` file containing the module docstring and import statements | todo |
-| REQ-PHUSE-49 | S-PHUSE-03 | decorators in the signature, symbol unchanged | — | `@staticmethod`-decorated method: decorator text in `signature`, symbol equals the undecorated form | todo |
-| REQ-PHUSE-50 | S-PHUSE-03 | Python edges `inherits`, `calls`, `uses` | — | subclass edge `inherits`; method calling another class → `calls` edge; function referencing a class → `uses` edge | todo |
+| REQ-PHUSE-45 | S-PHUSE-02 | `.py` indexed via the Python chunker; `__pycache__` excluded | tests/test_python_chunker.py::test_python_file_selection | index a Python repo: `.py` files in `files`; `__pycache__/*.py` absent; no line-window chunks for `.py` | done |
+| REQ-PHUSE-46 | S-PHUSE-03 | Python symbol boundaries and `::`-qualified symbols | tests/test_python_chunker.py::test_python_symbol_boundaries | `Store` class in `src/phuse/store.py` → symbol `src::phuse::store::Store`; method and top-level function symbols qualified likewise; no `window` chunks | done |
+| REQ-PHUSE-47 | S-PHUSE-03 | docstrings attach as doc comments | tests/test_python_chunker.py::test_python_docstrings | class, method, and function chunks carry their docstrings in `doc_comment` | done |
+| REQ-PHUSE-48 | S-PHUSE-03 | module docstring + imports form the preamble chunk | tests/test_python_chunker.py::test_python_preamble | one `preamble` chunk per `.py` file containing the module docstring and import statements | done |
+| REQ-PHUSE-49 | S-PHUSE-03 | decorators in the signature, symbol unchanged | tests/test_python_chunker.py::test_python_decorators | `@staticmethod`-decorated method: decorator text in `signature`, symbol equals the undecorated form | done |
+| REQ-PHUSE-50 | S-PHUSE-03 | Python edges `inherits`, `calls`, `uses` | tests/test_python_chunker.py::test_python_edges | subclass edge `inherits`; method calling another class → `calls` edge; function referencing a class → `uses` edge | done |
