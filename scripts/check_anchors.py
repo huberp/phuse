@@ -22,7 +22,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-SCAN_GLOBS = ["docs/*.md", "README.md", ".github/copilot-instructions.md"]
+SCAN_GLOBS = ["docs/*.md", "README.md", "AGENTS.md", ".github/copilot-instructions.md"]
 
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
 DEFINITION_RE = re.compile(r"^((?:S|REQ|D)-PHUSE-\d+): ")
