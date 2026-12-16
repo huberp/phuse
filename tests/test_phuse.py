@@ -71,17 +71,17 @@ def repo(tmp_path: Path) -> Path:
 
 SPEC_MD = """# Lane State Management
 
-Top intro text with the REQ-4-2 anchor.
+Top intro text with the REQ-LANES-03 anchor and the scope anchor S-LANES-01.
 
 ## Serialization
 
-The serializer writes one ValueTree per lane as specified in REQ-9-1 of the spec.
+The serializer writes one ValueTree per lane as specified in REQ-LANES-09 of the spec.
 The lane tree layout matches the child that the state serializer writes per
 lane, including clamping and default handling for missing or invalid fields.
 
 ### Versioning
 
-Versioning migrates old presets. See D-14 for the decision.
+Versioning migrates old presets. See D-LANES-14 for the decision.
 
 ## Tiny
 
@@ -224,10 +224,17 @@ def test_prose_chunking():
 
 
 def test_anchor_aliases(store: Store):
-    for anchor in ("REQ-4-2", "REQ-9-1", "D-14"):
+    for anchor in ("S-LANES-01", "REQ-LANES-03", "REQ-LANES-09", "D-LANES-14"):
         chunks = store.chunks_for_symbol(anchor)
         assert len(chunks) == 1, anchor
         assert chunks[0]["path"] == "spec/state.md", anchor
+
+
+def test_legacy_short_form_produces_no_alias():
+    result = chunk_markdown("spec/legacy.md", "See D-14 and D-LANES-14 for details.\n")
+    aliases = {a for c in result.chunks for a in c.aliases}
+    assert "D-LANES-14" in aliases
+    assert "D-14" not in aliases
 
 
 def test_contains_edges(store: Store):
