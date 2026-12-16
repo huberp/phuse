@@ -12,7 +12,8 @@ plugin repository; that repository no longer carries the phuse sources.
 ## Installation
 
 ```bash
-pip install -e 'phuse[dev]'      # from the repository root
+pip install "phuse @ git+https://github.com/huberp/phuse.git"   # from GitHub
+pip install -e ".[dev]"                                        # from the repository root (development)
 phuse setup                      # one-time: downloads the embedding model (~23 MB) — the only network use
 ```
 
