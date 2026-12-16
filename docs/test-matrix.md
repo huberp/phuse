@@ -91,3 +91,14 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | REQ-PHUSE-40 | S-PHUSE-08 | GraphML export, node ids are chunk ids, `--out` default | test_graphml_export | node and edge counts match the store | done |
 | REQ-PHUSE-41 | S-PHUSE-08 | node attributes `label`, `kind`, `path`, `line_start`; edge attribute `rel`; key declarations | test_graphml_export | keys `n_label`, `n_kind`, `n_path`, `n_line`, `e_rel` declared and present | done |
 | REQ-PHUSE-42 | S-PHUSE-08 | export filters and endpoint resolution; external nodes only unfiltered | test_graphml_filters, test_graphml_external_nodes, test_graphml_spec_kind_has_no_externals, test_kind_filter_drops_unresolved_endpoints | kind/rel filters applied, externals dropped under kind filter, `calls` endpoints resolved | done |
+
+## 9. Python support
+
+| ID | Section | Rule | Test | Scenario | Status |
+|---|---|---|---|---|---|
+| REQ-PHUSE-45 | S-PHUSE-02 | `.py` indexed via the Python chunker; `__pycache__` excluded | — | index a Python repo: `.py` files in `files`; `__pycache__/*.py` absent; no line-window chunks for `.py` | todo |
+| REQ-PHUSE-46 | S-PHUSE-03 | Python symbol boundaries and `::`-qualified symbols | — | `Store` class in `src/phuse/store.py` → symbol `src::phuse::store::Store`; method and top-level function symbols qualified likewise; no `window` chunks | todo |
+| REQ-PHUSE-47 | S-PHUSE-03 | docstrings attach as doc comments | — | class, method, and function chunks carry their docstrings in `doc_comment` | todo |
+| REQ-PHUSE-48 | S-PHUSE-03 | module docstring + imports form the preamble chunk | — | one `preamble` chunk per `.py` file containing the module docstring and import statements | todo |
+| REQ-PHUSE-49 | S-PHUSE-03 | decorators in the signature, symbol unchanged | — | `@staticmethod`-decorated method: decorator text in `signature`, symbol equals the undecorated form | todo |
+| REQ-PHUSE-50 | S-PHUSE-03 | Python edges `inherits`, `calls`, `uses` | — | subclass edge `inherits`; method calling another class → `calls` edge; function referencing a class → `uses` edge | todo |
