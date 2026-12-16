@@ -25,9 +25,11 @@ REPO = Path(__file__).resolve().parent.parent
 SCAN_GLOBS = ["docs/*.md", "README.md", "AGENTS.md", ".github/copilot-instructions.md"]
 
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
-DEFINITION_RE = re.compile(r"^((?:S|REQ|D)-PHUSE-\d+): ")
-TOKEN_RE = re.compile(r"\b((?:S|REQ|D)-PHUSE-\d+)\b")
-MALFORMED_RE = re.compile(r"^((?:S|REQ|D)-PHUSE-\d+)")
+
+PROJECT = "PHUSE"
+DEFINITION_RE = re.compile(rf"^((?:S|REQ|D)-{PROJECT}-\d+): ")
+TOKEN_RE = re.compile(rf"\b((?:S|REQ|D)-{PROJECT}-\d+)\b")
+MALFORMED_RE = re.compile(rf"^((?:S|REQ|D)-{PROJECT}-\d+)")
 
 
 def scan_files():

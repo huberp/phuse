@@ -40,7 +40,7 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | REQ-PHUSE-15 | S-PHUSE-03 | parse-error fallback: line-window chunks, file not dropped | test_parse_error_falls_back_to_line_windows | file with a syntax error → line-window chunks present | done |
 | REQ-PHUSE-35 | S-PHUSE-03 | `.md` only under `spec/` and `docs/` | test_markdown_scope | `spec/state.md`, `docs/guide.md` indexed; `README.md` not | done |
 | REQ-PHUSE-36 | S-PHUSE-03 | prose chunking: heading chunks, short-section merge, ancestor context, title once | test_prose_chunking | `##`/`###` chunks, `Tiny` merged into parent, context paths unique | done |
-| REQ-PHUSE-37 | S-PHUSE-03 | anchor aliases findable via symbol lookup | test_anchor_aliases | `S-LANES-01`, `REQ-LANES-03`, `D-LANES-14` resolve to their chunks; `D-14` produces no alias | done |
+| REQ-PHUSE-37 | S-PHUSE-03 | anchor aliases findable via symbol lookup | test_anchor_aliases, test_legacy_short_form_produces_no_alias | `S-LANES-01`, `REQ-LANES-03`, `D-LANES-14` resolve to their chunks; `D-14` produces no alias | done |
 | REQ-PHUSE-44 | S-PHUSE-03 | qualified symbols for out-of-line member definitions; no kind collision | test_qualified_out_of_line_symbols | `phu::Widget::Widget` as `function`, in-class as `method`, no class/function symbol collision | done |
 
 ## 4. Relationships
