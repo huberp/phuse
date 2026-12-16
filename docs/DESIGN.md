@@ -205,10 +205,10 @@ land on the chunk that cites or owns the anchor — including the
 decision-index table, whose single chunk carries all `D-<NAME>-<NN>` anchors
 it lists (REQ-PHUSE-37). The grammar is identifier-agnostic: `<NAME>` carries
 the indexed repository's project identifier, so foreign repositories need no
-configuration (REQ-PHUSE-37). The grammar over-approximates: runs like
-`ISO-9001` also become aliases; the extra aliases cost table size and a
-broader `phuse sym` hit surface, not correctness. The legacy short form
-`D-<NN>` no longer produces an alias (REQ-PHUSE-37).
+configuration (REQ-PHUSE-37). The grammar over-approximates: tokens like
+`D-HTML-5` in ordinary text also become aliases; the extra aliases cost table
+size and a broader `phuse sym` hit surface, not correctness. The legacy short
+form `D-<NN>` no longer produces an alias (REQ-PHUSE-37).
 
 ## D-PHUSE-19: Unified ranking with kind filter
 

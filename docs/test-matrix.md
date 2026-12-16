@@ -40,7 +40,7 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | REQ-PHUSE-15 | S-PHUSE-03 | parse-error fallback: line-window chunks, file not dropped | test_parse_error_falls_back_to_line_windows | file with a syntax error → line-window chunks present | done |
 | REQ-PHUSE-35 | S-PHUSE-03 | `.md` only under `spec/` and `docs/` | test_markdown_scope | `spec/state.md`, `docs/guide.md` indexed; `README.md` not | done |
 | REQ-PHUSE-36 | S-PHUSE-03 | prose chunking: heading chunks, short-section merge, ancestor context, title once | test_prose_chunking | `##`/`###` chunks, `Tiny` merged into parent, context paths unique | done |
-| REQ-PHUSE-37 | S-PHUSE-03 | anchor aliases findable via symbol lookup | test_anchor_aliases | `S-LANES-01`, `REQ-LANES-03`, `D-LANES-14` resolve to their chunks; `D-14` produces no alias | done |
+| REQ-PHUSE-37 | S-PHUSE-03 | anchor aliases findable via symbol lookup | test_anchor_aliases, test_legacy_short_form_produces_no_alias | `S-LANES-01`, `REQ-LANES-03`, `D-LANES-14` resolve to their chunks; `D-14` produces no alias | done |
 | REQ-PHUSE-44 | S-PHUSE-03 | qualified symbols for out-of-line member definitions; no kind collision | test_qualified_out_of_line_symbols | `phu::Widget::Widget` as `function`, in-class as `method`, no class/function symbol collision | done |
 
 ## 4. Relationships
@@ -62,7 +62,7 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | REQ-PHUSE-22 | S-PHUSE-05 | symbol lookup exact or substring | test_sym_lookup | `phu::SemanticIndex::insert` found by exact symbol | done |
 | REQ-PHUSE-23 | S-PHUSE-05 | exit codes 0/1/2 | tests/test_cli_contract.py::test_exit_code_hit/no_hits/error | hit → 0, no hit → 1, error → 2 | done |
 | REQ-PHUSE-24 | S-PHUSE-05 | machine-readable `--json`, no prompts, no TTY | tests/test_cli_contract.py::test_json_machine_readable_without_tty (stdin=DEVNULL) | `--json` output parses; command runs without a TTY | done |
-| REQ-PHUSE-39 | S-PHUSE-05 | `--kind code\|spec\|all` restriction, expansion obeys it | test_kind_filter | `code` excludes `section`, `spec` keeps only `section` | done |
+| REQ-PHUSE-39 | S-PHUSE-05 | `--kind code/spec/all` restriction, expansion obeys it | test_kind_filter | `code` excludes `section`, `spec` keeps only `section` | done |
 | REQ-PHUSE-30 | S-PHUSE-05 | query correction against the index vocabulary, length ≥ 4 | test_query_correction_fixes_typo, test_no_correction_for_known_token, test_natural_word_not_corrected | typo corrected to vocabulary word; known tokens untouched | done |
 | REQ-PHUSE-31 | S-PHUSE-05 | candidate trigram overlap and Damerau-Levenshtein limits, tie-break | test_correction_respects_distance_limit | token beyond the distance limit not corrected | done |
 | REQ-PHUSE-32 | S-PHUSE-05 | corrected-only ranking, `corrections` field | test_query_correction_fixes_typo | every result carries the applied corrections | done |
