@@ -328,6 +328,11 @@ The Python walker maps its constructs onto the existing chunk machinery
 instead of inventing new chunk kinds: docstrings become `doc_comment`
 (REQ-PHUSE-47), the module docstring and imports form the `preamble` chunk
 (REQ-PHUSE-48), decorators become part of the signature (REQ-PHUSE-49).
+The preamble also absorbs other module-level statements such as constant
+assignments, so a module loses no top-level content to indexing. Class
+chunks carry the header line and the docstring only — the same shell form
+as C++ — while every method stays its own chunk; the class body is not
+duplicated across chunks.
 Symbols join the file path, enclosing classes, and the definition name with
 `::`, the separator the store and query layers already resolve
 (REQ-PHUSE-46). Edge extraction covers `inherits`, `calls`, and `uses`
