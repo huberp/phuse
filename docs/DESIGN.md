@@ -330,7 +330,13 @@ instead of inventing new chunk kinds: docstrings become `doc_comment`
 (REQ-PHUSE-48), decorators become part of the signature (REQ-PHUSE-49).
 Symbols join the file path, enclosing classes, and the definition name with
 `::`, the separator the store and query layers already resolve
-(REQ-PHUSE-46). Edge extraction covers `inherits`, `calls`, and `uses`;
-`has-a` is not extracted because Python attribute types are usually absent
-from the syntax — an accepted gap in the spirit of D-PHUSE-15
-(REQ-PHUSE-50).
+(REQ-PHUSE-46). Edge extraction covers `inherits`, `calls`, and `uses`
+(REQ-PHUSE-50); `has-a` is not extracted because Python attribute types are
+usually absent from the syntax — an accepted gap in the spirit of D-PHUSE-15.
+`uses` is heuristic: the grammar has no type-reference node, so the walker
+emits a `uses` edge for every bare `identifier` matching the class-name
+convention (`^[A-Z][A-Za-z0-9_]*$`, constants `True`, `False`, `None`
+excluded) inside a function body. The heuristic over-approximates: a call
+target or a capitalized local also emits `uses`. Edge resolution
+(REQ-PHUSE-17) filters unknown names, so over-approximation costs precision
+in the graph, not correctness.
