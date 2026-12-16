@@ -229,7 +229,9 @@ Corrections MUST NOT be applied and MUST NOT appear in the output.
 
 ### REQ-PHUSE-25: Default model
 The default embedding model MUST be `all-MiniLM-L6-v2` (quantized ONNX,
-384 dimensions), loaded from `~/.cache/phuse/models/`.
+384 dimensions), loaded from `~/.cache/phuse/models/`. A default installation
+MUST include the runtime dependencies that load the model (`onnxruntime`,
+`tokenizers`).
 
 ### REQ-PHUSE-26: Model setup
 `phuse setup` MUST download the tokenizer and the model into
