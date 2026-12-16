@@ -73,7 +73,7 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
-| REQ-PHUSE-25 | S-PHUSE-06 | default model `all-MiniLM-L6-v2`, quantized ONNX, 384 dimensions | tests/test_model.py::test_default_model_contract, test_real_model_is_minilm_384_normalized (skipif without model) | — | done |
+| REQ-PHUSE-25 | S-PHUSE-06 | default model `all-MiniLM-L6-v2`, quantized ONNX, 384 dimensions | tests/test_model.py::test_default_model_contract, tests/test_packaging.py::test_core_dependencies_load_the_default_model, test_real_model_is_minilm_384_normalized (skipif without model) | — | done |
 | REQ-PHUSE-26 | S-PHUSE-06 | `phuse setup` downloads tokenizer and model, skips existing files | tests/test_model.py::test_setup_skips_existing_files, test_setup_downloads_missing_files; CI: phuse setup + cache step | — | done |
 | REQ-PHUSE-27 | S-PHUSE-06 | hash-embedder fallback with stderr warning; `--strict` aborts with 2 | tests/test_cli_contract.py::test_hash_fallback_warns, test_strict_aborts_without_model | — | done |
 
