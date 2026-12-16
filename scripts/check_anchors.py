@@ -9,9 +9,9 @@ Checks:
   `D-PHUSE-NN`.
 - G1.6/G6.1: an anchor is defined at most once.
 - G6.5: every `S-PHUSE-NN`, `REQ-PHUSE-NN`, and `D-PHUSE-NN` reference in the
-  scanned documents resolves to a defined anchor. `D-nn` and
-  `REQ-a-b` forms belong to indexed repositories, not to phuse, and are not
-  checked.
+  scanned documents resolves to a defined anchor. `<KIND>-<NAME>-<NN>` forms
+  with other identifiers belong to indexed repositories, not to phuse, and
+  are not checked.
 
 Exit codes: 0 ok, 2 errors.
 """

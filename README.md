@@ -29,7 +29,7 @@ phuse q  "what does the spec say about lane restart" --kind spec   # only spec/d
 phuse q  "what is rendevouzes doing" -k 5        # typo-tolerant: prints `note: corrected 'rendevouzes' -> 'rendezvous'`
 phuse q  "..." --no-correct                      # disable query correction
 phuse q  "InputRendezvous" --json -k 5           # real symbol of this repo
-phuse sym REQ-24-17                              # spec anchors via aliases: REQ-nn, D-nn
+phuse sym REQ-LANES-03                           # spec anchors via aliases: S|REQ|D-<NAME>-<NN>
 phuse graph --out phuse.graphml                  # full graph as GraphML (Gephi, yEd, Cytoscape, NetworkX)
 phuse graph --kind code --rel inherits,calls     # filtered subgraph
 phuse status
