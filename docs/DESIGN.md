@@ -25,7 +25,7 @@ requirements it serves. Anchors are never renumbered or reused.
 | D-PHUSE-15 | Accepted gap: `#ifdef` branches indexed twice | REQ-PHUSE-10 |
 | D-PHUSE-16 | Typo-tolerant query correction via trigram overlap + edit distance against an index vocabulary | REQ-PHUSE-30 to REQ-PHUSE-34 |
 | D-PHUSE-17 | Heading-based prose chunker for `spec/` + `docs/` Markdown | REQ-PHUSE-35, REQ-PHUSE-36 |
-| D-PHUSE-18 | Spec anchors (`REQ-a-b`, `D-nn`) as chunk aliases findable via `phuse sym` | REQ-PHUSE-37 |
+| D-PHUSE-18 | Spec anchors (`S\|REQ\|D-<NAME>-<NN>`, any identifier) as chunk aliases findable via `phuse sym` | REQ-PHUSE-37 |
 | D-PHUSE-19 | One unified ranking with a post-fusion `--kind` filter | REQ-PHUSE-39 |
 | D-PHUSE-20 | Heading hierarchy as `contains` edges; code↔spec cross-link deferred | REQ-PHUSE-38 |
 | D-PHUSE-21 | GraphML export via stdlib `xml.etree`; ids are chunk ids; unresolved endpoints become external nodes in unfiltered exports, cause edge drops under a kind filter | REQ-PHUSE-40 to REQ-PHUSE-42 |
@@ -197,12 +197,18 @@ fallback path — Markdown cannot fail to parse (REQ-PHUSE-35, REQ-PHUSE-36).
 
 ## D-PHUSE-18: Anchors as aliases
 
-Anchors (`REQ-<a>-<b>`, `D-<n>`) found in a chunk's text are
-stored in a `chunk_aliases` table. `chunks_for_symbol` falls back to the alias
-table when the exact symbol lookup misses, so `phuse sym REQ-24-17` and
-`phuse sym D-69` land on the chunk that cites or owns
-the anchor — including the decision-index table, whose single chunk carries
-all `D-nn` anchors it lists (REQ-PHUSE-37).
+Anchors (`S-<NAME>-<NN>`, `REQ-<NAME>-<NN>`, `D-<NAME>-<NN>`) found in a
+chunk's text are stored in a `chunk_aliases` table. `chunks_for_symbol` falls
+back to the alias table when the exact symbol lookup misses, so
+`phuse sym S-LANES-01`, `phuse sym REQ-LANES-03`, and `phuse sym D-LANES-14`
+land on the chunk that cites or owns the anchor — including the
+decision-index table, whose single chunk carries all `D-<NAME>-<NN>` anchors
+it lists (REQ-PHUSE-37). The grammar is identifier-agnostic: `<NAME>` carries
+the indexed repository's project identifier, so foreign repositories need no
+configuration (REQ-PHUSE-37). The grammar over-approximates: runs like
+`ISO-9001` also become aliases; the extra aliases cost table size and a
+broader `phuse sym` hit surface, not correctness. The legacy short form
+`D-<NN>` no longer produces an alias (REQ-PHUSE-37).
 
 ## D-PHUSE-19: Unified ranking with kind filter
 
