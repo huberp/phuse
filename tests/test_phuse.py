@@ -75,7 +75,7 @@ Top intro text with the REQ-4-2 anchor.
 
 ## Serialization
 
-The serializer writes one ValueTree per lane as specified in §9.1 of the spec.
+The serializer writes one ValueTree per lane as specified in REQ-9-1 of the spec.
 The lane tree layout matches the child that the state serializer writes per
 lane, including clamping and default handling for missing or invalid fields.
 
@@ -224,7 +224,7 @@ def test_prose_chunking():
 
 
 def test_anchor_aliases(store: Store):
-    for anchor in ("REQ-4-2", "§9.1", "D-14"):
+    for anchor in ("REQ-4-2", "REQ-9-1", "D-14"):
         chunks = store.chunks_for_symbol(anchor)
         assert len(chunks) == 1, anchor
         assert chunks[0]["path"] == "spec/state.md", anchor
