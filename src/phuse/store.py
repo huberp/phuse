@@ -9,18 +9,18 @@ from pathlib import Path
 import numpy as np
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS files(
+CREATE TABLE IF NOT EXISTS files( -- D-PHUSE-24: the per-file sha256 is the incrementality basis
     path TEXT PRIMARY KEY,
-    sha256 TEXT NOT NULL,
+    sha256 TEXT NOT NULL, -- skip-on-unchanged basis (D-PHUSE-24)
     indexed_at TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS chunks(
+CREATE TABLE IF NOT EXISTS chunks( -- D-PHUSE-2: the chunk model; symbol is the join handle for edges, aliases, expansion (REQ-QUERY-3)
     id INTEGER PRIMARY KEY,
-    path TEXT NOT NULL REFERENCES files(path),
+    path TEXT NOT NULL REFERENCES files(path), -- immediate FK: parent row must exist first (D-PHUSE-28)
     line_start INTEGER NOT NULL,
     line_end INTEGER NOT NULL,
     kind TEXT NOT NULL,
-    symbol TEXT NOT NULL,
+    symbol TEXT NOT NULL, -- join handle (REQ-QUERY-3)
     context TEXT NOT NULL,
     signature TEXT NOT NULL,
     doc_comment TEXT NOT NULL DEFAULT '',
@@ -29,25 +29,27 @@ CREATE TABLE IF NOT EXISTS chunks(
 );
 CREATE INDEX IF NOT EXISTS idx_chunks_path ON chunks(path);
 CREATE INDEX IF NOT EXISTS idx_chunks_symbol ON chunks(symbol);
-CREATE TABLE IF NOT EXISTS embeddings(
-    chunk_id INTEGER PRIMARY KEY REFERENCES chunks(id),
+CREATE TABLE IF NOT EXISTS embeddings( -- D-PHUSE-10: 1:1 with chunks; vec is float32 L2-normalized, so cosine is a dot product
+    chunk_id INTEGER PRIMARY KEY REFERENCES chunks(id), -- orphan insert rejected (D-PHUSE-28)
     vec BLOB NOT NULL
 );
-CREATE TABLE IF NOT EXISTS edges(
+CREATE TABLE IF NOT EXISTS edges( -- D-PHUSE-22: src/dst reference symbols, not chunk rows — externals have no row (D-PHUSE-21)
     src TEXT NOT NULL,
     dst TEXT NOT NULL,
     rel TEXT NOT NULL,
     path TEXT NOT NULL,
-    PRIMARY KEY(src, dst, rel, path)
+    PRIMARY KEY(src, dst, rel, path) -- per-file replacement + dedup (D-PHUSE-15)
 );
 CREATE INDEX IF NOT EXISTS idx_edges_src ON edges(src);
 CREATE INDEX IF NOT EXISTS idx_edges_dst ON edges(dst);
-CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
+CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5( -- D-PHUSE-9: the rowid must equal chunks.id or FTS hits dangle (REQ-QUERY-1)
     symbol, signature, doc_comment, text
 );
-CREATE TABLE IF NOT EXISTS vocab(word TEXT PRIMARY KEY);
-CREATE TABLE IF NOT EXISTS chunk_aliases(
-    chunk_id INTEGER NOT NULL REFERENCES chunks(id),
+CREATE TABLE IF NOT EXISTS vocab( -- D-PHUSE-16: rebuilt from stored chunks only, no re-embedding (REQ-CORRECTION-4)
+    word TEXT PRIMARY KEY
+);
+CREATE TABLE IF NOT EXISTS chunk_aliases( -- D-PHUSE-18: fallback fires only when the exact symbol lookup misses (REQ-QUERY-3)
+    chunk_id INTEGER NOT NULL REFERENCES chunks(id), -- orphan insert rejected (D-PHUSE-28)
     alias TEXT NOT NULL,
     PRIMARY KEY(chunk_id, alias)
 );

@@ -51,6 +51,13 @@ Reverse traceability for the store DDL, which stays code-owned in
 decision and a row in this map in the same change;
 `scripts/check_drift.py` enforces the mapping in CI. Only risk-bearing
 invariants are listed here (DWG1.2); column mechanics remain code-owned.
+The `SCHEMA` DDL carries the owning decision as an inline comment on every
+table and the risk-bearing invariant on the columns that bear it. SQLite
+stores the original `CREATE` text verbatim in `sqlite_master.sql`, so
+`.schema` (or `SELECT sql FROM sqlite_master`) shows the anchors in every
+database, including those built by phuse on other repositories. Comments are
+not queryable per column (`PRAGMA table_info` has no comment field); the
+comment travels only inside the DDL text.
 
 | Table | Owning decision | Risk-bearing invariant |
 | --- | --- | --- |
