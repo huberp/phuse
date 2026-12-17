@@ -551,3 +551,12 @@ def test_library_modules_import_without_cli():
         "phuse.graph",
     ):
         assert importlib.import_module(name) is not None
+
+
+def test_chunk_markdown_strips_frontmatter():
+    source = "---\nslug: PROSE\n---\n\n# Title\n\nBody text.\n"
+    result = chunk_markdown("spec/x.md", source)
+    text = "\n".join(c.text for c in result.chunks)
+    assert "slug" not in text
+    assert "---" not in text
+    assert any("Body text." in c.text for c in result.chunks)
