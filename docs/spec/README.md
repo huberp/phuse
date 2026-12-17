@@ -26,4 +26,4 @@ by aspect: one file owns one `S-PHUSE-NN` section.
 - A requirement lives in exactly one file. The owning section anchor names the file.
 - New sections take the next free `S-PHUSE-NN` number. Anchors are never renumbered or reused.
 - Write spec text per [docs/spec-writing-guardrails.md](../spec-writing-guardrails.md).
-- Design decisions live in [docs/DESIGN.md](../DESIGN.md); each decision names the requirements it serves.
+- Design decisions live in [docs/design/](../design/README.md); each decision names the requirements it serves.

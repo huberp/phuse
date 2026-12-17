@@ -6,7 +6,7 @@ over class relationships. A CLI for indexing and queries, plus a library layer
 (`phuse.store`, `phuse.indexer`, `phuse.query`) with no network service.
 
 phuse is a self-contained repository: code, tests, spec, and design live here
-(`docs/spec/`, `docs/DESIGN.md`). It was extracted from the phu-sequential
+(`docs/spec/`, `docs/design/`). It was extracted from the phu-sequential
 plugin repository; that repository no longer carries the phuse sources.
 
 ## Installation
@@ -50,5 +50,5 @@ aliases, `contains` hierarchy edges) → `indexer.py` (incremental via SHA-256)
 1-hop expansion) → `cli.py`. `graph.py` exports the stored graph as GraphML
 for external tools such as Gephi.
 
-Details and rationale: [docs/DESIGN.md](docs/DESIGN.md), requirements:
+Details and rationale: [docs/design/README.md](docs/design/README.md), requirements:
 [docs/spec/README.md](docs/spec/README.md).

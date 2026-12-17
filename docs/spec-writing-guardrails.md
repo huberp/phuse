@@ -35,7 +35,7 @@ Every spec uses only these relation verbs.
 - `notifies` : states that an entity sends events to another entity.
 - `relates to` : states any other relation.
 
-A spec describes functionality. A spec MUST NOT describe implementation details. A design is derived from a spec; implementation concerns belong in the design ([DESIGN.md](DESIGN.md)).
+A spec describes functionality. A spec MUST NOT describe implementation details. A design is derived from a spec; implementation concerns belong in the design ([docs/design/](design/README.md)).
 
 This document uses RFC 2119 keywords. MUST, MUST NOT, SHOULD, and MAY are normative. A spec uses these keywords for requirements only.
 
