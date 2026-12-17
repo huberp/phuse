@@ -1,6 +1,6 @@
 # Test matrix (phuse)
 
-Spec: `docs/spec/` — [docs/spec/README.md](spec/README.md) is the index (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-PHUSE-NN`).
+Spec: `docs/spec/` — [docs/spec/README.md](spec/README.md) is the index (wins on conflict). Design decisions: `docs/design/` — [docs/design/README.md](design/README.md) is the index (`D-PHUSE-NN`).
 
 ## Conventions
 
@@ -13,7 +13,7 @@ Spec: `docs/spec/` — [docs/spec/README.md](spec/README.md) is the index (wins 
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
 | REQ-PHUSE-01 | S-PHUSE-01 | `phuse setup` is the only command that accesses the network | tests/test_offline_contract.py::test_cli_commands_run_without_network (socket + urllib blocked) | run every other command with network access blocked | done |
-| REQ-PHUSE-02 | S-PHUSE-01 | this repository contains all phuse artifacts | test_repository_contains_all_artifacts | repository layout: `docs/spec/` (one file per section), `docs/DESIGN.md`, `src/phuse/`, `tests/` present | done |
+| REQ-PHUSE-02 | S-PHUSE-01 | this repository contains all phuse artifacts | test_repository_contains_all_artifacts | repository layout: `docs/spec/` (one file per section), `docs/design/` (one file per aspect), `src/phuse/`, `tests/` present | done |
 | REQ-PHUSE-03 | S-PHUSE-01 | library modules provide the full functionality; CLI is a thin layer | test_library_modules_import_without_cli | import `phuse.store`, `phuse.indexer`, `phuse.query`, `phuse.chunker`, `phuse.embedder`, `phuse.prose`, `phuse.graph` without the CLI | done |
 | REQ-PHUSE-04 | S-PHUSE-01 | no network service | — | — | n/t: no service exists by design (D-PHUSE-01) |
 
