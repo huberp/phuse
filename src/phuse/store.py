@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS files(
 );
 CREATE TABLE IF NOT EXISTS chunks(
     id INTEGER PRIMARY KEY,
-    path TEXT NOT NULL,
+    path TEXT NOT NULL REFERENCES files(path),
     line_start INTEGER NOT NULL,
     line_end INTEGER NOT NULL,
     kind TEXT NOT NULL,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS chunks(
 CREATE INDEX IF NOT EXISTS idx_chunks_path ON chunks(path);
 CREATE INDEX IF NOT EXISTS idx_chunks_symbol ON chunks(symbol);
 CREATE TABLE IF NOT EXISTS embeddings(
-    chunk_id INTEGER PRIMARY KEY,
+    chunk_id INTEGER PRIMARY KEY REFERENCES chunks(id),
     vec BLOB NOT NULL
 );
 CREATE TABLE IF NOT EXISTS edges(
@@ -47,7 +47,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
 );
 CREATE TABLE IF NOT EXISTS vocab(word TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS chunk_aliases(
-    chunk_id INTEGER NOT NULL,
+    chunk_id INTEGER NOT NULL REFERENCES chunks(id),
     alias TEXT NOT NULL,
     PRIMARY KEY(chunk_id, alias)
 );
@@ -56,6 +56,17 @@ CREATE INDEX IF NOT EXISTS idx_aliases_alias ON chunk_aliases(alias);
 
 _TOKEN_RE = __import__("re").compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _PART_RE = __import__("re").compile(r"[A-Z]+(?![a-z])|[A-Za-z][a-z0-9]*")
+
+# children first, so dropping passes with PRAGMA foreign_keys=ON (D-PHUSE-28)
+_DROP_ALL = """
+DROP TABLE IF EXISTS chunks_fts;
+DROP TABLE IF EXISTS chunk_aliases;
+DROP TABLE IF EXISTS vocab;
+DROP TABLE IF EXISTS edges;
+DROP TABLE IF EXISTS embeddings;
+DROP TABLE IF EXISTS chunks;
+DROP TABLE IF EXISTS files;
+"""
 
 
 def _vocab_tokens(text: str) -> set[str]:
@@ -74,10 +85,16 @@ class Store:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(self.db_path))
         self.conn.execute("PRAGMA journal_mode=WAL")
+        # declarative integrity for the three keyed relations (REQ-ROBUSTNESS-2, D-PHUSE-28)
+        self.conn.execute("PRAGMA foreign_keys=ON")
         cols = {row[1] for row in self.conn.execute("PRAGMA table_info(edges)").fetchall()}
         if cols and "path" not in cols:
             self.conn.execute("DROP TABLE edges")
         self.conn.executescript(SCHEMA)
+        # SQLite cannot add FKs via ALTER: a pre-FK database is derived data, so rebuild it (D-PHUSE-22)
+        if not self.conn.execute("PRAGMA foreign_key_list(chunks)").fetchall():
+            self.conn.executescript(_DROP_ALL)
+            self.conn.executescript(SCHEMA)
         self.conn.commit()
 
     def close(self):
@@ -114,6 +131,9 @@ class Store:
             cur.execute("DELETE FROM chunks WHERE path = ?", (path,))
             cur.execute("DELETE FROM edges WHERE path = ?", (path,))
             cur.execute("DELETE FROM files WHERE path = ?", (path,))
+            # files first: chunks.path references files(path), so the parent must exist
+            # before the chunk inserts (immediate FK, D-PHUSE-28)
+            cur.execute("INSERT INTO files(path, sha256, indexed_at) VALUES (?,?,?)", (path, sha256, indexed_at))
             for chunk, vec in zip(chunks, vectors):
                 cur.execute(
                     "INSERT INTO chunks(path, line_start, line_end, kind, symbol, context,"
@@ -144,7 +164,6 @@ class Store:
                     "INSERT OR IGNORE INTO edges(src, dst, rel, path) VALUES (?,?,?,?)",
                     (src, dst, rel, path),
                 )
-            cur.execute("INSERT INTO files(path, sha256, indexed_at) VALUES (?,?,?)", (path, sha256, indexed_at))
             cur.execute("COMMIT")
         except Exception:
             cur.execute("ROLLBACK")

@@ -34,6 +34,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-25 | Per-language chunker modules behind one dispatch seam; `tree-sitter-python` as a core dependency | REQ-INDEXING-6, REQ-CHUNKING-8 |
 | D-PHUSE-26 | Python constructs mapped onto the existing chunk model; dotted symbols normalized to `::` | REQ-CHUNKING-8 to REQ-CHUNKING-12 |
 | D-PHUSE-27 | Manual graph workflow: full GraphML rendered to PNG artifact via `scripts/render_graph.py` | REQ-GRAPHEXPORT-1 |
+| D-PHUSE-28 | Referential integrity: three declared foreign keys enforced per connection; edges stay symbol-referenced by design | REQ-ROBUSTNESS-2 |
 
 ## Files
 
