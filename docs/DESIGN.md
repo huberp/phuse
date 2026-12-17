@@ -1,6 +1,6 @@
 # phuse — Design (Prototype)
 
-Implementation of the requirements from [SPEC.md](SPEC.md). Every decision
+Implementation of the requirements from [spec/README.md](spec/README.md). Every decision
 carries a stable anchor (`D-PHUSE-NN`) as its own heading and names the
 requirements it serves. Anchors are never renumbered or reused.
 

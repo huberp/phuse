@@ -1,6 +1,6 @@
 # Test matrix (phuse)
 
-Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-PHUSE-NN`).
+Spec: `docs/spec/` — [docs/spec/README.md](spec/README.md) is the index (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-PHUSE-NN`).
 
 ## Conventions
 
@@ -13,7 +13,7 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
 | REQ-PHUSE-01 | S-PHUSE-01 | `phuse setup` is the only command that accesses the network | tests/test_offline_contract.py::test_cli_commands_run_without_network (socket + urllib blocked) | run every other command with network access blocked | done |
-| REQ-PHUSE-02 | S-PHUSE-01 | this repository contains all phuse artifacts | test_repository_contains_all_artifacts | repository layout: `docs/SPEC.md`, `docs/DESIGN.md`, `src/phuse/`, `tests/` present at top level | done |
+| REQ-PHUSE-02 | S-PHUSE-01 | this repository contains all phuse artifacts | test_repository_contains_all_artifacts | repository layout: `docs/spec/` (one file per section), `docs/DESIGN.md`, `src/phuse/`, `tests/` present | done |
 | REQ-PHUSE-03 | S-PHUSE-01 | library modules provide the full functionality; CLI is a thin layer | test_library_modules_import_without_cli | import `phuse.store`, `phuse.indexer`, `phuse.query`, `phuse.chunker`, `phuse.embedder`, `phuse.prose`, `phuse.graph` without the CLI | done |
 | REQ-PHUSE-04 | S-PHUSE-01 | no network service | — | — | n/t: no service exists by design (D-PHUSE-01) |
 
@@ -24,7 +24,7 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | REQ-PHUSE-05 | S-PHUSE-02 | incremental indexing: only changed files, no re-embedding of unchanged files | test_incremental_index_only_changes_changed_files | unchanged repo → `changed=0`, counts equal; one appended file → `changed=1` | done |
 | REQ-PHUSE-06 | S-PHUSE-02 | `--full` rebuilds the index for all files | tests/test_offline_contract.py::test_full_reindex_rebuilds_every_file | index, then `--full` → every file re-indexed | done |
 | REQ-PHUSE-07 | S-PHUSE-02 | deleted files removed from the index | tests/test_offline_contract.py::test_deleted_file_removed_from_index | delete a source file, re-index → its file row and chunks are gone | done |
-| REQ-PHUSE-43 | S-PHUSE-02 | edge lifecycle: edges replaced per file, stale edges removed | test_edges_follow_file_changes | drop the `inherits` base, re-index → old edge gone, `has-a` edge kept | done |
+| REQ-PHUSE-43 | S-PHUSE-04 | edge lifecycle: edges replaced per file, stale edges removed | test_edges_follow_file_changes | drop the `inherits` base, re-index → old edge gone, `has-a` edge kept | done |
 | REQ-PHUSE-08 | S-PHUSE-02 | file selection: C/C++ extensions, `.md` under `spec/`/`docs/`, exclusions | test_index_skips_gitignore_and_build | `src/index.cpp` indexed; `build/` excluded via `.gitignore` | done |
 | REQ-PHUSE-09 | S-PHUSE-02 | index at `~/.cache/phuse/indexes/<repo-hash>.db` | test_default_db_path | index a repo, db file exists outside the repo at the hashed path | done |
 
@@ -38,9 +38,9 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | REQ-PHUSE-13 | S-PHUSE-03 | functions above 2000 characters split into `symbol#i/n` part chunks | test_large_function_split_into_numbered_parts | function over the size limit → numbered part chunks | done |
 | REQ-PHUSE-14 | S-PHUSE-03 | small declarations merged into one preamble chunk | test_small_declarations_merge_into_preamble | macros and one-line declarations form one preamble chunk | done |
 | REQ-PHUSE-15 | S-PHUSE-03 | parse-error fallback: line-window chunks, file not dropped | test_parse_error_falls_back_to_line_windows | file with a syntax error → line-window chunks present | done |
-| REQ-PHUSE-35 | S-PHUSE-03 | `.md` only under `spec/` and `docs/` | test_markdown_scope | `spec/state.md`, `docs/guide.md` indexed; `README.md` not | done |
-| REQ-PHUSE-36 | S-PHUSE-03 | prose chunking: heading chunks, short-section merge, ancestor context, title once | test_prose_chunking | `##`/`###` chunks, `Tiny` merged into parent, context paths unique | done |
-| REQ-PHUSE-37 | S-PHUSE-03 | anchor aliases findable via symbol lookup | test_anchor_aliases, test_legacy_short_form_produces_no_alias | `S-LANES-01`, `REQ-LANES-03`, `D-LANES-14` resolve to their chunks; `D-14` produces no alias | done |
+| REQ-PHUSE-35 | S-PHUSE-09 | `.md` only under `spec/` and `docs/` | test_markdown_scope | `spec/state.md`, `docs/guide.md` indexed; `README.md` not | done |
+| REQ-PHUSE-36 | S-PHUSE-09 | prose chunking: heading chunks, short-section merge, ancestor context, title once | test_prose_chunking | `##`/`###` chunks, `Tiny` merged into parent, context paths unique | done |
+| REQ-PHUSE-37 | S-PHUSE-09 | anchor aliases findable via symbol lookup | test_anchor_aliases, test_legacy_short_form_produces_no_alias | `S-LANES-01`, `REQ-LANES-03`, `D-LANES-14` resolve to their chunks; `D-14` produces no alias | done |
 | REQ-PHUSE-44 | S-PHUSE-03 | qualified symbols for out-of-line member definitions; no kind collision | test_qualified_out_of_line_symbols | `phu::Widget::Widget` as `function`, in-class as `method`, no class/function symbol collision | done |
 
 ## 4. Relationships
@@ -63,11 +63,11 @@ Spec: `docs/SPEC.md` (wins on conflict). Design decisions: `docs/DESIGN.md` (`D-
 | REQ-PHUSE-23 | S-PHUSE-05 | exit codes 0/1/2 | tests/test_cli_contract.py::test_exit_code_hit/no_hits/error | hit → 0, no hit → 1, error → 2 | done |
 | REQ-PHUSE-24 | S-PHUSE-05 | machine-readable `--json`, no prompts, no TTY | tests/test_cli_contract.py::test_json_machine_readable_without_tty (stdin=DEVNULL) | `--json` output parses; command runs without a TTY | done |
 | REQ-PHUSE-39 | S-PHUSE-05 | `--kind code/spec/all` restriction, expansion obeys it | test_kind_filter | `code` excludes `section`, `spec` keeps only `section` | done |
-| REQ-PHUSE-30 | S-PHUSE-05 | query correction against the index vocabulary, length ≥ 4 | test_query_correction_fixes_typo, test_no_correction_for_known_token, test_natural_word_not_corrected | typo corrected to vocabulary word; known tokens untouched | done |
-| REQ-PHUSE-31 | S-PHUSE-05 | candidate trigram overlap and Damerau-Levenshtein limits, tie-break | test_correction_respects_distance_limit | token beyond the distance limit not corrected | done |
-| REQ-PHUSE-32 | S-PHUSE-05 | corrected-only ranking, `corrections` field | test_query_correction_fixes_typo | every result carries the applied corrections | done |
-| REQ-PHUSE-33 | S-PHUSE-05 | vocabulary from symbols and chunk text, snake_case and camelCase parts | test_vocabulary_contains_identifier_parts, test_rebuild_vocab_keeps_embeddings | vocabulary contains identifier parts; rebuild keeps embeddings | done |
-| REQ-PHUSE-34 | S-PHUSE-05 | `--no-correct` opt-out | test_correction_opt_out | corrections absent from results and output | done |
+| REQ-PHUSE-30 | S-PHUSE-10 | query correction against the index vocabulary, length ≥ 4 | test_query_correction_fixes_typo, test_no_correction_for_known_token, test_natural_word_not_corrected | typo corrected to vocabulary word; known tokens untouched | done |
+| REQ-PHUSE-31 | S-PHUSE-10 | candidate trigram overlap and Damerau-Levenshtein limits, tie-break | test_correction_respects_distance_limit | token beyond the distance limit not corrected | done |
+| REQ-PHUSE-32 | S-PHUSE-10 | corrected-only ranking, `corrections` field | test_query_correction_fixes_typo | every result carries the applied corrections | done |
+| REQ-PHUSE-33 | S-PHUSE-10 | vocabulary from symbols and chunk text, snake_case and camelCase parts | test_vocabulary_contains_identifier_parts, test_rebuild_vocab_keeps_embeddings | vocabulary contains identifier parts; rebuild keeps embeddings | done |
+| REQ-PHUSE-34 | S-PHUSE-10 | `--no-correct` opt-out | test_correction_opt_out | corrections absent from results and output | done |
 
 ## 6. Embeddings
 
