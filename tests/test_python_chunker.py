@@ -1,4 +1,4 @@
-"""Python chunker contract tests: REQ-PHUSE-45 to REQ-PHUSE-50."""
+"""Python chunker contract tests: REQ-INDEXING-6 to REQ-CHUNKING-12."""
 
 import pytest
 

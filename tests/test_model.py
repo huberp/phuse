@@ -1,4 +1,4 @@
-"""Model contract tests: default model (REQ-PHUSE-25) and setup (REQ-PHUSE-26)."""
+"""Model contract tests: default model (REQ-EMBEDDINGS-1) and setup (REQ-EMBEDDINGS-2)."""
 
 from pathlib import Path
 

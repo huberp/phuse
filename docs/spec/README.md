@@ -1,29 +1,30 @@
 # phuse — Specification (Prototype)
 
 Requirements for the local-only semantic code search prototype. Every requirement
-carries a stable anchor (`REQ-PHUSE-NN`) as its own heading; sections carry
-`S-PHUSE-NN` anchors. Anchors are never renumbered or reused. The spec is split
-by aspect: one file owns one `S-PHUSE-NN` section.
+carries a stable anchor (`REQ-<SLUG>-<NN>`, with the owning file's frontmatter
+slug per G6.7) as its own heading; sections carry `S-<SLUG>-<NN>` anchors.
+Anchors are never renumbered or reused. The spec is split by aspect: one file
+owns one `S-<SLUG>-<NN>` section.
 
 ## Sections
 
 | File | Section | Contents |
 | --- | --- | --- |
-| [scope.md](scope.md) | S-PHUSE-01 | Scope (REQ-PHUSE-01 to 04) |
-| [indexing.md](indexing.md) | S-PHUSE-02 | Indexing (REQ-PHUSE-05 to 09, 45) |
-| [chunking.md](chunking.md) | S-PHUSE-03 | Code chunking (REQ-PHUSE-10 to 15, 44, 46 to 50) |
-| [prose.md](prose.md) | S-PHUSE-09 | Prose chunking (REQ-PHUSE-35 to 37) |
-| [relationships.md](relationships.md) | S-PHUSE-04 | Relationships (REQ-PHUSE-16 to 19, 38, 43) |
-| [query.md](query.md) | S-PHUSE-05 | Query (REQ-PHUSE-20 to 24, 39) |
-| [correction.md](correction.md) | S-PHUSE-10 | Query correction (REQ-PHUSE-30 to 34) |
-| [embeddings.md](embeddings.md) | S-PHUSE-06 | Embeddings (REQ-PHUSE-25 to 27) |
-| [robustness.md](robustness.md) | S-PHUSE-07 | Robustness (REQ-PHUSE-28, 29) |
-| [graph-export.md](graph-export.md) | S-PHUSE-08 | Graph export (REQ-PHUSE-40 to 42) |
+| [scope.md](scope.md) | S-SCOPE-1 | Scope (REQ-SCOPE-1 to 4) |
+| [indexing.md](indexing.md) | S-INDEXING-1 | Indexing (REQ-INDEXING-1 to 6) |
+| [chunking.md](chunking.md) | S-CHUNKING-1 | Code chunking (REQ-CHUNKING-1 to 12) |
+| [prose.md](prose.md) | S-PROSE-1 | Prose chunking (REQ-PROSE-1 to 3) |
+| [relationships.md](relationships.md) | S-RELATIONSHIPS-1 | Relationships (REQ-RELATIONSHIPS-1 to 6) |
+| [query.md](query.md) | S-QUERY-1 | Query (REQ-QUERY-1 to 6) |
+| [correction.md](correction.md) | S-CORRECTION-1 | Query correction (REQ-CORRECTION-1 to 5) |
+| [embeddings.md](embeddings.md) | S-EMBEDDINGS-1 | Embeddings (REQ-EMBEDDINGS-1 to 3) |
+| [robustness.md](robustness.md) | S-ROBUSTNESS-1 | Robustness (REQ-ROBUSTNESS-1 to 2) |
+| [graph-export.md](graph-export.md) | S-GRAPHEXPORT-1 | Graph export (REQ-GRAPHEXPORT-1 to 3) |
 
 ## Rules
 
 - This directory is the source of truth for behavior. It wins over every other document.
 - A requirement lives in exactly one file. The owning section anchor names the file.
-- New sections take the next free `S-PHUSE-NN` number. Anchors are never renumbered or reused.
+- Each file declares its slug in frontmatter (G6.7). New requirements take the next free `REQ-<SLUG>-<NN>` number in the file. Anchors are never renumbered or reused.
 - Write spec text per [docs/spec-writing-guardrails.md](../spec-writing-guardrails.md).
 - Design decisions live in [docs/design/](../design/README.md); each decision names the requirements it serves.

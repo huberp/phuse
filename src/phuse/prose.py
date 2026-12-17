@@ -1,4 +1,4 @@
-"""Heading-based chunking of Markdown prose (REQ-PHUSE-35 to REQ-PHUSE-37)."""
+"""Heading-based chunking of Markdown prose (REQ-PROSE-1 to REQ-PROSE-3)."""
 
 from __future__ import annotations
 

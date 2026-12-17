@@ -1,5 +1,5 @@
-"""Offline contract tests: network prohibition (REQ-PHUSE-01) and incremental
-indexing behavior (REQ-PHUSE-06/07)."""
+"""Offline contract tests: network prohibition (REQ-SCOPE-1) and incremental
+indexing behavior (REQ-INDEXING-2/3)."""
 
 from pathlib import Path
 
@@ -17,7 +17,7 @@ from test_phuse import CPP, GUIDE_MD, SPEC_MD
 @pytest.fixture()
 def no_network(monkeypatch):
     def blocked(*args, **kwargs):
-        raise OSError("network access blocked (REQ-PHUSE-01)")
+        raise OSError("network access blocked (REQ-SCOPE-1)")
 
     import socket
     import urllib.request

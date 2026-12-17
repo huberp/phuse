@@ -26,6 +26,8 @@ REPO = Path(__file__).resolve().parent.parent
 
 SCAN_GLOBS = ["docs/*.md", "docs/spec/*.md", "docs/design/*.md", "docs/architecture/*.md", "README.md", "AGENTS.md", ".github/copilot-instructions.md"]
 
+EXEMPT_FROM_REFERENCES = {"docs/anchor-migration-map.md"}
+
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
 FRONTMATTER_RE = re.compile(r"\A---\nslug: ([A-Z][A-Z0-9]*)\n---\n")
 
@@ -54,7 +56,7 @@ def collect_anchors(files):
     anchors = {}
     errors = []
     for path in files:
-        if path.parts[0] != "docs":
+        if path.parts[0] != "docs" or str(path) in EXEMPT_FROM_REFERENCES:
             continue
         text = (REPO / path).read_text(encoding="utf-8")
         slug = frontmatter_slug(path, text)
@@ -104,6 +106,8 @@ def collect_anchors(files):
 def collect_references(files, anchors):
     errors = []
     for path in files:
+        if str(path) in EXEMPT_FROM_REFERENCES:
+            continue
         text = (REPO / path).read_text(encoding="utf-8")
         for lineno, line in enumerate(text.splitlines(), start=1):
             if HEADING_RE.match(line):

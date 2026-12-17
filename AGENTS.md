@@ -21,4 +21,4 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-`phuse setup` is the only command that accesses the network (model download); see `REQ-PHUSE-01`.
+`phuse setup` is the only command that accesses the network (model download); see `REQ-SCOPE-1`.

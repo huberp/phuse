@@ -1,6 +1,6 @@
 # phuse — Design: Graph Export
 
-Design decisions for the S-PHUSE-08 aspect. Every decision
+Design decisions for the S-GRAPHEXPORT-1 aspect. Every decision
 carries a stable anchor (`D-PHUSE-NN`) as its own heading. Anchors are
 never renumbered or reused. The decision index lives in
 [README.md](README.md).
@@ -27,4 +27,4 @@ are filtered out first) — the first implementation created them eagerly and
 leaked externals into filtered exports, which the tests caught. The visual
 mapping (color by kind, edge color by relation, size by in-degree)
 stays a Gephi-side decision instead of being baked into the export
-(REQ-PHUSE-40 to REQ-PHUSE-42).
+(REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-3).

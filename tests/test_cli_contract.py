@@ -1,4 +1,5 @@
-"""CLI contract and robustness tests: REQ-PHUSE-21/23/24/27/28/29.
+"""CLI contract and robustness tests: REQ-QUERY-2/4/5, REQ-EMBEDDINGS-3,
+REQ-ROBUSTNESS-1/2.
 
 The CLI runs in a subprocess against an isolated HOME (no model cache, so the
 hash-embedder fallback path is exercised) with stdin disabled (no TTY). The

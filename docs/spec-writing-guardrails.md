@@ -10,12 +10,12 @@ The spec ([docs/spec/](spec/README.md)) stays the source of truth. These guardra
 | --- | --- |
 | G1.2–G1.6, G3.4–G3.14, G4, G6 | **Adopted** for new and edited text. |
 | G1.1 | **Adopted with a change**: only self-invented abbreviations and acronyms are banned (see G1.1). |
-| G2.1, G2.1a | **Not required.** The spec keeps the existing section layout (`## S-PHUSE-NN: Title`, `### REQ-PHUSE-NN: Title`). |
+| G2.1, G2.1a | **Not required.** The spec keeps the existing section layout (`## S-<SLUG>-<NN>: Title`, `### REQ-<SLUG>-<NN>: Title`). |
 | G2.3 | **Adopted** as a guideline (about 200 lines per file; split longer concerns). |
 | G3.1, G3.2 | **Relaxed**: prefer one fact per sentence and 25 words or fewer in new text; no retroactive rewrite. |
 | G5.1, G5.2 | **Partially adopted**: no glossary exists; [docs/spec/README.md](spec/README.md) is the section index. |
 | G4.3 | **Adopted**: link the verifying test in [docs/test-matrix.md](test-matrix.md). |
-| G6.3 anchor format | Adapted: all anchors share the `<KIND>-PHUSE-<NN>` grammar — `S-PHUSE-NN` for sections, `REQ-PHUSE-NN` for requirements, `D-PHUSE-NN` for decisions. An anchor is the heading prefix (`## S-PHUSE-NN: Title`); renaming the title does not touch the anchor. Never renumber or reuse an anchor. Enforced by `scripts/check_anchors.py` (CI). |
+| G6.3 anchor format | Adapted: all anchors share the `<KIND>-<NAME>-<NN>` grammar — `S-<SLUG>-<NN>` for sections (slug = frontmatter), `REQ-<SLUG>-<NN>` for requirements, `D-PHUSE-<NN>` for decisions (project identifier). An anchor is the heading prefix (`## S-<SLUG>-<NN>: Title`); renaming the title does not touch the anchor. Never renumber or reuse an anchor. Enforced by `scripts/check_anchors.py` (CI). |
 
 Everything below is the rule text. Where a rule conflicts with the table above, the table wins.
 
@@ -41,7 +41,7 @@ This document uses RFC 2119 keywords. MUST, MUST NOT, SHOULD, and MAY are normat
 
 ## Module G1: Identity
 
-G1.1: A named thing MUST have a speaking name. A speaking name uses CamelCase. A name MUST NOT use a self-invented abbreviation or acronym. Widely known industry terms and acronyms MAY be used as they are, for example `MIDI`, `VST3`, `BPM`, `PPQ`, `DAW`, `UI`, `CPU`. Project identifiers (`S-PHUSE-NN`, `REQ-PHUSE-NN`, `D-PHUSE-NN`) are allowed. For phuse, widely known acronyms include for example `ONNX`, `SQLite`, `FTS5`, `CLI`, `JSON`.
+G1.1: A named thing MUST have a speaking name. A speaking name uses CamelCase. A name MUST NOT use a self-invented abbreviation or acronym. Widely known industry terms and acronyms MAY be used as they are, for example `MIDI`, `VST3`, `BPM`, `PPQ`, `DAW`, `UI`, `CPU`. Anchor tokens (`S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`, `D-PHUSE-<NN>`) are allowed. For phuse, widely known acronyms include for example `ONNX`, `SQLite`, `FTS5`, `CLI`, `JSON`.
 G1.2: A named thing MUST be defined exactly once. The definition is the single source of truth.
 G1.3: A spec MUST NOT use a synonym for a named thing. A spec MUST NOT use a pronoun that refers to a named thing across a sentence boundary.
 G1.4: A named thing MUST be defined before or at first use. A use of an undefined name is a spec error.

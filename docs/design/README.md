@@ -7,47 +7,47 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 
 ## Decision index
 
-| D-PHUSE-01 | Library layer without a service; the CLI is a thin consumer | REQ-PHUSE-01, REQ-PHUSE-03, REQ-PHUSE-04 |
-| D-PHUSE-02 | Symbol-boundary chunking from the tree-sitter AST | REQ-PHUSE-10 |
-| D-PHUSE-03 | Embedding text order: doc comment, context, symbol, signature, body | REQ-PHUSE-12 |
-| D-PHUSE-04 | Doc comments attach to the following chunk | REQ-PHUSE-11 |
-| D-PHUSE-05 | Split large functions, merge small declarations | REQ-PHUSE-13, REQ-PHUSE-14 |
-| D-PHUSE-06 | Line-window fallback on parser errors | REQ-PHUSE-15 |
-| D-PHUSE-07 | Quantized ONNX MiniLM via `onnxruntime` + `tokenizers` | REQ-PHUSE-25, REQ-PHUSE-26 |
-| D-PHUSE-08 | Deterministic hash embedder as degraded mode | REQ-PHUSE-27 |
-| D-PHUSE-09 | One SQLite file per repo with FTS5 | REQ-PHUSE-09 |
-| D-PHUSE-10 | Vectors as float32 BLOBs with NumPy brute force | REQ-PHUSE-20 |
-| D-PHUSE-11 | WAL mode and transactional per-file replacement | REQ-PHUSE-28, REQ-PHUSE-29 |
-| D-PHUSE-12 | Hybrid retrieval via Reciprocal Rank Fusion | REQ-PHUSE-20 |
-| D-PHUSE-13 | Graph expansion instead of relationship chunks | REQ-PHUSE-16 to REQ-PHUSE-19 |
-| D-PHUSE-14 | CLI contract: exit codes 0/1/2, `--json`, no prompts | REQ-PHUSE-21 to REQ-PHUSE-24 |
-| D-PHUSE-15 | Accepted gap: `#ifdef` branches indexed twice | REQ-PHUSE-10 |
-| D-PHUSE-16 | Typo-tolerant query correction via trigram overlap + edit distance against an index vocabulary | REQ-PHUSE-30 to REQ-PHUSE-34 |
-| D-PHUSE-17 | Heading-based prose chunker for `spec/` + `docs/` Markdown | REQ-PHUSE-35, REQ-PHUSE-36 |
-| D-PHUSE-18 | Spec anchors (`S\|REQ\|D-<NAME>-<NN>`, any identifier) as chunk aliases findable via `phuse sym` | REQ-PHUSE-37 |
-| D-PHUSE-19 | One unified ranking with a post-fusion `--kind` filter | REQ-PHUSE-39 |
-| D-PHUSE-20 | Heading hierarchy as `contains` edges; code↔spec cross-link deferred | REQ-PHUSE-38 |
-| D-PHUSE-21 | GraphML export via stdlib `xml.etree`; ids are chunk ids; unresolved endpoints become external nodes in unfiltered exports, cause edge drops under a kind filter | REQ-PHUSE-40 to REQ-PHUSE-42 |
-| D-PHUSE-22 | Edges carry their source file; per-file replacement on re-index | REQ-PHUSE-43 |
-| D-PHUSE-23 | Symbols from the full declarator path: qualified identifiers keep every `Class::` segment | REQ-PHUSE-44 |
-| D-PHUSE-24 | Incremental maintenance without a watcher; fixed file selection | REQ-PHUSE-06, REQ-PHUSE-07, REQ-PHUSE-08 |
-| D-PHUSE-25 | Per-language chunker modules behind one dispatch seam; `tree-sitter-python` as a core dependency | REQ-PHUSE-45, REQ-PHUSE-46 |
-| D-PHUSE-26 | Python constructs mapped onto the existing chunk model; dotted symbols normalized to `::` | REQ-PHUSE-46 to REQ-PHUSE-50 |
+| D-PHUSE-1 | Library layer without a service; the CLI is a thin consumer | REQ-SCOPE-1, REQ-SCOPE-3, REQ-SCOPE-4 |
+| D-PHUSE-2 | Symbol-boundary chunking from the tree-sitter AST | REQ-CHUNKING-1 |
+| D-PHUSE-3 | Embedding text order: doc comment, context, symbol, signature, body | REQ-CHUNKING-3 |
+| D-PHUSE-4 | Doc comments attach to the following chunk | REQ-CHUNKING-2 |
+| D-PHUSE-5 | Split large functions, merge small declarations | REQ-CHUNKING-4, REQ-CHUNKING-5 |
+| D-PHUSE-6 | Line-window fallback on parser errors | REQ-CHUNKING-6 |
+| D-PHUSE-7 | Quantized ONNX MiniLM via `onnxruntime` + `tokenizers` | REQ-EMBEDDINGS-1, REQ-EMBEDDINGS-2 |
+| D-PHUSE-8 | Deterministic hash embedder as degraded mode | REQ-EMBEDDINGS-3 |
+| D-PHUSE-9 | One SQLite file per repo with FTS5 | REQ-INDEXING-5 |
+| D-PHUSE-10 | Vectors as float32 BLOBs with NumPy brute force | REQ-QUERY-1 |
+| D-PHUSE-11 | WAL mode and transactional per-file replacement | REQ-ROBUSTNESS-1, REQ-ROBUSTNESS-2 |
+| D-PHUSE-12 | Hybrid retrieval via Reciprocal Rank Fusion | REQ-QUERY-1 |
+| D-PHUSE-13 | Graph expansion instead of relationship chunks | REQ-RELATIONSHIPS-1 to REQ-RELATIONSHIPS-4 |
+| D-PHUSE-14 | CLI contract: exit codes 0/1/2, `--json`, no prompts | REQ-QUERY-2 to REQ-QUERY-5 |
+| D-PHUSE-15 | Accepted gap: `#ifdef` branches indexed twice | REQ-CHUNKING-1 |
+| D-PHUSE-16 | Typo-tolerant query correction via trigram overlap + edit distance against an index vocabulary | REQ-CORRECTION-1 to REQ-CORRECTION-5 |
+| D-PHUSE-17 | Heading-based prose chunker for `spec/` + `docs/` Markdown | REQ-PROSE-1, REQ-PROSE-2 |
+| D-PHUSE-18 | Spec anchors (`S\|REQ\|D-<NAME>-<NN>`, any identifier) as chunk aliases findable via `phuse sym` | REQ-PROSE-3 |
+| D-PHUSE-19 | One unified ranking with a post-fusion `--kind` filter | REQ-QUERY-6 |
+| D-PHUSE-20 | Heading hierarchy as `contains` edges; code↔spec cross-link deferred | REQ-RELATIONSHIPS-5 |
+| D-PHUSE-21 | GraphML export via stdlib `xml.etree`; ids are chunk ids; unresolved endpoints become external nodes in unfiltered exports, cause edge drops under a kind filter | REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-3 |
+| D-PHUSE-22 | Edges carry their source file; per-file replacement on re-index | REQ-RELATIONSHIPS-6 |
+| D-PHUSE-23 | Symbols from the full declarator path: qualified identifiers keep every `Class::` segment | REQ-CHUNKING-7 |
+| D-PHUSE-24 | Incremental maintenance without a watcher; fixed file selection | REQ-INDEXING-2, REQ-INDEXING-3, REQ-INDEXING-4 |
+| D-PHUSE-25 | Per-language chunker modules behind one dispatch seam; `tree-sitter-python` as a core dependency | REQ-INDEXING-6, REQ-CHUNKING-8 |
+| D-PHUSE-26 | Python constructs mapped onto the existing chunk model; dotted symbols normalized to `::` | REQ-CHUNKING-8 to REQ-CHUNKING-12 |
 
 ## Files
 
 | File | Aspect | Spec section |
 | --- | --- | --- |
-| [scope.md](scope.md) | Scope | S-PHUSE-01 |
-| [indexing.md](indexing.md) | Indexing & Store | S-PHUSE-02 |
-| [chunking.md](chunking.md) | Chunking | S-PHUSE-03 |
-| [relationships.md](relationships.md) | Relationships | S-PHUSE-04 |
-| [query.md](query.md) | Query & Ranking | S-PHUSE-05 |
-| [embeddings.md](embeddings.md) | Embeddings | S-PHUSE-06 |
-| [robustness.md](robustness.md) | Robustness | S-PHUSE-07 |
-| [graph-export.md](graph-export.md) | Graph Export | S-PHUSE-08 |
-| [prose.md](prose.md) | Prose & Anchors | S-PHUSE-09 |
-| [correction.md](correction.md) | Query Correction | S-PHUSE-10 |
+| [scope.md](scope.md) | Scope | S-SCOPE-1 |
+| [indexing.md](indexing.md) | Indexing & Store | S-INDEXING-1 |
+| [chunking.md](chunking.md) | Chunking | S-CHUNKING-1 |
+| [relationships.md](relationships.md) | Relationships | S-RELATIONSHIPS-1 |
+| [query.md](query.md) | Query & Ranking | S-QUERY-1 |
+| [embeddings.md](embeddings.md) | Embeddings | S-EMBEDDINGS-1 |
+| [robustness.md](robustness.md) | Robustness | S-ROBUSTNESS-1 |
+| [graph-export.md](graph-export.md) | Graph Export | S-GRAPHEXPORT-1 |
+| [prose.md](prose.md) | Prose & Anchors | S-PROSE-1 |
+| [correction.md](correction.md) | Query Correction | S-CORRECTION-1 |
 
 ## Rules
 
