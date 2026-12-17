@@ -1,5 +1,6 @@
 """Hybrid retrieval: FTS5 (BM25) + vector cosine, RRF fusion, graph expansion,
-typo-tolerant query correction (REQ-CORRECTION-1 to REQ-CORRECTION-4)."""
+typo-tolerant query correction (REQ-QUERY-1, REQ-RELATIONSHIPS-3,
+REQ-CORRECTION-1 to REQ-CORRECTION-4)."""
 
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ import numpy as np
 from .store import Store
 
 RRF_K = 60
+# one-hop neighbors rank at half the source score (REQ-RELATIONSHIPS-3, D-PHUSE-13)
 EXPAND_SCORE_FACTOR = 0.5
 MIN_CORRECT_TOKEN_LEN = 4
 MIN_SHARED_TRIGRAMS = 2
@@ -144,17 +146,23 @@ class Searcher:
         if expand:
             extra = []
             for res in results:
-                for other, rel in self.store.neighbors(res["symbol"]):
+                for other, rel, outgoing in self.store.neighbors(res["symbol"]):
                     for nchunk in self.store.chunks_for_symbol(other):
                         if nchunk["id"] in {r["id"] for r in results} or nchunk["symbol"] in seen_symbols:
                             continue
                         if not _kind_match(nchunk["kind"], kind):
                             continue
                         seen_symbols.add(nchunk["symbol"])
+                        # render the stored edge direction, so an upward pull
+                        # reads parent --contains--> child, never inverted
+                        if outgoing:
+                            via = f"{res['symbol']} --{rel}--> {other}"
+                        else:
+                            via = f"{other} --{rel}--> {res['symbol']}"
                         extra.append({
                             **nchunk,
                             "score": round(res["score"] * EXPAND_SCORE_FACTOR, 4),
-                            "via": f"{res['symbol']} --{rel}--> {other}",
+                            "via": via,
                             "corrections": dict(corrections),
                         })
             extra.sort(key=lambda r: -r["score"])

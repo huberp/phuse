@@ -96,3 +96,14 @@ def test_every_reference_resolves(tmp_path, monkeypatch):
     errors = mod.collect_references(files, anchors)
     assert any("REQ-NOSUCH-9" in e for e in errors)
     assert not any("REQ-ALPHA-1" in e for e in errors)
+
+
+def test_crlf_frontmatter_accepted(tmp_path, monkeypatch):
+    # read_text() normalizes CRLF, so the linter stays newline-agnostic
+    # (the indexer is not: it decodes raw bytes, see test_phuse.py)
+    mod = _load_script()
+    _write(tmp_path, "docs/spec/a.md", "---\r\nslug: ALPHA\r\n---\r\n\r\n## S-ALPHA-1: A\n")
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    anchors, errors = mod.collect_anchors(mod.scan_files())
+    assert "S-ALPHA-1" in anchors
+    assert not errors

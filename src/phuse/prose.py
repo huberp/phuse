@@ -1,4 +1,8 @@
-"""Heading-based chunking of Markdown prose (REQ-PROSE-1 to REQ-PROSE-3)."""
+"""Heading-based chunking of Markdown prose (REQ-PROSE-1 to REQ-PROSE-3).
+
+Frontmatter (G6.7 slug declaration) is stripped before chunking, so it never
+becomes chunk text or alias material.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +13,9 @@ from .chunker import Chunk, FileResult, _embed_text
 
 MIN_SECTION_CHARS = 200
 HEADING_RE = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
-FRONTMATTER_RE = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
+# \r?\n is required because the indexer decodes raw bytes: a CRLF checkout
+# must strip its frontmatter too, or the slug text becomes a #top chunk.
+FRONTMATTER_RE = re.compile(r"\A---\r?\n.*?\r?\n---\r?\n", re.DOTALL)
 ANCHOR_RE = re.compile(r"(?:S|REQ|D)-[A-Z][A-Z0-9]+-\d+")
 
 
