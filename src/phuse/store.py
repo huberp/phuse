@@ -54,6 +54,10 @@ CREATE TABLE IF NOT EXISTS chunk_aliases( -- D-PHUSE-18: fallback fires only whe
     PRIMARY KEY(chunk_id, alias)
 );
 CREATE INDEX IF NOT EXISTS idx_aliases_alias ON chunk_aliases(alias);
+CREATE TABLE IF NOT EXISTS meta( -- D-PHUSE-30: records the embedder that produced the stored vectors
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """
 
 _TOKEN_RE = __import__("re").compile(r"[A-Za-z_][A-Za-z0-9_]*")
@@ -63,6 +67,7 @@ _PART_RE = __import__("re").compile(r"[A-Z]+(?![a-z])|[A-Za-z][a-z0-9]*")
 _DROP_ALL = """
 DROP TABLE IF EXISTS chunks_fts;
 DROP TABLE IF EXISTS chunk_aliases;
+DROP TABLE IF EXISTS meta;
 DROP TABLE IF EXISTS vocab;
 DROP TABLE IF EXISTS edges;
 DROP TABLE IF EXISTS embeddings;
@@ -102,6 +107,18 @@ class Store:
     def close(self):
         self.conn.close()
 
+    def meta_get(self, key: str, default: str | None = None) -> str | None:
+        row = self.conn.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+        return row[0] if row else default
+
+    def meta_set(self, key: str, value: str):
+        self.conn.execute(
+            "INSERT INTO meta(key, value) VALUES (?, ?)"
+            " ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
+        self.conn.commit()
+
     def file_hash(self, path: str) -> str | None:
         row = self.conn.execute("SELECT sha256 FROM files WHERE path = ?", (path,)).fetchone()
         return row[0] if row else None
@@ -121,10 +138,14 @@ class Store:
                 mapping.setdefault(simple, []).append(symbol)
         return mapping
 
-    def replace_file(self, path: str, sha256: str, indexed_at: str, chunks, vectors, edges):
+    def replace_file(self, path: str, sha256: str, indexed_at: str, chunks, vectors, edges, embedder_id: str | None = None):
         cur = self.conn.cursor()
         cur.execute("BEGIN")
         try:
+            # D-PHUSE-30: bind the stored vectors to the embedder that produced them,
+            # written once when the first vectors are stored
+            if embedder_id is not None and self.meta_get("embedder") is None:
+                cur.execute("INSERT INTO meta(key, value) VALUES ('embedder', ?)", (embedder_id,))
             old = cur.execute("SELECT id FROM chunks WHERE path = ?", (path,)).fetchall()
             for (chunk_id,) in old:
                 cur.execute("DELETE FROM chunks_fts WHERE rowid = ?", (chunk_id,))

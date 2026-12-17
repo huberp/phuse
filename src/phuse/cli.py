@@ -29,7 +29,8 @@ def _open_store(args):
 def _load_embedder(strict: bool):
     from . import embedder
 
-    if strict and not embedder.model_present():
+    name = embedder.selected_model()
+    if strict and not embedder.model_present(embedder.models_dir(name)):
         print("error: model not downloaded; run `phuse setup` first", file=sys.stderr)
         sys.exit(EXIT_ERROR)
     emb = embedder.load_embedder()
@@ -39,14 +40,41 @@ def _load_embedder(strict: bool):
     return emb
 
 
+def _check_embedder_match(store, emb, full: bool = False) -> bool:
+    # D-PHUSE-31: no vector read or write before the store's embedder matches the
+    # selected one; missing marker on a non-empty store predates D-PHUSE-30 and
+    # only MiniLM ever wrote it
+    if full:
+        store.conn.execute("DELETE FROM meta WHERE key = 'embedder'")
+        store.conn.commit()
+        return True
+    marker = store.meta_get("embedder")
+    if marker is None:
+        counts = store.counts()
+        if counts["files"] == 0 and counts["chunks"] == 0:
+            return True
+        marker = "all-MiniLM-L6-v2"
+    active = getattr(emb, "id", None)
+    if marker == active:
+        return True
+    print(f"error: store was built with embedder '{marker}', active embedder is '{active}';"
+          f" run `phuse index --full` to rebuild", file=sys.stderr)
+    return False
+
+
 def cmd_index(args) -> int:
     from .indexer import index_repo
 
     store, repo = _open_store(args)
     try:
         emb = _load_embedder(args.strict)
+        if not _check_embedder_match(store, emb, full=args.full):
+            return EXIT_ERROR
         if args.full:
-            store.conn.execute("DELETE FROM files")
+            # children before parents: chunks references files, embeddings and
+            # chunk_aliases reference chunks (D-PHUSE-28)
+            for table in ("chunks_fts", "chunk_aliases", "embeddings", "chunks", "edges", "files"):
+                store.conn.execute(f"DELETE FROM {table}")
             store.conn.commit()
 
         def progress(path, n_chunks):
@@ -70,6 +98,8 @@ def cmd_query(args) -> int:
     store, _ = _open_store(args)
     try:
         emb = _load_embedder(args.strict)
+        if not _check_embedder_match(store, emb):
+            return EXIT_ERROR
         results, corrections = search(store, emb, args.query, k=args.k,
                                       expand=not args.no_expand, correct=not args.no_correct,
                                       kind=args.kind)
@@ -128,6 +158,16 @@ def cmd_status(args) -> int:
 def cmd_setup(args) -> int:
     from . import embedder
 
+    if args.model is not None:
+        if args.model not in embedder.MODEL_REGISTRY:
+            print(f"error: unknown model '{args.model}'; known models: "
+                  f"{', '.join(sorted(embedder.MODEL_REGISTRY))}", file=sys.stderr)
+            return EXIT_ERROR
+        embedder.write_selected_model(args.model)
+        d = embedder.download_model(name=args.model)
+        print(f"model ready in {d}")
+        print(f"selected model: {args.model}")
+        return EXIT_OK
     d = embedder.download_model()
     print(f"model ready in {d}")
     return EXIT_OK
@@ -180,6 +220,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_st.set_defaults(func=cmd_status)
 
     p_setup = sub.add_parser("setup", help="download the local embedding model (only network use)", parents=[common])
+    p_setup.add_argument("--model", default=None, help="download and select a named model (see the registry)")
     p_setup.set_defaults(func=cmd_setup)
 
     p_graph = sub.add_parser("graph", help="export the graph as GraphML (Gephi, yEd, Cytoscape, ...)", parents=[common])

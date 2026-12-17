@@ -106,7 +106,8 @@ class Indexer:
                 else np.zeros((0, self.embedder.dim), dtype=np.float32)
             )
             now = datetime.now(timezone.utc).isoformat()
-            self.store.replace_file(rel, sha, now, result.chunks, vectors, edges)
+            self.store.replace_file(rel, sha, now, result.chunks, vectors, edges,
+                                    embedder_id=getattr(self.embedder, "id", None))
             if progress:
                 progress(rel, len(result.chunks))
 
