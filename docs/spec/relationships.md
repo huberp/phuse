@@ -1,0 +1,31 @@
+## S-PHUSE-04: Relationships
+
+
+### REQ-PHUSE-16: Edge extraction
+phuse MUST extract relationship edges from the AST: `inherits` (base classes),
+`has-a` (field types), `uses` (type occurrences in function bodies), `calls`
+(callee identifiers).
+
+### REQ-PHUSE-17: Edge resolution
+An edge target MUST be resolved to a known class name when the resolution is
+unambiguous. Otherwise the raw source text MUST be kept.
+
+### REQ-PHUSE-18: Graph expansion
+`phuse q` MUST expand the top hits by one hop over the edges in both
+directions. Expansion hits MUST carry a `via` field and MUST scale their score
+by the factor 0.5.
+
+### REQ-PHUSE-19: Expansion opt-out
+`--no-expand` MUST disable the graph expansion.
+
+### REQ-PHUSE-38: Heading hierarchy edges
+A prose section chunk MUST have a `contains` edge from its nearest emitted
+ancestor section chunk. Graph expansion MUST treat `contains` like any other
+relation.
+
+### REQ-PHUSE-43: Edge lifecycle
+`phuse index` MUST replace the edges of a re-indexed file with the edges of
+its new version. Edges of files that are no longer present MUST be removed.
+An edge MUST NOT reference a symbol that no chunk in the index carries as its
+own symbol after the index run.
+

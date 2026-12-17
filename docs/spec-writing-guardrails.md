@@ -1,10 +1,10 @@
 # Spec Writing Guardrails
 
-**Status:** active. Applies to **new and edited** spec text in `docs/SPEC.md`. Existing text is not rewritten retroactively; adopt the rules when a section is touched.
+**Status:** active. Applies to **new and edited** spec text in `docs/spec/`. Existing text is not rewritten retroactively; adopt the rules when a section is touched.
 
 ## Scope and adoption in phuse
 
-The spec ([docs/SPEC.md](SPEC.md)) stays the source of truth. These guardrails govern *writing style* only.
+The spec ([docs/spec/](spec/README.md)) stays the source of truth. These guardrails govern *writing style* only.
 
 | Rule group | Adoption |
 | --- | --- |
@@ -13,7 +13,7 @@ The spec ([docs/SPEC.md](SPEC.md)) stays the source of truth. These guardrails g
 | G2.1, G2.1a | **Not required.** The spec keeps the existing section layout (`## S-PHUSE-NN: Title`, `### REQ-PHUSE-NN: Title`). |
 | G2.3 | **Adopted** as a guideline (about 200 lines per file; split longer concerns). |
 | G3.1, G3.2 | **Relaxed**: prefer one fact per sentence and 25 words or fewer in new text; no retroactive rewrite. |
-| G5.1, G5.2 | **Not applicable**: `docs/SPEC.md` is a single file and no glossary exists. The requirement headings in `docs/SPEC.md` are the index. |
+| G5.1, G5.2 | **Partially adopted**: no glossary exists; [docs/spec/README.md](spec/README.md) is the section index. |
 | G4.3 | **Adopted**: link the verifying test in [docs/test-matrix.md](test-matrix.md). |
 | G6.3 anchor format | Adapted: all anchors share the `<KIND>-PHUSE-<NN>` grammar — `S-PHUSE-NN` for sections, `REQ-PHUSE-NN` for requirements, `D-PHUSE-NN` for decisions. An anchor is the heading prefix (`## S-PHUSE-NN: Title`); renaming the title does not touch the anchor. Never renumber or reuse an anchor. Enforced by `scripts/check_anchors.py` (CI). |
 

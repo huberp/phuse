@@ -1,6 +1,6 @@
 """Check spec and design anchors (guardrails G6.3, G6.5).
 
-Anchors are heading prefixes in `docs/SPEC.md` and `docs/DESIGN.md`:
+Anchors are heading prefixes in `docs/spec/*.md` and `docs/DESIGN.md`:
 `## S-PHUSE-NN: Title`, `### REQ-PHUSE-NN: Title`, `## D-PHUSE-NN: Title`.
 All anchors share the `<KIND>-PHUSE-<NN>` grammar.
 
@@ -22,7 +22,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-SCAN_GLOBS = ["docs/*.md", "README.md", "AGENTS.md", ".github/copilot-instructions.md"]
+SCAN_GLOBS = ["docs/*.md", "docs/spec/*.md", "README.md", "AGENTS.md", ".github/copilot-instructions.md"]
 
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
 

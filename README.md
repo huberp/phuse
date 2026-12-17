@@ -6,7 +6,7 @@ over class relationships. A CLI for indexing and queries, plus a library layer
 (`phuse.store`, `phuse.indexer`, `phuse.query`) with no network service.
 
 phuse is a self-contained repository: code, tests, spec, and design live here
-(`docs/SPEC.md`, `docs/DESIGN.md`). It was extracted from the phu-sequential
+(`docs/spec/`, `docs/DESIGN.md`). It was extracted from the phu-sequential
 plugin repository; that repository no longer carries the phuse sources.
 
 ## Installation
@@ -51,4 +51,4 @@ aliases, `contains` hierarchy edges) → `indexer.py` (incremental via SHA-256)
 for external tools such as Gephi.
 
 Details and rationale: [docs/DESIGN.md](docs/DESIGN.md), requirements:
-[docs/SPEC.md](docs/SPEC.md).
+[docs/spec/README.md](docs/spec/README.md).
