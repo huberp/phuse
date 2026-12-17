@@ -103,3 +103,13 @@ Spec: `docs/spec/` — [docs/spec/README.md](spec/README.md) is the index (wins 
 | REQ-CHUNKING-10 | S-CHUNKING-1 | module docstring + imports form the preamble chunk | tests/test_python_chunker.py::test_python_preamble | one `preamble` chunk per `.py` file containing the module docstring and import statements | done |
 | REQ-CHUNKING-11 | S-CHUNKING-1 | decorators in the signature, symbol unchanged | tests/test_python_chunker.py::test_python_decorators | `@staticmethod`-decorated method: decorator text in `signature`, symbol equals the undecorated form | done |
 | REQ-CHUNKING-12 | S-CHUNKING-1 | Python edges `inherits`, `calls`, `uses` | tests/test_python_chunker.py::test_python_edges | subclass edge `inherits`; method calling another class → `calls` edge; function referencing a class → `uses` edge | done |
+
+## 10. Model selection
+
+| ID | Section | Rule | Test | Scenario | Status |
+|---|---|---|---|---|---|
+| REQ-MODELSELECTION-1 | S-MODELSELECTION-1 | registry maps name → tokenizer, quantized ONNX, dimension; contains `all-MiniLM-L6-v2` and `bge-small-en-v1.5` | tests/test_model.py::test_model_registry_contains_defaults | registry resolves both names to 384 dimensions and download URLs | todo |
+| REQ-MODELSELECTION-2 | S-MODELSELECTION-1 | default model stays `all-MiniLM-L6-v2`; commands without `--model` unchanged | tests/test_model.py::test_default_model_unchanged | fresh setup without `--model` loads MiniLM; embedder dim = 384 | todo |
+| REQ-MODELSELECTION-3 | S-MODELSELECTION-1 | `phuse setup --model <name>` downloads into `~/.cache/phuse/models/<name>/`; unknown name → exit 2 + known names on stderr | tests/test_model.py::test_setup_model_by_name | `setup --model bge-small-en-v1.5` fetches files under the name dir; `setup --model nope` → rc 2, stderr lists registry names | todo |
+| REQ-MODELSELECTION-4 | S-MODELSELECTION-1 | selected model persists across invocations | tests/test_model.py::test_selected_model_persists | select `bge-small-en-v1.5` in one invocation; a second invocation embeds with it without re-selection | todo |
+| REQ-MODELSELECTION-5 | S-MODELSELECTION-1 | vectors are model-bound: cross-model query/index fails rc 2 and instructs `phuse index --full` | tests/test_model.py::test_store_rejects_foreign_model_vectors | index with MiniLM, switch selection to `bge-small-en-v1.5`, query → rc 2, stderr names `phuse index --full` | todo |
