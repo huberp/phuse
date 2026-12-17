@@ -57,11 +57,20 @@ def test_s_and_req_definitions_outside_spec_are_rejected(tmp_path, monkeypatch):
 
 def test_d_definition_outside_spec_is_allowed(tmp_path, monkeypatch):
     mod = _load_script()
-    _write(tmp_path, "docs/design/d.md", "## D-PHUSE-27: Decision\n")
+    _write(tmp_path, "docs/design/d.md", "---\nslug: DESIGN\n---\n\n## D-PHUSE-27: Decision\n")
     monkeypatch.setattr(mod, "REPO", tmp_path)
     anchors, errors = mod.collect_anchors(mod.scan_files())
     assert "D-PHUSE-27" in anchors
     assert not errors
+
+
+def test_design_file_with_d_definition_requires_frontmatter(tmp_path, monkeypatch):
+    mod = _load_script()
+    _write(tmp_path, "docs/design/d.md", "## D-PHUSE-27: Decision\n")
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    anchors, errors = mod.collect_anchors(mod.scan_files())
+    assert not anchors
+    assert any("frontmatter" in e for e in errors)
 
 
 def test_padded_serial_is_rejected(tmp_path, monkeypatch):
