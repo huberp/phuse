@@ -563,6 +563,7 @@ def test_chunk_markdown_strips_frontmatter():
 
 
 def test_chunk_markdown_strips_crlf_frontmatter():
+    # the indexer decodes raw bytes, so CRLF text reaches chunk_markdown unnormalized
     source = "---\r\nslug: PROSE\r\n---\r\n\r\n# Title\r\n\r\nBody text.\r\n"
     result = chunk_markdown("spec/x.md", source)
     text = "\n".join(c.text for c in result.chunks)
@@ -572,6 +573,8 @@ def test_chunk_markdown_strips_crlf_frontmatter():
 
 
 def test_expansion_via_reports_stored_direction(store: Store):
+    # upward expansion: the ranked child pulls the parent; via must show the
+    # stored parent -> child edge, not an inverted arrow
     results, _ = search(store, HashEmbedder(), "serialization", k=5, expand=True)
     pulled = next(r for r in results if r["symbol"] == "Lane State Management")
     assert pulled["via"] == (

@@ -1,5 +1,6 @@
 """Hybrid retrieval: FTS5 (BM25) + vector cosine, RRF fusion, graph expansion,
-typo-tolerant query correction (REQ-CORRECTION-1 to REQ-CORRECTION-4)."""
+typo-tolerant query correction (REQ-QUERY-1, REQ-RELATIONSHIPS-3,
+REQ-CORRECTION-1 to REQ-CORRECTION-4)."""
 
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ import numpy as np
 from .store import Store
 
 RRF_K = 60
+# one-hop neighbors rank at half the source score (REQ-RELATIONSHIPS-3, D-PHUSE-13)
 EXPAND_SCORE_FACTOR = 0.5
 MIN_CORRECT_TOKEN_LEN = 4
 MIN_SHARED_TRIGRAMS = 2
@@ -151,6 +153,8 @@ class Searcher:
                         if not _kind_match(nchunk["kind"], kind):
                             continue
                         seen_symbols.add(nchunk["symbol"])
+                        # render the stored edge direction, so an upward pull
+                        # reads parent --contains--> child, never inverted
                         if outgoing:
                             via = f"{res['symbol']} --{rel}--> {other}"
                         else:

@@ -209,6 +209,8 @@ class Store:
         return [self.get_chunk(r[0]) for r in rows]
 
     def neighbors(self, symbol: str) -> list[tuple[str, str, bool]]:
+        """Edges touching symbol as (other, rel, outgoing); outgoing marks a
+        stored edge symbol -> other (REQ-RELATIONSHIPS-3)."""
         simple = symbol.split("::")[-1]
         rows = self.conn.execute(
             "SELECT src, dst, rel FROM edges WHERE src = ? OR dst = ? OR dst = ? OR src = ?",
