@@ -1,0 +1,26 @@
+name: graph
+
+on:
+  workflow_dispatch:
+
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install phuse
+        run: pip install ".[dev]"
+      - name: Index this repository
+        run: phuse index --repo .
+      - name: Export GraphML
+        run: phuse graph --out phuse.graphml
+      - name: Render graph image
+        run: python scripts/render_graph.py phuse.graphml phuse-graph.png
+      - name: Upload graph image
+        uses: actions/upload-artifact@v4
+        with:
+          name: phuse-graph
+          path: phuse-graph.png
