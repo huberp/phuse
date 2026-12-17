@@ -35,6 +35,9 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-26 | Python constructs mapped onto the existing chunk model; dotted symbols normalized to `::` | REQ-CHUNKING-8 to REQ-CHUNKING-12 |
 | D-PHUSE-27 | Manual graph workflow: full GraphML rendered to PNG artifact via `scripts/render_graph.py` | REQ-GRAPHEXPORT-1 |
 | D-PHUSE-28 | Referential integrity: three declared foreign keys enforced per connection; edges stay symbol-referenced by design | REQ-ROBUSTNESS-2 |
+| D-PHUSE-29 | Model registry: name → tokenizer, quantized ONNX, dimension, per-model query prefix | REQ-MODELSELECTION-1, REQ-MODELSELECTION-3 |
+| D-PHUSE-30 | Selection persists in a global config; the store records its embedder in a `meta` table | REQ-MODELSELECTION-4, REQ-MODELSELECTION-5 |
+| D-PHUSE-31 | Missing marker reads as MiniLM; embedder mismatch fails rc 2 with a `phuse index --full` instruction | REQ-MODELSELECTION-2, REQ-MODELSELECTION-5 |
 
 ## Files
 
@@ -46,6 +49,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | [relationships.md](relationships.md) | Relationships | S-RELATIONSHIPS-1 |
 | [query.md](query.md) | Query & Ranking | S-QUERY-1 |
 | [embeddings.md](embeddings.md) | Embeddings | S-EMBEDDINGS-1 |
+| [model-selection.md](model-selection.md) | Model Selection | S-MODELSELECTION-1 |
 | [robustness.md](robustness.md) | Robustness | S-ROBUSTNESS-1 |
 | [graph-export.md](graph-export.md) | Graph Export | S-GRAPHEXPORT-1 |
 | [prose.md](prose.md) | Prose & Anchors | S-PROSE-1 |
