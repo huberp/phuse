@@ -14,11 +14,18 @@ plugin repository; that repository no longer carries the phuse sources.
 ```bash
 pip install "phuse @ git+https://github.com/huberp/phuse.git"   # from GitHub
 pip install -e ".[dev]"                                        # from the repository root (development)
-phuse setup                      # one-time: downloads the embedding model (~23 MB) — the only network use
+phuse setup                      # one-time: downloads the default model (~23 MB) — the only network use
+phuse setup --model bge-small-en-v1.5   # alternative, more capable retrieval model (~35 MB)
 ```
 
 Without the model, everything keeps working with a non-semantic hash embedder
 (`--strict` prevents the degradation).
+
+Models are selected with `phuse setup --model <name>` and persist globally in
+`~/.cache/phuse/config.json`; the registry knows `all-MiniLM-L6-v2` (default)
+and `bge-small-en-v1.5`. Vectors are bound to the embedder that produced them:
+`q` and `index` fail with exit code 2 against a store built by a different
+embedder, and one `phuse index --full` rebinds the store.
 
 ## Usage
 
