@@ -1,3 +1,7 @@
+---
+slug: QUERY
+---
+
 # phuse — Design: Query & Ranking
 
 Design decisions for the S-QUERY-1 aspect. Every decision

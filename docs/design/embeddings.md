@@ -1,3 +1,7 @@
+---
+slug: EMBEDDINGS
+---
+
 # phuse — Design: Embeddings
 
 Design decisions for the S-EMBEDDINGS-1 aspect. Every decision

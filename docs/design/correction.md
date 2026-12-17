@@ -1,3 +1,7 @@
+---
+slug: CORRECTION
+---
+
 # phuse — Design: Query Correction
 
 Design decisions for the S-CORRECTION-1 aspect. Every decision

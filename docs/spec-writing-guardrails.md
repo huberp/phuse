@@ -98,7 +98,7 @@ G6.3: All anchors share the grammar `<KIND>-<NAME>-<NN>` with `<KIND>` one of `S
 G6.4: A reference states an anchor and a spec name, for example "see `REQ-<SLUG>-<NN>` in `<spec-file>.md`". A reference MUST NOT use a paragraph, line, or page number.
 G6.5: A reference MUST resolve to an existing anchor. A dangling reference is a spec error. Every anchor token in a scanned document is a reference; there is no foreign-identifier exemption.
 G6.6: A superseded spec MUST forward its anchors to the successor.
-G6.7: A spec file declares its slug as frontmatter (`slug: <SLUG>`) before any content. An `S` or `REQ` definition in that file MUST use this slug. A file without a frontmatter slug MUST NOT define `S` or `REQ` anchors.
+G6.7: A spec file or a design file declares its slug as frontmatter (`slug: <SLUG>`) before any content. An `S` or `REQ` definition in a spec file MUST use this slug. A design file uses the slug of the spec file with the same aspect; its `D` definitions are not slug-bound (a decision anchor uses the project identifier). A file without a frontmatter slug MUST NOT define `S`, `REQ`, or `D` anchors.
 G6.8: `S` and `REQ` definitions exist only in `docs/spec/*.md`. Other documents reference them and never define them. Architecture documents carry no formal `S` anchors; a reference to architecture states file and heading.
 
 ## Appendix A: Lintable Rules

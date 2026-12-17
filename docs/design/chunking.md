@@ -1,3 +1,7 @@
+---
+slug: CHUNKING
+---
+
 # phuse — Design: Chunking
 
 Design decisions for the S-CHUNKING-1 aspect. Every decision

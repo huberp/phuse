@@ -8,8 +8,9 @@ identifier `PHUSE`. All anchors share the `<KIND>-<NAME>-<NN>` grammar.
 Checks:
 - G6.3: a heading anchor uses the format `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`,
   or `D-PHUSE-<NN>`; `<NAME>` matches `[A-Z][A-Z0-9]+`; `<NN>` is unpadded.
-- G6.7: a spec file defining `S` or `REQ` anchors declares its slug as
-  frontmatter (`slug: <SLUG>`); definitions use that slug.
+- G6.7: a spec file defining `S` or `REQ` anchors and a design file defining
+  `D` anchors declare their slug as frontmatter (`slug: <SLUG>`);
+  `S`/`REQ` definitions use that slug, `D` definitions use `PHUSE`.
 - G6.8: `S` and `REQ` definitions exist only in `docs/spec/*.md`.
 - G1.6/G6.1: an anchor is defined at most once.
 - G6.5: every anchor reference in the scanned documents resolves to a
@@ -46,7 +47,7 @@ def scan_files():
 
 
 def frontmatter_slug(path, text):
-    if path.parts[:2] != ("docs", "spec"):
+    if path.parts[:2] not in (("docs", "spec"), ("docs", "design")) or len(path.parts) != 3:
         return None
     match = FRONTMATTER_RE.match(text)
     return match.group(1) if match else None
@@ -92,6 +93,11 @@ def collect_anchors(files):
                         f"frontmatter slug {slug}"
                     )
                     continue
+            elif kind == "D" and path.parts[:2] == ("docs", "design") and slug is None:
+                errors.append(
+                    f"{path}:{lineno}: missing frontmatter slug for definition {anchor}"
+                )
+                continue
             if anchor in anchors:
                 first = anchors[anchor]
                 errors.append(

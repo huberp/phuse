@@ -1,3 +1,7 @@
+---
+slug: GRAPHEXPORT
+---
+
 # phuse — Design: Graph Export
 
 Design decisions for the S-GRAPHEXPORT-1 aspect. Every decision

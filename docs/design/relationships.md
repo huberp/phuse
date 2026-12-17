@@ -1,3 +1,7 @@
+---
+slug: RELATIONSHIPS
+---
+
 # phuse — Design: Relationships
 
 Design decisions for the S-RELATIONSHIPS-1 aspect. Every decision

@@ -1,3 +1,7 @@
+---
+slug: ROBUSTNESS
+---
+
 # phuse — Design: Robustness
 
 Design decisions for the S-ROBUSTNESS-1 aspect. Every decision

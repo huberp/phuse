@@ -1,3 +1,7 @@
+---
+slug: PROSE
+---
+
 # phuse — Design: Prose & Anchors
 
 Design decisions for the S-PROSE-1 aspect. Every decision

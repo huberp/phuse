@@ -12,7 +12,7 @@ Local-only semantic code search prototype (Python, tree-sitter chunking, ONNX em
 6. **Spec writing style**: when adding or editing text in `docs/spec/`, follow [docs/spec-writing-guardrails.md](docs/spec-writing-guardrails.md) (testable single-keyword requirements, no hedging or vague words, each fact stated once, stable `REQ-<SLUG>-<NN>` anchors per G6.3). Do not rewrite untouched spec text.
 7. **Design writing**: when adding or editing text in `docs/design/`, follow [docs/design-writing-guardrail.md](docs/design-writing-guardrail.md).
 8. **Anchors are stable**: never renumber or reuse an `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`, or `D-PHUSE-<NN>` anchor. Every cited anchor must resolve.
-9. **Spec file creation**: a new file in `docs/spec/` starts with `slug: <SLUG>` frontmatter and a row in [docs/spec/README.md](docs/spec/README.md) before its first anchor. `<SLUG>` matches `[A-Z][A-Z0-9]+`.
+9. **Spec and design file creation**: a new file in `docs/spec/` or `docs/design/` starts with `slug: <SLUG>` frontmatter and, for a spec file, a row in [docs/spec/README.md](docs/spec/README.md) before its first anchor. A design file uses the slug of the spec file with the same aspect. `<SLUG>` matches `[A-Z][A-Z0-9]+`.
 
 ## Build and test
 

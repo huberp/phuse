@@ -1,3 +1,7 @@
+---
+slug: SCOPE
+---
+
 # phuse — Design: Scope
 
 Design decisions for the S-SCOPE-1 aspect. Every decision

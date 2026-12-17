@@ -1,3 +1,7 @@
+---
+slug: INDEXING
+---
+
 # phuse — Design: Indexing & Store
 
 Design decisions for the S-INDEXING-1 aspect. Every decision
