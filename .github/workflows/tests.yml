@@ -26,3 +26,5 @@ jobs:
         run: pytest -q
       - name: Check anchors
         run: python scripts/check_anchors.py
+      - name: Check spec-matrix-tests drift
+        run: python scripts/check_drift.py

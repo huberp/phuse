@@ -7,6 +7,7 @@ Spec: `docs/spec/` — [docs/spec/README.md](spec/README.md) is the index (wins 
 - Section rows cite the spec section anchor (`S-<SLUG>-<NN>`). `grep -n 'S-QUERY-1' docs/test-matrix.md` finds a block, `grep -n 'REQ-CORRECTION-1' docs/test-matrix.md` finds an ID. Do not read this file whole.
 - ID format `REQ-<SLUG>-<NN>`. Tests are functions in `tests/test_phuse.py`; run one with `pytest -q -k <name>`. One test may cover several IDs.
 - Status: `todo` = test not yet written; `n/t` = not testable (reason). A PR that adds the test sets `todo` → `done`.
+- `scripts/check_drift.py` enforces this matrix against the spec and the tests in CI: every row ID is a defined REQ, every REQ has a row, the Section cell is the owning section, every `done` row names an existing test, and every `S`/`D` anchor appears in its index.
 
 ## 1. Scope
 
