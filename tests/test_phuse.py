@@ -508,7 +508,17 @@ def test_default_db_path(tmp_path, monkeypatch):
 def test_repository_contains_all_artifacts():
     root = Path(__file__).resolve().parent.parent
     for rel in (
-        "docs/SPEC.md",
+        "docs/spec/README.md",
+        "docs/spec/scope.md",
+        "docs/spec/indexing.md",
+        "docs/spec/chunking.md",
+        "docs/spec/prose.md",
+        "docs/spec/relationships.md",
+        "docs/spec/query.md",
+        "docs/spec/correction.md",
+        "docs/spec/embeddings.md",
+        "docs/spec/robustness.md",
+        "docs/spec/graph-export.md",
         "docs/DESIGN.md",
         "docs/test-matrix.md",
         "src/phuse/__init__.py",
