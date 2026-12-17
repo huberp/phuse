@@ -94,10 +94,12 @@ G5.6: A requirement or value stated in the spec MUST NOT be restated in another 
 
 G6.1: An anchor is a stable identifier created with the element. An anchor MUST NOT be renamed or reused. A rename of a named thing changes the speaking name, not the anchor.
 G6.2: Sections, requirements, definitions and open questions carry anchors. A reference to an unanchored sentence is a spec error; promote the fact to a requirement or a definition.
-G6.3: All anchors share the grammar `<KIND>-<SPEC-NAME>-<NN>` with `<KIND>` one of `S`, `REQ`, `D`: a section anchor uses `S-<SPEC-NAME>-<NN>`, a requirement anchor `REQ-<SPEC-NAME>-<NN>`, a decision anchor `D-<SPEC-NAME>-<NN>`.
-G6.4: A reference states an anchor and a spec name, for example "see `REQ-LANES-03` in `SequencerLanes`". A reference MUST NOT use a paragraph, line, or page number.
-G6.5: A reference MUST resolve to an existing anchor. A dangling reference is a spec error.
+G6.3: All anchors share the grammar `<KIND>-<NAME>-<NN>` with `<KIND>` one of `S`, `REQ`, `D` and `<NAME>` matching `[A-Z][A-Z0-9]+`. A section or requirement anchor uses the owning spec file's frontmatter slug (G6.7) as `<NAME>`. A decision anchor uses the project identifier as `<NAME>` (`D-PHUSE-<NN>` in phuse). `<NN>` is an unpadded decimal serial assigned once in document order; it is never a function of position and is never renumbered.
+G6.4: A reference states an anchor and a spec name, for example "see `REQ-<SLUG>-<NN>` in `<spec-file>.md`". A reference MUST NOT use a paragraph, line, or page number.
+G6.5: A reference MUST resolve to an existing anchor. A dangling reference is a spec error. Every anchor token in a scanned document is a reference; there is no foreign-identifier exemption.
 G6.6: A superseded spec MUST forward its anchors to the successor.
+G6.7: A spec file declares its slug as frontmatter (`slug: <SLUG>`) before any content. An `S` or `REQ` definition in that file MUST use this slug. A file without a frontmatter slug MUST NOT define `S` or `REQ` anchors.
+G6.8: `S` and `REQ` definitions exist only in `docs/spec/*.md`. Other documents reference them and never define them. Architecture documents carry no formal `S` anchors; a reference to architecture states file and heading.
 
 ## Appendix A: Lintable Rules
 
@@ -117,7 +119,9 @@ G6.6: A superseded spec MUST forward its anchors to the successor.
 | G4.2 | More than one RFC 2119 keyword per sentence | warning |
 | G6.3 | Anchor format regex | error |
 | G6.5 | Reference resolution against anchor registry | error |
+| G6.7 | Frontmatter slug presence and definition-slug match | error |
+| G6.8 | Definition file restriction for `S` and `REQ` | error |
 
 Human review only: G1.1, G1.2, G1.5, G2.4, G2.5, G2.7, G3.4, G3.5, G3.10, G4.1, G4.3, G6.1, G6.2, G6.6, and all of G5.
 
-The anchor check `scripts/check_anchors.py` runs in CI and enforces G6.3 (anchor format), G1.6/G6.1 (uniqueness), and G6.5 (reference resolution) for the `S-PHUSE-NN`, `REQ-PHUSE-NN`, and `D-PHUSE-NN` anchors. The remaining lintable rules have no linter yet.
+The anchor check `scripts/check_anchors.py` runs in CI and enforces G6.3 (anchor format), G1.6/G6.1 (uniqueness), G6.5 (reference resolution), G6.7 (frontmatter slug binding), and G6.8 (definition file restriction) for the `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`, and `D-PHUSE-<NN>` anchors. The remaining lintable rules have no linter yet.
