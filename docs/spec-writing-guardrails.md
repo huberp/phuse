@@ -10,12 +10,12 @@ The spec ([docs/spec/](spec/README.md)) stays the source of truth. These guardra
 | --- | --- |
 | G1.2–G1.6, G3.4–G3.14, G4, G6 | **Adopted** for new and edited text. |
 | G1.1 | **Adopted with a change**: only self-invented abbreviations and acronyms are banned (see G1.1). |
-| G2.1, G2.1a | **Not required.** The spec keeps the existing section layout (`## S-PHUSE-NN: Title`, `### REQ-PHUSE-NN: Title`). |
+| G2.1, G2.1a | **Not required.** The spec keeps the existing section layout (`## S-<SLUG>-<NN>: Title`, `### REQ-<SLUG>-<NN>: Title`). |
 | G2.3 | **Adopted** as a guideline (about 200 lines per file; split longer concerns). |
 | G3.1, G3.2 | **Relaxed**: prefer one fact per sentence and 25 words or fewer in new text; no retroactive rewrite. |
 | G5.1, G5.2 | **Partially adopted**: no glossary exists; [docs/spec/README.md](spec/README.md) is the section index. |
 | G4.3 | **Adopted**: link the verifying test in [docs/test-matrix.md](test-matrix.md). |
-| G6.3 anchor format | Adapted: all anchors share the `<KIND>-PHUSE-<NN>` grammar — `S-PHUSE-NN` for sections, `REQ-PHUSE-NN` for requirements, `D-PHUSE-NN` for decisions. An anchor is the heading prefix (`## S-PHUSE-NN: Title`); renaming the title does not touch the anchor. Never renumber or reuse an anchor. Enforced by `scripts/check_anchors.py` (CI). |
+| G6.3 anchor format | Adapted: all anchors share the `<KIND>-<NAME>-<NN>` grammar — `S-<SLUG>-<NN>` for sections (slug = frontmatter), `REQ-<SLUG>-<NN>` for requirements, `D-PHUSE-<NN>` for decisions (project identifier). An anchor is the heading prefix (`## S-<SLUG>-<NN>: Title`); renaming the title does not touch the anchor. Never renumber or reuse an anchor. Enforced by `scripts/check_anchors.py` (CI). |
 
 Everything below is the rule text. Where a rule conflicts with the table above, the table wins.
 
@@ -41,7 +41,7 @@ This document uses RFC 2119 keywords. MUST, MUST NOT, SHOULD, and MAY are normat
 
 ## Module G1: Identity
 
-G1.1: A named thing MUST have a speaking name. A speaking name uses CamelCase. A name MUST NOT use a self-invented abbreviation or acronym. Widely known industry terms and acronyms MAY be used as they are, for example `MIDI`, `VST3`, `BPM`, `PPQ`, `DAW`, `UI`, `CPU`. Project identifiers (`S-PHUSE-NN`, `REQ-PHUSE-NN`, `D-PHUSE-NN`) are allowed. For phuse, widely known acronyms include for example `ONNX`, `SQLite`, `FTS5`, `CLI`, `JSON`.
+G1.1: A named thing MUST have a speaking name. A speaking name uses CamelCase. A name MUST NOT use a self-invented abbreviation or acronym. Widely known industry terms and acronyms MAY be used as they are, for example `MIDI`, `VST3`, `BPM`, `PPQ`, `DAW`, `UI`, `CPU`. Anchor tokens (`S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`, `D-PHUSE-<NN>`) are allowed. For phuse, widely known acronyms include for example `ONNX`, `SQLite`, `FTS5`, `CLI`, `JSON`.
 G1.2: A named thing MUST be defined exactly once. The definition is the single source of truth.
 G1.3: A spec MUST NOT use a synonym for a named thing. A spec MUST NOT use a pronoun that refers to a named thing across a sentence boundary.
 G1.4: A named thing MUST be defined before or at first use. A use of an undefined name is a spec error.
@@ -94,10 +94,12 @@ G5.6: A requirement or value stated in the spec MUST NOT be restated in another 
 
 G6.1: An anchor is a stable identifier created with the element. An anchor MUST NOT be renamed or reused. A rename of a named thing changes the speaking name, not the anchor.
 G6.2: Sections, requirements, definitions and open questions carry anchors. A reference to an unanchored sentence is a spec error; promote the fact to a requirement or a definition.
-G6.3: All anchors share the grammar `<KIND>-<SPEC-NAME>-<NN>` with `<KIND>` one of `S`, `REQ`, `D`: a section anchor uses `S-<SPEC-NAME>-<NN>`, a requirement anchor `REQ-<SPEC-NAME>-<NN>`, a decision anchor `D-<SPEC-NAME>-<NN>`.
-G6.4: A reference states an anchor and a spec name, for example "see `REQ-LANES-03` in `SequencerLanes`". A reference MUST NOT use a paragraph, line, or page number.
-G6.5: A reference MUST resolve to an existing anchor. A dangling reference is a spec error.
+G6.3: All anchors share the grammar `<KIND>-<NAME>-<NN>` with `<KIND>` one of `S`, `REQ`, `D` and `<NAME>` matching `[A-Z][A-Z0-9]+`. A section or requirement anchor uses the owning spec file's frontmatter slug (G6.7) as `<NAME>`. A decision anchor uses the project identifier as `<NAME>` (`D-PHUSE-<NN>` in phuse). `<NN>` is an unpadded decimal serial assigned once in document order; it is never a function of position and is never renumbered.
+G6.4: A reference states an anchor and a spec name, for example "see `REQ-<SLUG>-<NN>` in `<spec-file>.md`". A reference MUST NOT use a paragraph, line, or page number.
+G6.5: A reference MUST resolve to an existing anchor. A dangling reference is a spec error. Every anchor token in a scanned document is a reference; there is no foreign-identifier exemption.
 G6.6: A superseded spec MUST forward its anchors to the successor.
+G6.7: A spec file or a design file declares its slug as frontmatter (`slug: <SLUG>`) before any content. An `S` or `REQ` definition in a spec file MUST use this slug. A design file uses the slug of the spec file with the same aspect; its `D` definitions are not slug-bound (a decision anchor uses the project identifier). A file without a frontmatter slug MUST NOT define `S`, `REQ`, or `D` anchors.
+G6.8: `S` and `REQ` definitions exist only in `docs/spec/*.md`. Other documents reference them and never define them. Architecture documents carry no formal `S` anchors; a reference to architecture states file and heading.
 
 ## Appendix A: Lintable Rules
 
@@ -117,7 +119,9 @@ G6.6: A superseded spec MUST forward its anchors to the successor.
 | G4.2 | More than one RFC 2119 keyword per sentence | warning |
 | G6.3 | Anchor format regex | error |
 | G6.5 | Reference resolution against anchor registry | error |
+| G6.7 | Frontmatter slug presence and definition-slug match | error |
+| G6.8 | Definition file restriction for `S` and `REQ` | error |
 
 Human review only: G1.1, G1.2, G1.5, G2.4, G2.5, G2.7, G3.4, G3.5, G3.10, G4.1, G4.3, G6.1, G6.2, G6.6, and all of G5.
 
-The anchor check `scripts/check_anchors.py` runs in CI and enforces G6.3 (anchor format), G1.6/G6.1 (uniqueness), and G6.5 (reference resolution) for the `S-PHUSE-NN`, `REQ-PHUSE-NN`, and `D-PHUSE-NN` anchors. The remaining lintable rules have no linter yet.
+The anchor check `scripts/check_anchors.py` runs in CI and enforces G6.3 (anchor format), G1.6/G6.1 (uniqueness), G6.5 (reference resolution), G6.7 (frontmatter slug binding), and G6.8 (definition file restriction) for the `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`, and `D-PHUSE-<NN>` anchors. The remaining lintable rules have no linter yet.

@@ -1,4 +1,4 @@
-"""GraphML export of the stored graph (REQ-PHUSE-40 to REQ-PHUSE-42)."""
+"""GraphML export of the stored graph (REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-3)."""
 
 from __future__ import annotations
 

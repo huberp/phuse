@@ -1,5 +1,5 @@
 """Hybrid retrieval: FTS5 (BM25) + vector cosine, RRF fusion, graph expansion,
-typo-tolerant query correction (REQ-PHUSE-30 to REQ-PHUSE-33)."""
+typo-tolerant query correction (REQ-CORRECTION-1 to REQ-CORRECTION-4)."""
 
 from __future__ import annotations
 

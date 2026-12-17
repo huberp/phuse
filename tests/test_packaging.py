@@ -1,4 +1,4 @@
-"""Packaging contract: a default installation loads the default model (REQ-PHUSE-25)."""
+"""Packaging contract: a default installation loads the default model (REQ-EMBEDDINGS-1)."""
 
 from pathlib import Path
 

@@ -1,20 +1,24 @@
-## S-PHUSE-08: Graph export
+---
+slug: GRAPHEXPORT
+---
+
+## S-GRAPHEXPORT-1: Graph export
 
 
-### REQ-PHUSE-40: GraphML export
+### REQ-GRAPHEXPORT-1: GraphML export
 `phuse graph` MUST export chunks as nodes and the stored edges as edges of one
 directed GraphML document. `--out` MUST set the output path; the default MUST
 be `phuse.graphml` in the current working directory. Node identifiers MUST be
 the chunk ids.
 
-### REQ-PHUSE-41: Graph attributes
+### REQ-GRAPHEXPORT-2: Graph attributes
 Every exported node MUST carry the attributes `label` (the chunk symbol),
 `kind`, `path`, and `line_start`. Every exported edge MUST carry the attribute
 `rel`. The document MUST declare each attribute with a GraphML `key`.
 
-### REQ-PHUSE-42: Export filters and endpoint resolution
+### REQ-GRAPHEXPORT-3: Export filters and endpoint resolution
 `--kind code|spec|all` with default `all` MUST restrict the exported nodes
-with the semantics of REQ-PHUSE-39. `--rel` MUST accept a comma-separated
+with the semantics of REQ-QUERY-6. `--rel` MUST accept a comma-separated
 list of relation names and MUST restrict the exported edges to them. An edge
 endpoint symbol MUST resolve to the chunk with the lowest id carrying that
 symbol. An edge MUST be dropped when an endpoint is a chunk that the kind

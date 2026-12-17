@@ -1,6 +1,10 @@
+---
+slug: PROSE
+---
+
 # phuse — Design: Prose & Anchors
 
-Design decisions for the S-PHUSE-09 aspect. Every decision
+Design decisions for the S-PROSE-1 aspect. Every decision
 carries a stable anchor (`D-PHUSE-NN`) as its own heading. Anchors are
 never renumbered or reused. The decision index lives in
 [README.md](README.md).
@@ -14,20 +18,20 @@ parent chunk — the prose analog of the code preamble chunk; children of a
 merged section re-attach to the nearest emitted ancestor, so `contains` edges
 always point at real chunks. The chunk symbol is the heading path joined with
 ` :: `; the context carries the document title first; the embedding text
-follows the same context-first order as code (D-PHUSE-03). No tree-sitter, no
-fallback path — Markdown cannot fail to parse (REQ-PHUSE-35, REQ-PHUSE-36).
+follows the same context-first order as code (D-PHUSE-3). No tree-sitter, no
+fallback path — Markdown cannot fail to parse (REQ-PROSE-1, REQ-PROSE-2).
 
 ## D-PHUSE-18: Anchors as aliases
 
 Anchors (`S-<NAME>-<NN>`, `REQ-<NAME>-<NN>`, `D-<NAME>-<NN>`) found in a
 chunk's text are stored in a `chunk_aliases` table. `chunks_for_symbol` falls
 back to the alias table when the exact symbol lookup misses, so
-`phuse sym S-LANES-01`, `phuse sym REQ-LANES-03`, and `phuse sym D-LANES-14`
+`phuse sym S-<NAME>-1`, `phuse sym REQ-<NAME>-3`, and `phuse sym D-<NAME>-14`
 land on the chunk that cites or owns the anchor — including the
 decision-index table, whose single chunk carries all `D-<NAME>-<NN>` anchors
-it lists (REQ-PHUSE-37). The grammar is identifier-agnostic: `<NAME>` carries
-the indexed repository's project identifier, so foreign repositories need no
-configuration (REQ-PHUSE-37). The grammar over-approximates: tokens like
+it lists (REQ-PROSE-3). The grammar is identifier-agnostic: `<NAME>` carries
+the indexed repository's slugs and project identifier, so foreign
+repositories need no configuration (REQ-PROSE-3). The grammar over-approximates: tokens like
 `D-HTML-5` in ordinary text also become aliases; the extra aliases cost table
 size and a broader `phuse sym` hit surface, not correctness. The legacy short
-form `D-<NN>` no longer produces an alias (REQ-PHUSE-37).
+form `D-<NN>` no longer produces an alias (REQ-PROSE-3).

@@ -1,0 +1,148 @@
+"""Check spec, test-matrix, and test drift.
+
+Enforces cross-document consistency that the anchor check cannot see:
+
+- Every test-matrix row ID is a defined `REQ-<SLUG>-<NN>` anchor.
+- Every `REQ-<SLUG>-<NN>` definition in `docs/spec/` has a test-matrix row.
+- Every row's Section cell is the owning spec section of that row's requirement.
+- Every row with status `done` names at least one test function that exists in
+  `tests/`.
+- Every `D-PHUSE-<NN>` definition in `docs/design/` appears in the
+  `docs/design/README.md` decision index.
+- Every `S-<SLUG>-<NN>` definition in `docs/spec/` appears in the
+  `docs/spec/README.md` section index.
+- Every spec section in the `docs/design/README.md` files table is defined.
+
+Exit codes: 0 ok, 2 errors.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+
+REQ_DEF_RE = re.compile(r"^### (REQ-[A-Z][A-Z0-9]+-\d+): ", re.M)
+REQ_ID_RE = re.compile(r"^REQ-[A-Z][A-Z0-9]+-\d+$")
+S_DEF_RE = re.compile(r"^## (S-[A-Z][A-Z0-9]+-\d+): ", re.M)
+D_DEF_RE = re.compile(r"^## (D-PHUSE-\d+): ", re.M)
+ROW_RE = re.compile(r"^\|(REQ-[A-Z][A-Z0-9]+-\d+)\|")
+TEST_NAME_RE = re.compile(r"\btest_[a-z0-9_]+\b")
+TEST_PATH_RE = re.compile(r"tests/test_[a-z0-9_]+\.py")
+
+
+def test_names(cell):
+    return TEST_NAME_RE.findall(TEST_PATH_RE.sub("", cell))
+
+
+def read(rel):
+    return (REPO / rel).read_text(encoding="utf-8")
+
+
+def spec_files():
+    return sorted((REPO / "docs" / "spec").glob("*.md"))
+
+
+def design_files():
+    return sorted((REPO / "docs" / "design").glob("*.md"))
+
+
+def collect():
+    req_defs = {}
+    s_defs = {}
+    owning_section = {}
+    for path in spec_files():
+        if path.name == "README.md":
+            continue
+        rel = path.relative_to(REPO)
+        text = path.read_text(encoding="utf-8")
+        section = S_DEF_RE.search(text)
+        for match in REQ_DEF_RE.finditer(text):
+            req_defs[match.group(1)] = rel
+        if section:
+            s_defs[section.group(1)] = rel
+            for match in REQ_DEF_RE.finditer(text):
+                owning_section[match.group(1)] = section.group(1)
+    d_defs = {}
+    for path in design_files():
+        if path.name == "README.md":
+            continue
+        rel = path.relative_to(REPO)
+        for match in D_DEF_RE.finditer(path.read_text(encoding="utf-8")):
+            d_defs[match.group(1)] = rel
+    return req_defs, s_defs, owning_section, d_defs
+
+
+def matrix_rows():
+    rows = []
+    for line in read("docs/test-matrix.md").splitlines():
+        cells = [c.strip() for c in line.split("|")]
+        if len(cells) >= 7 and REQ_ID_RE.match(cells[1]):
+            rows.append(cells[1:7])
+    return rows
+
+
+def check(req_defs, s_defs, owning_section, d_defs):
+    errors = []
+    rows = matrix_rows()
+    row_ids = {cells[0] for cells in rows}
+
+    for cells in rows:
+        req_id, section, _rule, tests, _scenario, status = cells
+        if req_id not in req_defs:
+            errors.append(f"test-matrix row {req_id}: no such REQ definition in docs/spec/")
+        elif owning_section.get(req_id) != section:
+            errors.append(
+                f"test-matrix row {req_id}: section {section} is not the owning "
+                f"section ({owning_section.get(req_id)})"
+            )
+        if section and section not in s_defs:
+            errors.append(f"test-matrix row {req_id}: section {section} is not defined")
+        if status == "done":
+            names = test_names(tests)
+            if not names:
+                errors.append(f"test-matrix row {req_id}: status done without test")
+            for name in names:
+                if not any(
+                    f"def {name}(" in p.read_text(encoding="utf-8")
+                    for p in (REPO / "tests").glob("test_*.py")
+                ):
+                    errors.append(f"test-matrix row {req_id}: test {name} does not exist")
+
+    for req_id in req_defs:
+        if req_id not in row_ids:
+            errors.append(f"{req_defs[req_id]}: {req_id} has no test-matrix row")
+
+    index = read("docs/design/README.md")
+    for anchor in d_defs:
+        if not re.search(rf"^\| {anchor} \|", index, re.M):
+            errors.append(f"docs/design/README.md: decision index misses {anchor}")
+
+    spec_index = read("docs/spec/README.md")
+    for anchor in s_defs:
+        if not re.search(rf"\| {anchor} \|", spec_index):
+            errors.append(f"docs/spec/README.md: section index misses {anchor}")
+
+    for match in re.finditer(r"^\| \[[^]]+\]\([^)]+\) \| [^|]+ \| (S-[A-Z][A-Z0-9]+-\d+) \|", index, re.M):
+        if match.group(1) not in s_defs:
+            errors.append(
+                f"docs/design/README.md: files table cites undefined section {match.group(1)}"
+            )
+
+    return errors
+
+
+def main():
+    req_defs, s_defs, owning_section, d_defs = collect()
+    errors = check(req_defs, s_defs, owning_section, d_defs)
+    for error in errors:
+        print(f"error: {error}", file=sys.stderr)
+    print(
+        f"{len(req_defs)} requirements, {len(s_defs)} sections, {len(d_defs)} "
+        f"decisions, {len(matrix_rows())} matrix rows, {len(errors)} errors"
+    )
+    return 2 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
