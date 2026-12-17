@@ -12,6 +12,9 @@ Enforces cross-document consistency that the anchor check cannot see:
 - Every `S-<SLUG>-<NN>` definition in `docs/spec/` appears in the
   `docs/spec/README.md` section index.
 - Every spec section in the `docs/design/README.md` files table is defined.
+- Every store table in `src/phuse/store.py` (`SCHEMA`) has a row in the store
+  schema map (`docs/design/indexing.md`), citing a defined decision; no map
+  row cites a table that does not exist.
 
 Exit codes: 0 ok, 2 errors.
 """
@@ -29,6 +32,8 @@ D_DEF_RE = re.compile(r"^## (D-PHUSE-\d+): ", re.M)
 ROW_RE = re.compile(r"^\|(REQ-[A-Z][A-Z0-9]+-\d+)\|")
 TEST_NAME_RE = re.compile(r"\btest_[a-z0-9_]+\b")
 TEST_PATH_RE = re.compile(r"tests/test_[a-z0-9_]+\.py")
+SCHEMA_TABLE_RE = re.compile(r"CREATE (?:VIRTUAL )?TABLE IF NOT EXISTS (\w+)")
+SCHEMA_MAP_ROW_RE = re.compile(r"^\| `(\w+)` \| (D-PHUSE-\d+) \|")
 
 
 def test_names(cell):
@@ -127,6 +132,27 @@ def check(req_defs, s_defs, owning_section, d_defs):
         if match.group(1) not in s_defs:
             errors.append(
                 f"docs/design/README.md: files table cites undefined section {match.group(1)}"
+            )
+
+    tables = set(SCHEMA_TABLE_RE.findall((REPO / "src" / "phuse" / "store.py").read_text(encoding="utf-8")))
+    mapping = {}
+    for line in (REPO / "docs" / "design" / "indexing.md").read_text(encoding="utf-8").splitlines():
+        row = SCHEMA_MAP_ROW_RE.match(line)
+        if row:
+            mapping[row.group(1)] = row.group(2)
+    for table in sorted(tables - set(mapping)):
+        errors.append(
+            f"src/phuse/store.py: table {table} has no row in the store schema map "
+            f"(docs/design/indexing.md)"
+        )
+    for table in sorted(set(mapping) - tables):
+        errors.append(
+            f"docs/design/indexing.md: schema map row {table} does not exist in src/phuse/store.py"
+        )
+    for table, decision in sorted(mapping.items()):
+        if decision not in d_defs:
+            errors.append(
+                f"docs/design/indexing.md: schema map row {table} cites undefined decision {decision}"
             )
 
     return errors
