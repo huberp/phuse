@@ -32,3 +32,18 @@ leaked externals into filtered exports, which the tests caught. The visual
 mapping (color by kind, edge color by relation, size by in-degree)
 stays a Gephi-side decision instead of being baked into the export
 (REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-3).
+
+## D-PHUSE-27: Graph image workflow
+
+The manual `graph` workflow (`.github/workflows/graph.yml`, `workflow_dispatch`
+only) indexes this repository, exports the full GraphML (`phuse graph --out`,
+all kinds, external nodes included), renders it to PNG via
+`scripts/render_graph.py`, and attaches the PNG as a workflow artifact. The
+render maps color by kind, edge color by relation, and size by in-degree —
+the visual mapping stays in the render script and out of the export
+(D-PHUSE-21). Indexing runs without a model download: the hash embedder
+fallback (D-PHUSE-8) carries the run, because graph edges are extracted at
+parse time and do not depend on embeddings (D-PHUSE-13). `networkx` and
+`matplotlib` are dev extras only; a runtime dependency would violate the
+dependency budget of D-PHUSE-7, and the render test skips when they are
+absent (REQ-GRAPHEXPORT-1).
