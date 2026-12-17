@@ -9,7 +9,7 @@ from .chunker import Chunk, FileResult, _embed_text
 
 MIN_SECTION_CHARS = 200
 HEADING_RE = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
-FRONTMATTER_RE = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
+FRONTMATTER_RE = re.compile(r"\A---\r?\n.*?\r?\n---\r?\n", re.DOTALL)
 ANCHOR_RE = re.compile(r"(?:S|REQ|D)-[A-Z][A-Z0-9]+-\d+")
 
 

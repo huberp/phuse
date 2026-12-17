@@ -560,3 +560,20 @@ def test_chunk_markdown_strips_frontmatter():
     assert "slug" not in text
     assert "---" not in text
     assert any("Body text." in c.text for c in result.chunks)
+
+
+def test_chunk_markdown_strips_crlf_frontmatter():
+    source = "---\r\nslug: PROSE\r\n---\r\n\r\n# Title\r\n\r\nBody text.\r\n"
+    result = chunk_markdown("spec/x.md", source)
+    text = "\n".join(c.text for c in result.chunks)
+    assert "slug" not in text
+    assert "---" not in text
+    assert any("Body text." in c.text for c in result.chunks)
+
+
+def test_expansion_via_reports_stored_direction(store: Store):
+    results, _ = search(store, HashEmbedder(), "serialization", k=5, expand=True)
+    pulled = next(r for r in results if r["symbol"] == "Lane State Management")
+    assert pulled["via"] == (
+        "Lane State Management --contains--> Lane State Management :: Serialization"
+    )

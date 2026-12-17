@@ -144,17 +144,21 @@ class Searcher:
         if expand:
             extra = []
             for res in results:
-                for other, rel in self.store.neighbors(res["symbol"]):
+                for other, rel, outgoing in self.store.neighbors(res["symbol"]):
                     for nchunk in self.store.chunks_for_symbol(other):
                         if nchunk["id"] in {r["id"] for r in results} or nchunk["symbol"] in seen_symbols:
                             continue
                         if not _kind_match(nchunk["kind"], kind):
                             continue
                         seen_symbols.add(nchunk["symbol"])
+                        if outgoing:
+                            via = f"{res['symbol']} --{rel}--> {other}"
+                        else:
+                            via = f"{other} --{rel}--> {res['symbol']}"
                         extra.append({
                             **nchunk,
                             "score": round(res["score"] * EXPAND_SCORE_FACTOR, 4),
-                            "via": f"{res['symbol']} --{rel}--> {other}",
+                            "via": via,
                             "corrections": dict(corrections),
                         })
             extra.sort(key=lambda r: -r["score"])

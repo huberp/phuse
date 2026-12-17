@@ -208,7 +208,7 @@ class Store:
             ).fetchall()
         return [self.get_chunk(r[0]) for r in rows]
 
-    def neighbors(self, symbol: str) -> list[tuple[str, str]]:
+    def neighbors(self, symbol: str) -> list[tuple[str, str, bool]]:
         simple = symbol.split("::")[-1]
         rows = self.conn.execute(
             "SELECT src, dst, rel FROM edges WHERE src = ? OR dst = ? OR dst = ? OR src = ?",
@@ -216,8 +216,10 @@ class Store:
         ).fetchall()
         out = []
         for src, dst, rel in rows:
-            other = dst if src == symbol or src == simple else src
-            out.append((other, rel))
+            if src == symbol or src == simple:
+                out.append((dst, rel, True))
+            else:
+                out.append((src, rel, False))
         return out
 
     def rebuild_vocab(self) -> int:
