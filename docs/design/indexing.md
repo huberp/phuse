@@ -68,3 +68,4 @@ comment travels only inside the DDL text.
 | `chunks_fts` | D-PHUSE-9 | the FTS5 rowid equals `chunks.id`; every insert must preserve that binding or FTS hits dangle (REQ-QUERY-1) |
 | `vocab` | D-PHUSE-16 | rebuilt from stored chunks only — no embedding recomputation (REQ-CORRECTION-4) |
 | `chunk_aliases` | D-PHUSE-18 | the alias fallback fires only when the exact symbol lookup misses (REQ-QUERY-3); `chunk_id` references `chunks(id)` (D-PHUSE-28) |
+| `meta` | D-PHUSE-30 | the `embedder` marker names the embedder that produced the stored vectors; a missing marker on a non-empty store reads as `all-MiniLM-L6-v2` (D-PHUSE-31); commands write no vectors before the embedder guard passes (REQ-MODELSELECTION-5) |

@@ -1,26 +1,75 @@
-"""Embedding backends: ONNX MiniLM (semantic) and deterministic hashing (fallback/test)."""
+"""Embedding backends: ONNX models (semantic) and deterministic hashing (fallback/test)."""
 
 from __future__ import annotations
 
 import hashlib
+import json
 import urllib.request
 from pathlib import Path
 
 import numpy as np
 
-MODEL_REPO = "Xenova/all-MiniLM-L6-v2"
-MODEL_NAME = "all-MiniLM-L6-v2"
-MODEL_FILES = {
-    "tokenizer.json": f"https://huggingface.co/{MODEL_REPO}/resolve/main/tokenizer.json",
-    "model_quantized.onnx": f"https://huggingface.co/{MODEL_REPO}/resolve/main/onnx/model_quantized.onnx",
+DEFAULT_MODEL = "all-MiniLM-L6-v2"
+BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
+
+# D-PHUSE-29: the single place that pairs a model with its files, dimension, and query prefix
+MODEL_REGISTRY = {
+    "all-MiniLM-L6-v2": {
+        "repo": "Xenova/all-MiniLM-L6-v2",
+        "files": {
+            "tokenizer.json": "https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/main/tokenizer.json",
+            "model_quantized.onnx": "https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/main/onnx/model_quantized.onnx",
+        },
+        "dim": 384,
+        "max_seq": 256,
+        "query_prefix": "",
+    },
+    "bge-small-en-v1.5": {
+        "repo": "Xenova/bge-small-en-v1.5",
+        "files": {
+            "tokenizer.json": "https://huggingface.co/Xenova/bge-small-en-v1.5/resolve/main/tokenizer.json",
+            "model_quantized.onnx": "https://huggingface.co/Xenova/bge-small-en-v1.5/resolve/main/onnx/model_quantized.onnx",
+        },
+        "dim": 384,
+        "max_seq": 512,
+        "query_prefix": BGE_QUERY_PREFIX,
+    },
 }
+
+MODEL_NAME = DEFAULT_MODEL
+MODEL_FILES = dict(MODEL_REGISTRY[DEFAULT_MODEL]["files"])
 EMBED_DIM = 384
-MAX_SEQ = 256
 BATCH = 32
 
 
-def models_dir() -> Path:
-    return Path.home() / ".cache" / "phuse" / "models" / MODEL_NAME
+def config_path() -> Path:
+    # D-PHUSE-30: the selected model is global intent, one selection for all repos
+    return Path.home() / ".cache" / "phuse" / "config.json"
+
+
+def selected_model() -> str:
+    p = config_path()
+    if not p.exists():
+        return DEFAULT_MODEL
+    try:
+        name = json.loads(p.read_text(encoding="utf-8"))["model"]
+    except (ValueError, KeyError):
+        return DEFAULT_MODEL
+    if name not in MODEL_REGISTRY:
+        raise ValueError(f"unknown model '{name}' in {p}; known models: {', '.join(sorted(MODEL_REGISTRY))}")
+    return name
+
+
+def write_selected_model(name: str) -> None:
+    if name not in MODEL_REGISTRY:
+        raise ValueError(f"unknown model '{name}'; known models: {', '.join(sorted(MODEL_REGISTRY))}")
+    p = config_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps({"model": name}), encoding="utf-8")
+
+
+def models_dir(name: str | None = None) -> Path:
+    return Path.home() / ".cache" / "phuse" / "models" / (name or DEFAULT_MODEL)
 
 
 def model_present(model_dir: Path | None = None) -> bool:
@@ -28,11 +77,12 @@ def model_present(model_dir: Path | None = None) -> bool:
     return (d / "tokenizer.json").exists() and (d / "model_quantized.onnx").exists()
 
 
-def download_model(model_dir: Path | None = None) -> Path:
-    d = model_dir or models_dir()
+def download_model(model_dir: Path | None = None, name: str | None = None) -> Path:
+    spec = MODEL_REGISTRY[name or DEFAULT_MODEL]
+    d = model_dir or models_dir(name)
     d.mkdir(parents=True, exist_ok=True)
-    for name, url in MODEL_FILES.items():
-        target = d / name
+    for fname, url in spec["files"].items():
+        target = d / fname
         if target.exists() and target.stat().st_size > 0:
             continue
         tmp = target.with_suffix(target.suffix + ".part")
@@ -44,6 +94,7 @@ def download_model(model_dir: Path | None = None) -> Path:
 class HashEmbedder:
     """Deterministic feature-hashing embedder. Not semantic; used for tests and degraded mode."""
 
+    id = "hash"
     dim = EMBED_DIM
 
     def embed_batch(self, texts: list[str]) -> np.ndarray:
@@ -60,18 +111,23 @@ class HashEmbedder:
                 out[i] /= norm
         return out
 
+    def embed_query(self, texts: list[str]) -> np.ndarray:
+        return self.embed_batch(texts)
 
-class MiniLmOnnxEmbedder:
-    """sentence-transformers/all-MiniLM-L6-v2 via ONNX Runtime, mean pooling, L2-normalized."""
 
-    dim = EMBED_DIM
+class OnnxEmbedder:
+    """Registry-backed ONNX embedder, mean pooling, L2-normalized (D-PHUSE-29)."""
 
-    def __init__(self, model_dir: Path | None = None):
+    def __init__(self, name: str = DEFAULT_MODEL, model_dir: Path | None = None):
+        spec = MODEL_REGISTRY[name]
+        self.id = name
+        self.dim = spec["dim"]
+        self.query_prefix = spec["query_prefix"]
         from tokenizers import Tokenizer
 
-        d = model_dir or models_dir()
+        d = model_dir or models_dir(name)
         self.tokenizer = Tokenizer.from_file(str(d / "tokenizer.json"))
-        self.tokenizer.enable_truncation(max_length=MAX_SEQ)
+        self.tokenizer.enable_truncation(max_length=spec["max_seq"])
         self.tokenizer.enable_padding()
         import onnxruntime as ort
 
@@ -101,11 +157,26 @@ class MiniLmOnnxEmbedder:
             out[start : start + len(batch)] = (pooled / norms).astype(np.float32)
         return out
 
+    def embed_query(self, texts: list[str]) -> np.ndarray:
+        # the registry query prefix applies to queries only, never to chunk embeddings
+        if self.query_prefix:
+            texts = [self.query_prefix + t for t in texts]
+        return self.embed_batch(texts)
 
-def load_embedder(model_dir: Path | None = None) -> object:
-    if model_present(model_dir):
+
+class MiniLmOnnxEmbedder(OnnxEmbedder):
+    """sentence-transformers/all-MiniLM-L6-v2 via ONNX Runtime (default model)."""
+
+    def __init__(self, model_dir: Path | None = None):
+        super().__init__(DEFAULT_MODEL, model_dir)
+
+
+def load_embedder(model_dir: Path | None = None, name: str | None = None) -> object:
+    name = name or selected_model()
+    d = model_dir or models_dir(name)
+    if model_present(d):
         try:
-            return MiniLmOnnxEmbedder(model_dir)
+            return OnnxEmbedder(name, d)
         except Exception:
             pass
     return HashEmbedder()

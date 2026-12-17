@@ -177,7 +177,7 @@ class Searcher:
         fts_hits = self.store.search_fts(query, k * 4)
         fts_ranking = [chunk_id for chunk_id, _ in fts_hits]
 
-        query_vec = self.embedder.embed_batch([query])[0]
+        query_vec = self.embedder.embed_query([query])[0]
         mat, ids = self.store.load_vectors()
         cos = _cosine_scores(query_vec, mat, ids)
         vec_ranking = [cid for cid, _ in sorted(cos.items(), key=lambda kv: -kv[1])][: k * 4]
