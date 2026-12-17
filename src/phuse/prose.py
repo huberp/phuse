@@ -9,6 +9,7 @@ from .chunker import Chunk, FileResult, _embed_text
 
 MIN_SECTION_CHARS = 200
 HEADING_RE = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
+FRONTMATTER_RE = re.compile(r"\A---\n.*?\n---\n", re.DOTALL)
 ANCHOR_RE = re.compile(r"(?:S|REQ|D)-[A-Z][A-Z0-9]+-\d+")
 
 
@@ -23,6 +24,7 @@ def _unique(items: list[str]) -> list[str]:
 
 
 def chunk_markdown(path: str, source: str) -> FileResult:
+    source = FRONTMATTER_RE.sub("", source)
     lines = source.splitlines()
     sections: list[dict] = []
     stack: list[int] = []

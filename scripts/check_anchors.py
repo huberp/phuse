@@ -1,17 +1,19 @@
-"""Check spec and design anchors (guardrails G6.3, G6.5).
+"""Check spec and design anchors (guardrails G6.3, G6.5, G6.7, G6.8).
 
 Anchors are heading prefixes in `docs/spec/*.md` and `docs/design/*.md`:
-`## S-PHUSE-NN: Title`, `### REQ-PHUSE-NN: Title`, `## D-PHUSE-NN: Title`.
-All anchors share the `<KIND>-PHUSE-<NN>` grammar.
+`## S-<SLUG>-<NN>: Title`, `### REQ-<SLUG>-<NN>: Title`, `## D-PHUSE-<NN>: Title`.
+`S` and `REQ` use the owning spec file's frontmatter slug; `D` uses the project
+identifier `PHUSE`. All anchors share the `<KIND>-<NAME>-<NN>` grammar.
 
 Checks:
-- G6.3: a heading anchor uses the format `S-PHUSE-NN`, `REQ-PHUSE-NN`, or
-  `D-PHUSE-NN`.
+- G6.3: a heading anchor uses the format `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`,
+  or `D-PHUSE-<NN>`; `<NAME>` matches `[A-Z][A-Z0-9]+`; `<NN>` is unpadded.
+- G6.7: a spec file defining `S` or `REQ` anchors declares its slug as
+  frontmatter (`slug: <SLUG>`); definitions use that slug.
+- G6.8: `S` and `REQ` definitions exist only in `docs/spec/*.md`.
 - G1.6/G6.1: an anchor is defined at most once.
-- G6.5: every `S-PHUSE-NN`, `REQ-PHUSE-NN`, and `D-PHUSE-NN` reference in the
-  scanned documents resolves to a defined anchor. `<KIND>-<NAME>-<NN>` forms
-  with other identifiers belong to indexed repositories, not to phuse, and
-  are not checked.
+- G6.5: every anchor reference in the scanned documents resolves to a
+  defined anchor.
 
 Exit codes: 0 ok, 2 errors.
 """
@@ -22,14 +24,16 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 
-SCAN_GLOBS = ["docs/*.md", "docs/spec/*.md", "docs/design/*.md", "README.md", "AGENTS.md", ".github/copilot-instructions.md"]
+SCAN_GLOBS = ["docs/*.md", "docs/spec/*.md", "docs/design/*.md", "docs/architecture/*.md", "README.md", "AGENTS.md", ".github/copilot-instructions.md"]
 
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
+FRONTMATTER_RE = re.compile(r"\A---\nslug: ([A-Z][A-Z0-9]*)\n---\n")
 
 PROJECT = "PHUSE"
-DEFINITION_RE = re.compile(rf"^((?:S|REQ|D)-{PROJECT}-\d+): ")
-TOKEN_RE = re.compile(rf"\b((?:S|REQ|D)-{PROJECT}-\d+)\b")
-MALFORMED_RE = re.compile(rf"^((?:S|REQ|D)-{PROJECT}-\d+)")
+DEFINITION_RE = re.compile(r"^((?:S|REQ)-[A-Z][A-Z0-9]+-\d+|D-PHUSE-\d+): ")
+TOKEN_RE = re.compile(r"\b(?:S-[A-Z][A-Z0-9]+-\d+|REQ-[A-Z][A-Z0-9]+-\d+|D-PHUSE-\d+)\b")
+MALFORMED_RE = re.compile(r"^(?:S|REQ|D)-[A-Za-z][A-Za-z0-9]*-\d+")
+PADDED_RE = re.compile(r"^(?:S|REQ|D)-[A-Z][A-Z0-9]+-0\d")
 
 
 def scan_files():
@@ -39,40 +43,69 @@ def scan_files():
     return [f.relative_to(REPO) for f in files if f.is_file()]
 
 
+def frontmatter_slug(path, text):
+    if path.parts[:2] != ("docs", "spec"):
+        return None
+    match = FRONTMATTER_RE.match(text)
+    return match.group(1) if match else None
+
+
 def collect_anchors(files):
     anchors = {}
     errors = []
     for path in files:
         if path.parts[0] != "docs":
             continue
-        for lineno, line in enumerate(
-            path.read_text(encoding="utf-8").splitlines(), start=1
-        ):
+        text = (REPO / path).read_text(encoding="utf-8")
+        slug = frontmatter_slug(path, text)
+        for lineno, line in enumerate(text.splitlines(), start=1):
             heading = HEADING_RE.match(line)
             if not heading:
                 continue
-            text = heading.group(2)
-            defined = DEFINITION_RE.match(text)
-            if defined:
-                anchor = defined.group(1)
-                if anchor in anchors:
+            anchor_text = heading.group(2)
+            defined = DEFINITION_RE.match(anchor_text)
+            if not defined:
+                if MALFORMED_RE.match(anchor_text):
+                    errors.append(f"{path}:{lineno}: malformed heading anchor: {anchor_text}")
+                continue
+            if PADDED_RE.match(anchor_text):
+                errors.append(f"{path}:{lineno}: malformed heading anchor: {anchor_text}")
+                continue
+            anchor = defined.group(1)
+            kind = anchor.split("-", 1)[0]
+            if kind in ("S", "REQ"):
+                if path.parts[:2] != ("docs", "spec"):
                     errors.append(
-                        f"{path}:{lineno}: duplicate anchor {anchor} "
-                        f"(first defined at {anchors[anchor][0]}:{anchors[anchor][1]})"
+                        f"{path}:{lineno}: {kind} definition outside docs/spec/: {anchor}"
                     )
-                else:
-                    anchors[anchor] = (path, lineno)
-            elif MALFORMED_RE.match(text):
-                errors.append(f"{path}:{lineno}: malformed heading anchor: {text}")
+                    continue
+                if slug is None:
+                    errors.append(
+                        f"{path}:{lineno}: missing frontmatter slug for definition {anchor}"
+                    )
+                    continue
+                if not anchor.startswith(f"{kind}-{slug}-"):
+                    errors.append(
+                        f"{path}:{lineno}: definition {anchor} does not use "
+                        f"frontmatter slug {slug}"
+                    )
+                    continue
+            if anchor in anchors:
+                first = anchors[anchor]
+                errors.append(
+                    f"{path}:{lineno}: duplicate anchor {anchor} "
+                    f"(first defined at {first[0]}:{first[1]})"
+                )
+            else:
+                anchors[anchor] = (path, lineno)
     return anchors, errors
 
 
 def collect_references(files, anchors):
     errors = []
     for path in files:
-        for lineno, line in enumerate(
-            path.read_text(encoding="utf-8").splitlines(), start=1
-        ):
+        text = (REPO / path).read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), start=1):
             if HEADING_RE.match(line):
                 continue
             for token in TOKEN_RE.findall(line):
