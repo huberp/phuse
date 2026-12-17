@@ -9,18 +9,18 @@ from pathlib import Path
 import numpy as np
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS files(
+CREATE TABLE IF NOT EXISTS files( -- D-PHUSE-24: the per-file sha256 is the incrementality basis
     path TEXT PRIMARY KEY,
-    sha256 TEXT NOT NULL,
+    sha256 TEXT NOT NULL, -- skip-on-unchanged basis (D-PHUSE-24)
     indexed_at TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS chunks(
+CREATE TABLE IF NOT EXISTS chunks( -- D-PHUSE-2: the chunk model; symbol is the join handle for edges, aliases, expansion (REQ-QUERY-3)
     id INTEGER PRIMARY KEY,
-    path TEXT NOT NULL,
+    path TEXT NOT NULL REFERENCES files(path), -- immediate FK: parent row must exist first (D-PHUSE-28)
     line_start INTEGER NOT NULL,
     line_end INTEGER NOT NULL,
     kind TEXT NOT NULL,
-    symbol TEXT NOT NULL,
+    symbol TEXT NOT NULL, -- join handle (REQ-QUERY-3)
     context TEXT NOT NULL,
     signature TEXT NOT NULL,
     doc_comment TEXT NOT NULL DEFAULT '',
@@ -29,25 +29,27 @@ CREATE TABLE IF NOT EXISTS chunks(
 );
 CREATE INDEX IF NOT EXISTS idx_chunks_path ON chunks(path);
 CREATE INDEX IF NOT EXISTS idx_chunks_symbol ON chunks(symbol);
-CREATE TABLE IF NOT EXISTS embeddings(
-    chunk_id INTEGER PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS embeddings( -- D-PHUSE-10: 1:1 with chunks; vec is float32 L2-normalized, so cosine is a dot product
+    chunk_id INTEGER PRIMARY KEY REFERENCES chunks(id), -- orphan insert rejected (D-PHUSE-28)
     vec BLOB NOT NULL
 );
-CREATE TABLE IF NOT EXISTS edges(
+CREATE TABLE IF NOT EXISTS edges( -- D-PHUSE-22: src/dst reference symbols, not chunk rows — externals have no row (D-PHUSE-21)
     src TEXT NOT NULL,
     dst TEXT NOT NULL,
     rel TEXT NOT NULL,
     path TEXT NOT NULL,
-    PRIMARY KEY(src, dst, rel, path)
+    PRIMARY KEY(src, dst, rel, path) -- per-file replacement + dedup (D-PHUSE-15)
 );
 CREATE INDEX IF NOT EXISTS idx_edges_src ON edges(src);
 CREATE INDEX IF NOT EXISTS idx_edges_dst ON edges(dst);
-CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
+CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5( -- D-PHUSE-9: the rowid must equal chunks.id or FTS hits dangle (REQ-QUERY-1)
     symbol, signature, doc_comment, text
 );
-CREATE TABLE IF NOT EXISTS vocab(word TEXT PRIMARY KEY);
-CREATE TABLE IF NOT EXISTS chunk_aliases(
-    chunk_id INTEGER NOT NULL,
+CREATE TABLE IF NOT EXISTS vocab( -- D-PHUSE-16: rebuilt from stored chunks only, no re-embedding (REQ-CORRECTION-4)
+    word TEXT PRIMARY KEY
+);
+CREATE TABLE IF NOT EXISTS chunk_aliases( -- D-PHUSE-18: fallback fires only when the exact symbol lookup misses (REQ-QUERY-3)
+    chunk_id INTEGER NOT NULL REFERENCES chunks(id), -- orphan insert rejected (D-PHUSE-28)
     alias TEXT NOT NULL,
     PRIMARY KEY(chunk_id, alias)
 );
@@ -56,6 +58,17 @@ CREATE INDEX IF NOT EXISTS idx_aliases_alias ON chunk_aliases(alias);
 
 _TOKEN_RE = __import__("re").compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _PART_RE = __import__("re").compile(r"[A-Z]+(?![a-z])|[A-Za-z][a-z0-9]*")
+
+# children first, so dropping passes with PRAGMA foreign_keys=ON (D-PHUSE-28)
+_DROP_ALL = """
+DROP TABLE IF EXISTS chunks_fts;
+DROP TABLE IF EXISTS chunk_aliases;
+DROP TABLE IF EXISTS vocab;
+DROP TABLE IF EXISTS edges;
+DROP TABLE IF EXISTS embeddings;
+DROP TABLE IF EXISTS chunks;
+DROP TABLE IF EXISTS files;
+"""
 
 
 def _vocab_tokens(text: str) -> set[str]:
@@ -74,10 +87,16 @@ class Store:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(self.db_path))
         self.conn.execute("PRAGMA journal_mode=WAL")
+        # declarative integrity for the three keyed relations (REQ-ROBUSTNESS-2, D-PHUSE-28)
+        self.conn.execute("PRAGMA foreign_keys=ON")
         cols = {row[1] for row in self.conn.execute("PRAGMA table_info(edges)").fetchall()}
         if cols and "path" not in cols:
             self.conn.execute("DROP TABLE edges")
         self.conn.executescript(SCHEMA)
+        # SQLite cannot add FKs via ALTER: a pre-FK database is derived data, so rebuild it (D-PHUSE-22)
+        if not self.conn.execute("PRAGMA foreign_key_list(chunks)").fetchall():
+            self.conn.executescript(_DROP_ALL)
+            self.conn.executescript(SCHEMA)
         self.conn.commit()
 
     def close(self):
@@ -114,6 +133,9 @@ class Store:
             cur.execute("DELETE FROM chunks WHERE path = ?", (path,))
             cur.execute("DELETE FROM edges WHERE path = ?", (path,))
             cur.execute("DELETE FROM files WHERE path = ?", (path,))
+            # files first: chunks.path references files(path), so the parent must exist
+            # before the chunk inserts (immediate FK, D-PHUSE-28)
+            cur.execute("INSERT INTO files(path, sha256, indexed_at) VALUES (?,?,?)", (path, sha256, indexed_at))
             for chunk, vec in zip(chunks, vectors):
                 cur.execute(
                     "INSERT INTO chunks(path, line_start, line_end, kind, symbol, context,"
@@ -144,7 +166,6 @@ class Store:
                     "INSERT OR IGNORE INTO edges(src, dst, rel, path) VALUES (?,?,?,?)",
                     (src, dst, rel, path),
                 )
-            cur.execute("INSERT INTO files(path, sha256, indexed_at) VALUES (?,?,?)", (path, sha256, indexed_at))
             cur.execute("COMMIT")
         except Exception:
             cur.execute("ROLLBACK")

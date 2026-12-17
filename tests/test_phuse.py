@@ -580,3 +580,44 @@ def test_expansion_via_reports_stored_direction(store: Store):
     assert pulled["via"] == (
         "Lane State Management --contains--> Lane State Management :: Serialization"
     )
+
+
+def test_store_declares_foreign_keys(tmp_path):
+    # REQ-ROBUSTNESS-2: the schema must declare the key targets that exist
+    s = Store(tmp_path / "x.db")
+    expected = {"chunks": "files", "embeddings": "chunks", "chunk_aliases": "chunks"}
+    for table, parent in expected.items():
+        parents = {row[2] for row in s.conn.execute(f"PRAGMA foreign_key_list({table})")}
+        assert parent in parents, table
+
+
+def test_foreign_keys_enforced(tmp_path):
+    # REQ-ROBUSTNESS-2: an orphan embedding must be rejected, not silently stored
+    import sqlite3
+
+    s = Store(tmp_path / "x.db")
+    with pytest.raises(sqlite3.IntegrityError):
+        s.conn.execute("INSERT INTO embeddings(chunk_id, vec) VALUES (999, X'00')")
+    s.conn.rollback()
+
+
+def test_legacy_store_without_foreign_keys_is_rebuilt(tmp_path):
+    # D-PHUSE-28: a database created before the FK decision cannot gain FKs via
+    # ALTER; the store must drop and recreate it so REQ-ROBUSTNESS-2 is enforced
+    import sqlite3
+
+    db = tmp_path / "x.db"
+    legacy = sqlite3.connect(db)
+    legacy.executescript(
+        "CREATE TABLE files(path TEXT PRIMARY KEY, sha256 TEXT NOT NULL, indexed_at TEXT NOT NULL);"
+        "CREATE TABLE chunks(id INTEGER PRIMARY KEY, path TEXT NOT NULL, line_start INTEGER NOT NULL,"
+        " line_end INTEGER NOT NULL, kind TEXT NOT NULL, symbol TEXT NOT NULL, context TEXT NOT NULL,"
+        " signature TEXT NOT NULL, doc_comment TEXT NOT NULL DEFAULT '', text TEXT NOT NULL,"
+        " embed_text TEXT NOT NULL);"
+        "INSERT INTO files VALUES ('a.cpp', 'sha', '2024-01-01');"
+    )
+    legacy.commit()
+    legacy.close()
+    s = Store(db)
+    assert s.conn.execute("PRAGMA foreign_key_list(chunks)").fetchall()
+    assert s.conn.execute("SELECT COUNT(*) FROM files").fetchone()[0] == 0
