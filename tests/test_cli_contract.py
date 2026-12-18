@@ -171,3 +171,41 @@ def test_index_failure_keeps_prior_state(cli_repo):
         ).fetchone()[0] == 0
     finally:
         store.close()
+
+
+def test_results_carry_raw_cosine_sim(cli_repo):
+    # REQ-QUERY-7: every result carries the raw cosine sim in --json and human output
+    repo, db, home = cli_repo
+    r = run_cli(repo, ["q", "chunk store", "--db", str(db), "--repo", str(repo), "--json",
+                       "--no-correct", "--no-expand"], home)
+    assert r.returncode == 0, r.stderr
+    data = json.loads(r.stdout)
+    assert data["results"], "expected hits"
+    for res in data["results"]:
+        assert "sim" in res
+        assert -1.0 <= res["sim"] <= 1.0
+    r = run_cli(repo, ["q", "chunk store", "--db", str(db), "--repo", str(repo),
+                       "--no-correct", "--no-expand"], home)
+    assert r.returncode == 0, r.stderr
+    assert "sim=" in r.stdout
+    assert HIT_LINE_RE.search(r.stdout)
+
+
+def test_fts_hits_bypass_min_sim(cli_repo):
+    # REQ-QUERY-8: an FTS-matched result survives even a threshold above its cosine
+    repo, db, home = cli_repo
+    r = run_cli(repo, ["q", "ChunkStore", "--db", str(db), "--repo", str(repo),
+                       "--min-sim", "0.99", "--no-correct", "--no-expand"], home)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "ChunkStore" in r.stdout
+
+
+def test_min_sim_filters_noise(cli_repo):
+    # REQ-QUERY-9: vector-only noise below the default threshold -> rc 1; --min-sim 0 restores
+    repo, db, home = cli_repo
+    r = run_cli(repo, ["q", "kuchenrezept", "--db", str(db), "--repo", str(repo),
+                       "--no-correct", "--no-expand"], home)
+    assert r.returncode == 1, r.stdout
+    r = run_cli(repo, ["q", "kuchenrezept", "--db", str(db), "--repo", str(repo),
+                       "--min-sim", "0", "--no-correct", "--no-expand"], home)
+    assert r.returncode == 0, r.stdout + r.stderr
