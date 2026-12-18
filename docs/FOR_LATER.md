@@ -55,3 +55,23 @@ rechecking. The higher-value prerequisite is a small eval harness
 would also pay off for future changes to k, RRF weights, embedder, or
 typo-correction parameters. Revisit stemming only on top of that harness.
 Porter is English-only; German prose would actively regress under it.
+
+### Parked: bge-base-en-v1.5 in the model registry (spike 2026-12-18)
+
+Spike on this repository (470 chunks, identical full index and 5-query set
+including one negative control, quantized ONNX from Xenova, bge-small as
+baseline): disk 110.8 vs 34.7 MB (3.2x), full index 45.1 vs 26.5 s
+(96 vs 56 ms/chunk, 1.7x), query latency equal in practice (8-31 ms).
+Retrieval quality on the tested queries was equivalent: the same top hits
+at slightly higher sims, and the negative control ("kuchenrezept") stays
+below the 0.55 min_sim floor with both models, so the MiniLM score=1.0
+failure mode does not appear. The store takes any dimension (raw float32
+BLOBs), so 768-dim vectors index and rank unmodified. Two adoption
+blockers: the HashEmbedder is pinned to 384 dims, so the degraded mode
+breaks under a 768-dim model and needs dim parametrization; and bge-base
+needs its own measured min_sim (D-PHUSE-33) — bge-small's 0.55 is not
+transferable. What keeps it parked: no measurable quality gain on this
+corpus at 3x disk and 1.7x index cost, the spike's 5 queries cannot prove
+or disprove a gain on harder code-heavy queries, and MiniLM (the default)
+was not part of this comparison. Revisit together with the eval harness
+(see the Porter entry above) or when code-heavy retrieval complaints appear.
