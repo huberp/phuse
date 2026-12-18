@@ -12,7 +12,10 @@ import numpy as np
 DEFAULT_MODEL = "all-MiniLM-L6-v2"
 BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
-# D-PHUSE-29: the single place that pairs a model with its files, dimension, and query prefix
+# D-PHUSE-29: the single place that pairs a model with its files, dimension, and query prefix.
+# min_sim is model-specific (D-PHUSE-33): adding a model or changing model parameters
+# (query prefix, context length, quantization) shifts the cosine distribution and
+# requires re-tuning the entry's min_sim
 MODEL_REGISTRY = {
     "all-MiniLM-L6-v2": {
         "repo": "Xenova/all-MiniLM-L6-v2",
@@ -23,6 +26,7 @@ MODEL_REGISTRY = {
         "dim": 384,
         "max_seq": 256,
         "query_prefix": "",
+        "min_sim": 0.30,
     },
     "bge-small-en-v1.5": {
         "repo": "Xenova/bge-small-en-v1.5",
@@ -33,6 +37,7 @@ MODEL_REGISTRY = {
         "dim": 384,
         "max_seq": 512,
         "query_prefix": BGE_QUERY_PREFIX,
+        "min_sim": 0.55,
     },
 }
 
@@ -96,6 +101,8 @@ class HashEmbedder:
 
     id = "hash"
     dim = EMBED_DIM
+    # D-PHUSE-33: measured on this repository, relevant 0.23-0.54 / irrelevant 0.07-0.18
+    min_sim = 0.20
 
     def embed_batch(self, texts: list[str]) -> np.ndarray:
         out = np.zeros((len(texts), self.dim), dtype=np.float32)
@@ -123,6 +130,7 @@ class OnnxEmbedder:
         self.id = name
         self.dim = spec["dim"]
         self.query_prefix = spec["query_prefix"]
+        self.min_sim = spec["min_sim"]
         from tokenizers import Tokenizer
 
         d = model_dir or models_dir(name)

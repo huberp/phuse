@@ -119,11 +119,13 @@ class Searcher:
         self.embedder = embedder
 
     def search(self, query: str, k: int = 10, expand: bool = True, correct: bool = True,
-               kind: str = "all") -> tuple[list[dict], dict[str, str]]:
+               kind: str = "all", min_sim: float | None = None) -> tuple[list[dict], dict[str, str]]:
         corrections = detect_corrections(query, self.store.vocabulary()) if correct else {}
         if corrections:
             query = _apply_corrections(query, corrections)
-        fused = self._ranking(query, k)
+        if min_sim is None:
+            min_sim = getattr(self.embedder, "min_sim", 0.0)
+        fused, cos, fts_ids = self._ranking(query, k)
         ordered = sorted(fused.items(), key=lambda kv: -kv[1])
 
         results = []
@@ -132,12 +134,18 @@ class Searcher:
         for chunk_id, score in ordered:
             if len(results) >= k:
                 break
+            sim = cos.get(chunk_id, 0.0)
+            # REQ-QUERY-8/9: FTS-matched results bypass the threshold; vector-only
+            # results below it are dropped before the top-k cut (D-PHUSE-33)
+            if chunk_id not in fts_ids and sim < min_sim:
+                continue
             chunk = self.store.get_chunk(chunk_id)
             if chunk is None or not _kind_match(chunk["kind"], kind):
                 continue
             results.append({
                 **chunk,
                 "score": round(score / max_score, 4) if max_score > 0 else 0.0,
+                "sim": round(sim, 4),
                 "via": None,
                 "corrections": dict(corrections),
             })
@@ -162,6 +170,8 @@ class Searcher:
                         extra.append({
                             **nchunk,
                             "score": round(res["score"] * EXPAND_SCORE_FACTOR, 4),
+                            # D-PHUSE-32: expansion shows its own raw cosine, unfiltered
+                            "sim": round(cos.get(nchunk["id"], 0.0), 4),
                             "via": via,
                             "corrections": dict(corrections),
                         })
@@ -173,7 +183,7 @@ class Searcher:
             r["snippet"] = r.pop("text", "")[:400]
         return results, corrections
 
-    def _ranking(self, query: str, k: int) -> list[int]:
+    def _ranking(self, query: str, k: int) -> tuple[dict[int, float], dict[int, float], set[int]]:
         fts_hits = self.store.search_fts(query, k * 4)
         fts_ranking = [chunk_id for chunk_id, _ in fts_hits]
 
@@ -183,9 +193,10 @@ class Searcher:
         vec_ranking = [cid for cid, _ in sorted(cos.items(), key=lambda kv: -kv[1])][: k * 4]
 
         fused = _rrl_fuse([fts_ranking, vec_ranking])
-        return fused
+        return fused, cos, set(fts_ranking)
 
 
 def search(repo_store: Store, embedder, query: str, k: int = 10, expand: bool = True,
-           correct: bool = True, kind: str = "all") -> tuple[list[dict], dict[str, str]]:
-    return Searcher(repo_store, embedder).search(query, k=k, expand=expand, correct=correct, kind=kind)
+           correct: bool = True, kind: str = "all", min_sim: float | None = None) -> tuple[list[dict], dict[str, str]]:
+    return Searcher(repo_store, embedder).search(query, k=k, expand=expand, correct=correct,
+                                                 kind=kind, min_sim=min_sim)

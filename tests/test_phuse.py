@@ -243,9 +243,11 @@ def test_contains_edges(store: Store):
 
 
 def test_kind_filter(store: Store):
-    r_code, _ = search(store, HashEmbedder(), "serialization", k=20, kind="code")
-    r_spec, _ = search(store, HashEmbedder(), "serialization", k=20, kind="spec")
-    r_all, _ = search(store, HashEmbedder(), "serialization", k=20, kind="all")
+    # min_sim=0 isolates REQ-QUERY-6: the hash-collision hits this test relies on
+    # sit below the default threshold (REQ-QUERY-9) and are covered there
+    r_code, _ = search(store, HashEmbedder(), "serialization", k=20, kind="code", min_sim=0)
+    r_spec, _ = search(store, HashEmbedder(), "serialization", k=20, kind="spec", min_sim=0)
+    r_all, _ = search(store, HashEmbedder(), "serialization", k=20, kind="all", min_sim=0)
     assert r_code and all(r["kind"] != "section" for r in r_code)
     assert r_spec and all(r["kind"] == "section" for r in r_spec)
     assert any(r["kind"] == "section" for r in r_all)

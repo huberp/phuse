@@ -102,7 +102,7 @@ def cmd_query(args) -> int:
             return EXIT_ERROR
         results, corrections = search(store, emb, args.query, k=args.k,
                                       expand=not args.no_expand, correct=not args.no_correct,
-                                      kind=args.kind)
+                                      kind=args.kind, min_sim=args.min_sim)
         if args.json:
             print(json.dumps({"count": len(results), "corrections": corrections, "results": results}, indent=2))
         else:
@@ -111,7 +111,7 @@ def cmd_query(args) -> int:
             for r in results:
                 via = f"  via {r['via']}" if r.get("via") else ""
                 print(f"{r['path']}:{r['line_start']}: {r['symbol']}"
-                      f" [{r['kind']}] score={r['score']}{via}")
+                      f" [{r['kind']}] score={r['score']} sim={r['sim']}{via}")
         return EXIT_OK if results else EXIT_NO_HITS
     finally:
         store.close()
@@ -208,6 +208,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_q.add_argument("-k", type=int, default=10)
     p_q.add_argument("--no-expand", action="store_true", help="disable graph expansion")
     p_q.add_argument("--no-correct", action="store_true", help="disable query correction")
+    p_q.add_argument("--min-sim", type=float, default=None,
+                     help="minimum raw cosine for vector-only hits (default: embedder-specific)")
     p_q.add_argument("--kind", choices=["code", "spec", "all"], default="all",
                      help="restrict results to code or spec/doc chunks")
     p_q.set_defaults(func=cmd_query)
