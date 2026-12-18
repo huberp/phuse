@@ -18,7 +18,9 @@ model load per call (~0.3–1 s); agent tool calls tolerate this latency.
 Risk: a handler that computes a result itself instead of shelling out
 reintroduces semantic duplication. Handlers MUST only build argv, run the
 subprocess, and map the outcome; any other logic in a handler is a design
-violation (DWG1.3). The server module imports the `mcp` SDK only; the CLI
+violation (DWG1.3). Handlers hold no client context beyond the call
+arguments; client neutrality (REQ-AGENTTOOL-7) is a structural property of
+this shape, not an added check. The server module imports the `mcp` SDK only; the CLI
 path imports neither the server nor the SDK. Exit mapping per
 REQ-AGENTTOOL-4: exit 0 returns the parsed `--json` body as a successful
 result; exit 1 returns the parsed `--json` body (empty results) as a
@@ -62,7 +64,9 @@ version constraint that selects the line implementing MCP specification
 2026-07-28; the exact pin is set in the implementation PR against the SDK
 release then current (REQ-AGENTTOOL-1). The specification of record stays
 2026-07-28 (S-AGENTTOOL-1); a future specification bump is a spec change
-with its own decision, never a silent dependency bump. Risk: a dependency
+with its own decision, never a silent dependency bump. The SDK speaks the
+standard protocol equally with every client; the server adds nothing on
+top, so REQ-AGENTTOOL-7 holds at the protocol layer. Risk: a dependency
 bump drags in protocol behavior changes that the tool surface was never
 reviewed against. Mitigation: the pin is a bounded range in the extra, and
 the drift check treats the pin and the specification date in

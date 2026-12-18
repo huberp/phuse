@@ -40,9 +40,9 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-31 | Missing marker reads as MiniLM; embedder mismatch fails rc 2 with a `phuse index --full` instruction | REQ-MODELSELECTION-2, REQ-MODELSELECTION-5 |
 | D-PHUSE-32 | Raw cosine `sim` beside the rank-relative fused score; expansion carries its own sim, unfiltered | REQ-QUERY-7 |
 | D-PHUSE-33 | Model-specific minimum similarity from the registry (0.30/0.55/0.20), uniform including hash; FTS-matched results bypass | REQ-QUERY-8, REQ-QUERY-9 |
-| D-PHUSE-34 | The MCP server executes the CLI in a subprocess per tool call | REQ-AGENTTOOL-2, REQ-AGENTTOOL-4 |
+| D-PHUSE-34 | The MCP server executes the CLI in a subprocess per tool call | REQ-AGENTTOOL-2, REQ-AGENTTOOL-4, REQ-AGENTTOOL-7 |
 | D-PHUSE-35 | Staleness walk without embedding; refresh reuses the incremental index path | REQ-AGENTTOOL-3 |
-| D-PHUSE-36 | `phuse[mcp]` pins the SDK line for specification 2026-07-28 | REQ-AGENTTOOL-1 |
+| D-PHUSE-36 | `phuse[mcp]` pins the SDK line for specification 2026-07-28 | REQ-AGENTTOOL-1, REQ-AGENTTOOL-7 |
 
 ## Files
 

@@ -53,3 +53,12 @@ descriptions MUST be consistent with [docs/how-it-works.md](../how-it-works.md).
 Server setup for GitHub Copilot, Claude Code, and Mistral Studio MUST be
 documented as reference examples in `docs/agent-tool.md`, linked from the
 top-level README.
+
+### REQ-AGENTTOOL-7: Client neutrality
+
+The server MUST behave identically for every MCP client. It MUST NOT
+detect, identify, or special-case a specific client, harness, or product by
+any means, including request inspection, configuration, or environment.
+Harness differences MUST be confined to documentation in
+`docs/agent-tool.md` (REQ-AGENTTOOL-6); no harness difference MUST reach
+code or runtime behavior.
