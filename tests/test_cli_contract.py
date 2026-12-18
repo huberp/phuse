@@ -111,7 +111,7 @@ def test_json_machine_readable_without_tty(cli_repo):
                        "--db", str(db), "--repo", str(repo)], home)
     assert r.returncode in (0, 1), r.stderr
     data = json.loads(r.stdout)
-    assert set(data) == {"count", "corrections", "results"}
+    assert set(data) == {"count", "staleness", "corrections", "results"}
     s = run_cli(repo, ["status", "--json", "--db", str(db), "--repo", str(repo)], home)
     assert s.returncode == 0, s.stderr
     json.loads(s.stdout)

@@ -67,6 +67,12 @@ DWG5.5: A design review verifies that every implemented choice outside the desig
 
 DWG6.1: A `DWGx.y` identifier anchors one rule. An identifier is never renumbered or reused.
 
+## Module DWG7: Dependencies
+
+DWG7.1: A dependency selection conforms to the specification and the design constraints of the feature that requires it.
+DWG7.2: A dependency version whose behavior contradicts the specification of record or a design decision is drift; the contradiction may come from version, configuration, or API shape.
+DWG7.3: The change that introduces or bumps a pinned dependency states the evidence that the selected version implements the required behavior.
+
 ## Enforcement
 
 Design-writing rules require review; no design-specific linter exists.
