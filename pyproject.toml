@@ -18,7 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.3,<3"]
-dev = ["pytest>=8", "networkx>=3", "matplotlib>=3.8", "phuse[mcp]"]
+dev = ["pytest>=8", "networkx>=3", "matplotlib>=3.8", "phuse[mcp]", "scipy>=1.11"]
 
 [project.scripts]
 phuse = "phuse.cli:main"
