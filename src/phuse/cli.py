@@ -93,18 +93,25 @@ def cmd_index(args) -> int:
 
 
 def cmd_query(args) -> int:
+    from .indexer import index_repo, staleness_count
     from .query import search
 
-    store, _ = _open_store(args)
+    store, repo = _open_store(args)
     try:
         emb = _load_embedder(args.strict)
         if not _check_embedder_match(store, emb):
             return EXIT_ERROR
+        if not args.no_refresh:
+            # REQ-AGENTTOOL-3: index-on-read; unchanged files are not re-embedded (REQ-INDEXING-1)
+            index_repo(repo, store, emb)
+        # D-PHUSE-35: hash-only walk, also reported alongside no-refresh results
+        staleness = staleness_count(repo, store)
         results, corrections = search(store, emb, args.query, k=args.k,
                                       expand=not args.no_expand, correct=not args.no_correct,
                                       kind=args.kind, min_sim=args.min_sim)
         if args.json:
-            print(json.dumps({"count": len(results), "corrections": corrections, "results": results}, indent=2))
+            print(json.dumps({"count": len(results), "staleness": staleness,
+                              "corrections": corrections, "results": results}, indent=2))
         else:
             for original, fixed in corrections.items():
                 print(f"note: corrected '{original}' -> '{fixed}'")
@@ -118,8 +125,19 @@ def cmd_query(args) -> int:
 
 
 def cmd_sym(args) -> int:
-    store, _ = _open_store(args)
+    from .indexer import staleness_count
+
+    store, repo = _open_store(args)
     try:
+        if not args.no_refresh:
+            # REQ-AGENTTOOL-3: refresh before answering; the guard covers the vector write (D-PHUSE-31)
+            from .indexer import index_repo
+
+            emb = _load_embedder(args.strict)
+            if not _check_embedder_match(store, emb):
+                return EXIT_ERROR
+            index_repo(repo, store, emb)
+        staleness = staleness_count(repo, store)
         chunks = store.chunks_for_symbol(args.symbol, limit=10)
         if not chunks:
             rows = store.conn.execute(
@@ -130,7 +148,8 @@ def cmd_sym(args) -> int:
         if args.json:
             for c in chunks:
                 c["snippet"] = c.pop("text", "")[:400]
-            print(json.dumps({"count": len(chunks), "results": chunks}, indent=2))
+            print(json.dumps({"count": len(chunks), "staleness": staleness,
+                              "results": chunks}, indent=2))
         else:
             for c in chunks:
                 print(f"{c['path']}:{c['line_start']}: {c['symbol']} [{c['kind']}]")
@@ -140,16 +159,20 @@ def cmd_sym(args) -> int:
 
 
 def cmd_status(args) -> int:
+    from .indexer import staleness_count
+
     store, repo = _open_store(args)
     try:
         stats = store.counts()
         stats["db"] = str(store.db_path)
         stats["repo"] = str(repo)
+        # REQ-AGENTTOOL-3: status never embeds; the count is a hash-only walk (D-PHUSE-35)
+        stats["staleness"] = staleness_count(repo, store)
         if args.json:
             print(json.dumps(stats, indent=2))
         else:
             print(f"db={stats['db']} files={stats['files']} chunks={stats['chunks']}"
-                  f" edges={stats['edges']}")
+                  f" edges={stats['edges']} staleness={stats['staleness']}")
         return EXIT_OK
     finally:
         store.close()
@@ -190,6 +213,17 @@ def cmd_graph(args) -> int:
         store.close()
 
 
+def cmd_mcp(args) -> int:
+    # REQ-AGENTTOOL-1: the SDK lives behind the extra; a core install never imports it (D-PHUSE-36)
+    try:
+        from .mcp_server import serve
+    except ImportError:
+        print("error: the MCP server needs the optional extra `phuse[mcp]`;"
+              " install with `pip install 'phuse[mcp]'`", file=sys.stderr)
+        return EXIT_ERROR
+    return serve()
+
+
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--repo", default=".", help="repository root (default: cwd)")
@@ -208,6 +242,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_q.add_argument("-k", type=int, default=10)
     p_q.add_argument("--no-expand", action="store_true", help="disable graph expansion")
     p_q.add_argument("--no-correct", action="store_true", help="disable query correction")
+    p_q.add_argument("--no-refresh", action="store_true",
+                     help="skip the incremental index refresh before answering")
     p_q.add_argument("--min-sim", type=float, default=None,
                      help="minimum raw cosine for vector-only hits (default: embedder-specific)")
     p_q.add_argument("--kind", choices=["code", "spec", "all"], default="all",
@@ -216,6 +252,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_sym = sub.add_parser("sym", help="exact/fuzzy symbol lookup", parents=[common])
     p_sym.add_argument("symbol")
+    p_sym.add_argument("--no-refresh", action="store_true",
+                       help="skip the incremental index refresh before answering")
     p_sym.set_defaults(func=cmd_sym)
 
     p_st = sub.add_parser("status", help="show index statistics", parents=[common])
@@ -224,6 +262,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_setup = sub.add_parser("setup", help="download the local embedding model (only network use)", parents=[common])
     p_setup.add_argument("--model", default=None, help="download and select a named model (see the registry)")
     p_setup.set_defaults(func=cmd_setup)
+
+    p_mcp = sub.add_parser("mcp", help="run the MCP stdio server (requires the phuse[mcp] extra)",
+                           parents=[common])
+    p_mcp.set_defaults(func=cmd_mcp)
 
     p_graph = sub.add_parser("graph", help="export the graph as GraphML (Gephi, yEd, Cytoscape, ...)", parents=[common])
     p_graph.add_argument("--out", default="phuse.graphml", help="output path (default: phuse.graphml)")

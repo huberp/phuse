@@ -59,4 +59,5 @@ for external tools such as Gephi.
 
 Details and rationale: [docs/design/README.md](docs/design/README.md), requirements:
 [docs/spec/README.md](docs/spec/README.md). End-user explanation of the
-algorithm: [docs/how-it-works.md](docs/how-it-works.md).
+algorithm: [docs/how-it-works.md](docs/how-it-works.md). Using phuse as an
+LLM agent tool (MCP): [docs/agent-tool.md](docs/agent-tool.md).
