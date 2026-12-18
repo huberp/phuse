@@ -38,6 +38,8 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-29 | Model registry: name → tokenizer, quantized ONNX, dimension, per-model query prefix | REQ-MODELSELECTION-1, REQ-MODELSELECTION-3 |
 | D-PHUSE-30 | Selection persists in a global config; the store records its embedder in a `meta` table | REQ-MODELSELECTION-4, REQ-MODELSELECTION-5 |
 | D-PHUSE-31 | Missing marker reads as MiniLM; embedder mismatch fails rc 2 with a `phuse index --full` instruction | REQ-MODELSELECTION-2, REQ-MODELSELECTION-5 |
+| D-PHUSE-32 | Raw cosine `sim` beside the rank-relative fused score; expansion carries its own sim, unfiltered | REQ-QUERY-7 |
+| D-PHUSE-33 | Model-specific minimum similarity from the registry (0.30/0.55/0.20), uniform including hash; FTS-matched results bypass | REQ-QUERY-8, REQ-QUERY-9 |
 
 ## Files
 

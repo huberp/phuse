@@ -37,3 +37,46 @@ expansion results as well. Filtering after fusion keeps one contract and one
 score scale; the `kind` field makes provenance visible. A separate index or
 per-kind weighting would duplicate machinery without answering any query that
 the filter cannot (REQ-QUERY-6).
+
+## D-PHUSE-32: Raw cosine `sim` alongside the rank-relative fused score
+
+The displayed `score` is rank-relative: RRF output normalized by the top hit,
+so rank 1 always shows 1.0 and the number carries no absolute meaning. Every
+result therefore additionally carries `sim`, the raw cosine between the query
+embedding and the chunk embedding. Both vectors are L2-normalized (D-PHUSE-10),
+so the dot product is the cosine and `sim` lies in [-1, 1] (REQ-QUERY-7).
+`sim` is computed at fusion time for every candidate with a vector rank.
+Expanded neighbors carry their own raw cosine and are not thresholded: they
+attach to a parent hit that already passed the filter (D-PHUSE-33), and a
+second threshold on the expansion would silently shrink the graph view.
+Risk: reading `score` as an absolute similarity — the kuchenrezept finding.
+The two fields stay separate; `score` ranks, `sim` qualifies. Implementation
+latitude: display rounding.
+
+## D-PHUSE-33: Model-specific minimum similarity, uniform including hash
+
+Vector-only results below the minimum similarity threshold are dropped from
+the fused list before the top-k cut, mirroring the `--kind` filter position
+(D-PHUSE-19). Results matched by the FTS branch are exempt (REQ-QUERY-8):
+the bypass set is the set of chunk ids the FTS ranking contributed to the
+fusion. Symbol and anchor lookups reach phuse through FTS; their semantic
+cosine is not a relevance signal.
+
+The default threshold is model-specific and lives in the model registry
+(D-PHUSE-29): `all-MiniLM-L6-v2` 0.30, `bge-small-en-v1.5` 0.55, hash 0.20.
+Empirical basis, measured on this repository (412 chunks, top-10 raw cosine):
+MiniLM relevant 0.42-0.73 vs irrelevant 0.14-0.16; bge relevant 0.65-0.83 vs
+irrelevant 0.48-0.54; hash relevant 0.23-0.54 vs irrelevant 0.07-0.18. The
+threshold applies uniformly to every embedder including the degraded hash
+mode: collision noise (kuchenrezept: sim 0.07) falls below the threshold and
+yields no hits with exit code 1 (REQ-QUERY-9); useful hash results survive
+through the FTS bypass. `--min-sim <value>` overrides per invocation;
+`--min-sim 0` disables the filter.
+
+Risk: the values are tied to the model and its parameters. Adding a model to
+the registry, or changing a model's parameters (query prefix, context length,
+quantization), shifts the cosine distribution and requires re-tuning the
+`min_sim` value of the affected entry; the registry is the single place that
+pairs a model with its threshold, and an entry without a measured `min_sim`
+is incomplete. The kuchenrezept case re-tunes nothing: it is noise by
+construction (REQ-QUERY-7, D-PHUSE-32).
