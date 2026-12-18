@@ -55,3 +55,27 @@ rechecking. The higher-value prerequisite is a small eval harness
 would also pay off for future changes to k, RRF weights, embedder, or
 typo-correction parameters. Revisit stemming only on top of that harness.
 Porter is English-only; German prose would actively regress under it.
+
+### Parked: nomic-embed-text-v1.5 in the model registry (spike 2026-12-18)
+
+Spike on this repository (471 chunks, identical full index and 5-query set
+with one negative control, quantized ONNX 138 MB, bge-small as baseline,
+nomic task prefixes `search_query:`/`search_document:` applied on both
+sides): disk 138.0 vs 34.7 MB (4x), full index 63.6 vs 23.0 s
+(135 vs 49 ms/chunk, 2.8x, at batch size 8), query latency ~2x (33-35 vs
+9-21 ms). Retrieval quality on the tested queries was equivalent: 6 vs 7
+of 15 expected hits under a strict top-5 rubric, with identical semantic
+hits on the threshold query at higher sims (0.83 vs 0.78); the negative
+control behaves the same on both and would need a ~0.55 min_sim floor.
+Three integration findings beyond the bge-base blockers (768-dim
+HashEmbedder gap, own min_sim measurement, D-PHUSE-33): nomic's 2048-token
+context is moot under D-PHUSE-2 chunking (chunks are short; 512 truncation
+worked); the registry (D-PHUSE-29) has only a query prefix, but nomic
+requires a document prefix too — a registry extension with its own spec
+step; and batch size 32 at 512 context OOM-killed a 6 GB sandbox (SIGKILL
+in the ONNX runtime), so batch size 8 is required — a memory-envelope fact
+the embedder currently does not track per model. What keeps it parked: no
+measurable quality gain on this corpus at 4x disk, 2.8x index, 2x query
+cost, and no eval set to test code-heavy queries. Revisit with the eval
+harness (see the Porter entry above); the batch-memory fact also matters
+for any larger registry candidate, including bge-base (see the entry above).
