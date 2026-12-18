@@ -15,6 +15,10 @@ Enforces cross-document consistency that the anchor check cannot see:
 - Every store table in `src/phuse/store.py` (`SCHEMA`) has a row in the store
   schema map (`docs/design/indexing.md`), citing a defined decision; no map
   row cites a table that does not exist.
+- The user-facing algorithm guide (`docs/how-it-works.md`) exists, cites every
+  decision in `GUIDE_REQUIRED_ANCHORS`, and the top-level `README.md` links
+  it: an algorithm change that touches one of those decisions must confront
+  the guide.
 
 Exit codes: 0 ok, 2 errors.
 """
@@ -34,6 +38,19 @@ TEST_NAME_RE = re.compile(r"\btest_[a-z0-9_]+\b")
 TEST_PATH_RE = re.compile(r"tests/test_[a-z0-9_]+\.py")
 SCHEMA_TABLE_RE = re.compile(r"CREATE (?:VIRTUAL )?TABLE IF NOT EXISTS (\w+)")
 SCHEMA_MAP_ROW_RE = re.compile(r"^\| `(\w+)` \| (D-PHUSE-\d+) \|")
+GUIDE = "docs/how-it-works.md"
+# the decisions that own the behavior the guide explains; citing them makes the
+# guide checkable: a changed or removed anchor breaks the citation (G6.5)
+GUIDE_REQUIRED_ANCHORS = [
+    "D-PHUSE-2",   # symbol-boundary chunking
+    "D-PHUSE-10",  # vectors as normalized float32, cosine = dot product
+    "D-PHUSE-12",  # hybrid retrieval via RRF
+    "D-PHUSE-13",  # graph expansion
+    "D-PHUSE-16",  # typo-tolerant query correction
+    "D-PHUSE-19",  # unified ranking, kind filter
+    "D-PHUSE-32",  # raw cosine sim beside the rank-relative score
+    "D-PHUSE-33",  # model-specific minimum similarity, FTS bypass
+]
 
 
 def test_names(cell):
@@ -154,6 +171,13 @@ def check(req_defs, s_defs, owning_section, d_defs):
             errors.append(
                 f"docs/design/indexing.md: schema map row {table} cites undefined decision {decision}"
             )
+
+    guide = read(GUIDE)
+    for anchor in GUIDE_REQUIRED_ANCHORS:
+        if not re.search(rf"\b{anchor}\b", guide):
+            errors.append(f"{GUIDE}: guide misses required decision citation {anchor}")
+    if not re.search(r"how-it-works\.md", read("README.md")):
+        errors.append("README.md: the top-level README does not link the algorithm guide")
 
     return errors
 
