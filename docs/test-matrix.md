@@ -116,3 +116,14 @@ Spec: `docs/spec/` — [docs/spec/README.md](spec/README.md) is the index (wins 
 | REQ-MODELSELECTION-3 | S-MODELSELECTION-1 | `phuse setup --model <name>` downloads into `~/.cache/phuse/models/<name>/`; unknown name → exit 2 + known names on stderr | tests/test_model.py::test_setup_model_by_name | `setup --model bge-small-en-v1.5` fetches files under the name dir; `setup --model nope` → rc 2, stderr lists registry names | done |
 | REQ-MODELSELECTION-4 | S-MODELSELECTION-1 | selected model persists across invocations | tests/test_model.py::test_selected_model_persists | select `bge-small-en-v1.5` in one invocation; a second invocation embeds with it without re-selection | done |
 | REQ-MODELSELECTION-5 | S-MODELSELECTION-1 | vectors are model-bound: cross-model query/index fails rc 2 and instructs `phuse index --full` | tests/test_model.py::test_store_rejects_foreign_model_vectors | index with MiniLM, switch selection to `bge-small-en-v1.5`, query → rc 2, stderr names `phuse index --full` | done |
+
+## 11. Agent tool
+
+| ID | Section | Rule | Test | Scenario | Status |
+|---|---|---|---|---|---|
+| REQ-AGENTTOOL-1 | S-AGENTTOOL-1 | `phuse mcp` runs an MCP stdio server per spec 2026-07-28; server lives in optional extra `phuse[mcp]` | tests/test_mcp_server.py::test_mcp_server_lists_five_tools | initialize + tools/list over stdio returns the five tools; core install imports without `mcp` | todo |
+| REQ-AGENTTOOL-2 | S-AGENTTOOL-1 | five tools mapping CLI flags to `--json` structures; exit 0/1/2 → result/empty/error | tests/test_mcp_server.py::test_mcp_search_tool_returns_json, tests/test_mcp_server.py::test_mcp_symbol_status_index_graph | `search` returns result dicts; `graph` returns the written path | todo |
+| REQ-AGENTTOOL-3 | S-AGENTTOOL-1 | index-on-read: `search`/`symbol` refresh incrementally; opt-out; `status` reports staleness count | tests/test_mcp_server.py::test_mcp_index_on_read_refreshes | edit a file after indexing, `search` reflects it; `refresh: false` keeps staleness; `status` reports count | todo |
+| REQ-AGENTTOOL-4 | S-AGENTTOOL-1 | no-hits distinguishable from errors; exit 2 not masked | tests/test_mcp_server.py::test_mcp_error_surfaces_stderr | bad `--db` path → tool error with stderr text; gibberish query → empty result | todo |
+| REQ-AGENTTOOL-5 | S-AGENTTOOL-1 | tool descriptions state purpose, score vs. sim, no-hits semantics, consistent with the guide | tests/test_mcp_server.py::test_mcp_tool_descriptions | tools/list descriptions mention score/sim distinction and no-hits meaning | todo |
+| REQ-AGENTTOOL-6 | S-AGENTTOOL-1 | client setup documented for Copilot, Claude Code, Mistral Studio in `docs/agent-tool.md`, linked from README | tests/test_mcp_server.py::test_agent_tool_docs_exist | all three client sections present; README links the file | todo |

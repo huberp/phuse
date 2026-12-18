@@ -21,6 +21,7 @@ owns one `S-<SLUG>-<NN>` section.
 | [robustness.md](robustness.md) | S-ROBUSTNESS-1 | Robustness (REQ-ROBUSTNESS-1 to 2) |
 | [graph-export.md](graph-export.md) | S-GRAPHEXPORT-1 | Graph export (REQ-GRAPHEXPORT-1 to 3) |
 | [model-selection.md](model-selection.md) | S-MODELSELECTION-1 | Model selection (REQ-MODELSELECTION-1 to 5) |
+| [agent-tool.md](agent-tool.md) | S-AGENTTOOL-1 | Agent tool surface (REQ-AGENTTOOL-1 to 6) |
 
 ## Rules
 
