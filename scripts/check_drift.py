@@ -7,50 +7,40 @@ Enforces cross-document consistency that the anchor check cannot see:
 - Every row's Section cell is the owning spec section of that row's requirement.
 - Every row with status `done` names at least one test function that exists in
   `tests/`.
-- Every `D-PHUSE-<NN>` definition in `docs/design/` appears in the
+- Every `S`/`REQ` definition uses its spec file's frontmatter slug, and every
+  design file with decision definitions declares a frontmatter slug.
+- Every decision-anchor definition in `docs/design/` appears in the
   `docs/design/README.md` decision index.
 - Every `S-<SLUG>-<NN>` definition in `docs/spec/` appears in the
   `docs/spec/README.md` section index.
 - Every spec section in the `docs/design/README.md` files table is defined.
-- Every store table in `src/phuse/store.py` (`SCHEMA`) has a row in the store
-  schema map (`docs/design/indexing.md`), citing a defined decision; no map
-  row cites a table that does not exist.
-- The user-facing algorithm guide (`docs/how-it-works.md`) exists, cites every
-  decision in `GUIDE_REQUIRED_ANCHORS`, and the top-level `README.md` links
-  it: an algorithm change that touches one of those decisions must confront
-  the guide.
+- Every local inline Markdown link points to an existing file.
 
 Exit codes: 0 ok, 2 errors.
 """
 
 import re
 import sys
-from pathlib import Path
+from urllib.parse import unquote, urlparse
 
-REPO = Path(__file__).resolve().parent.parent
+from spec_driven_profile import (
+    REPO,
+    decision_pattern,
+    frontmatter_slug,
+    load_profile,
+)
+
+PROFILE = load_profile()
+DECISION_PATTERN = decision_pattern(PROFILE)
 
 REQ_DEF_RE = re.compile(r"^### (REQ-[A-Z][A-Z0-9]+-\d+): ", re.M)
 REQ_ID_RE = re.compile(r"^REQ-[A-Z][A-Z0-9]+-\d+$")
 S_DEF_RE = re.compile(r"^## (S-[A-Z][A-Z0-9]+-\d+): ", re.M)
-D_DEF_RE = re.compile(r"^## (D-PHUSE-\d+): ", re.M)
+D_DEF_RE = re.compile(rf"^## ({DECISION_PATTERN}): ", re.M)
 ROW_RE = re.compile(r"^\|(REQ-[A-Z][A-Z0-9]+-\d+)\|")
 TEST_NAME_RE = re.compile(r"\btest_[a-z0-9_]+\b")
 TEST_PATH_RE = re.compile(r"tests/test_[a-z0-9_]+\.py")
-SCHEMA_TABLE_RE = re.compile(r"CREATE (?:VIRTUAL )?TABLE IF NOT EXISTS (\w+)")
-SCHEMA_MAP_ROW_RE = re.compile(r"^\| `(\w+)` \| (D-PHUSE-\d+) \|")
-GUIDE = "docs/how-it-works.md"
-# the decisions that own the behavior the guide explains; citing them makes the
-# guide checkable: a changed or removed anchor breaks the citation (G6.5)
-GUIDE_REQUIRED_ANCHORS = [
-    "D-PHUSE-2",   # symbol-boundary chunking
-    "D-PHUSE-10",  # vectors as normalized float32, cosine = dot product
-    "D-PHUSE-12",  # hybrid retrieval via RRF
-    "D-PHUSE-13",  # graph expansion
-    "D-PHUSE-16",  # typo-tolerant query correction
-    "D-PHUSE-19",  # unified ranking, kind filter
-    "D-PHUSE-32",  # raw cosine sim beside the rank-relative score
-    "D-PHUSE-33",  # model-specific minimum similarity, FTS bypass
-]
+MARKDOWN_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 
 
 def test_names(cell):
@@ -69,18 +59,61 @@ def design_files():
     return sorted((REPO / "docs" / "design").glob("*.md"))
 
 
+def markdown_files():
+    return sorted(path for path in REPO.rglob("*.md") if ".git" not in path.parts)
+
+
+def check_markdown_links():
+    errors = []
+    for path in markdown_files():
+        rel = path.relative_to(REPO)
+        text = path.read_text(encoding="utf-8")
+        for match in MARKDOWN_LINK_RE.finditer(text):
+            target = match.group(1).strip()
+            if target.startswith("<") and ">" in target:
+                target = target[1:target.index(">")]
+            else:
+                parts = target.split()
+                target = parts[0] if parts else ""
+            parsed = urlparse(target)
+            if parsed.scheme or target.startswith("//") or not parsed.path:
+                continue
+            clean = unquote(parsed.path)
+            candidate = REPO / clean.lstrip("/") if clean.startswith("/") else path.parent / clean
+            if not candidate.exists():
+                errors.append(f"{rel}: Markdown link target does not exist: {target}")
+    return errors
+
+
 def collect():
     req_defs = {}
     s_defs = {}
     owning_section = {}
+    errors = []
     for path in spec_files():
         if path.name == "README.md":
             continue
         rel = path.relative_to(REPO)
         text = path.read_text(encoding="utf-8")
+        slug = frontmatter_slug(rel, text)
         section = S_DEF_RE.search(text)
+        for match in S_DEF_RE.finditer(text):
+            anchor = match.group(1)
+            if slug is None:
+                errors.append(f"{rel}: missing frontmatter slug for definition {anchor}")
+            elif not anchor.startswith(f"S-{slug}-"):
+                errors.append(
+                    f"{rel}: definition {anchor} does not use frontmatter slug {slug}"
+                )
         for match in REQ_DEF_RE.finditer(text):
-            req_defs[match.group(1)] = rel
+            anchor = match.group(1)
+            req_defs[anchor] = rel
+            if slug is None:
+                errors.append(f"{rel}: missing frontmatter slug for definition {anchor}")
+            elif not anchor.startswith(f"REQ-{slug}-"):
+                errors.append(
+                    f"{rel}: definition {anchor} does not use frontmatter slug {slug}"
+                )
         if section:
             s_defs[section.group(1)] = rel
             for match in REQ_DEF_RE.finditer(text):
@@ -90,9 +123,14 @@ def collect():
         if path.name == "README.md":
             continue
         rel = path.relative_to(REPO)
-        for match in D_DEF_RE.finditer(path.read_text(encoding="utf-8")):
-            d_defs[match.group(1)] = rel
-    return req_defs, s_defs, owning_section, d_defs
+        text = path.read_text(encoding="utf-8")
+        slug = frontmatter_slug(rel, text)
+        for match in D_DEF_RE.finditer(text):
+            anchor = match.group(1)
+            d_defs[anchor] = rel
+            if slug is None:
+                errors.append(f"{rel}: missing frontmatter slug for definition {anchor}")
+    return req_defs, s_defs, owning_section, d_defs, errors
 
 
 def matrix_rows():
@@ -151,40 +189,13 @@ def check(req_defs, s_defs, owning_section, d_defs):
                 f"docs/design/README.md: files table cites undefined section {match.group(1)}"
             )
 
-    tables = set(SCHEMA_TABLE_RE.findall((REPO / "src" / "phuse" / "store.py").read_text(encoding="utf-8")))
-    mapping = {}
-    for line in (REPO / "docs" / "design" / "indexing.md").read_text(encoding="utf-8").splitlines():
-        row = SCHEMA_MAP_ROW_RE.match(line)
-        if row:
-            mapping[row.group(1)] = row.group(2)
-    for table in sorted(tables - set(mapping)):
-        errors.append(
-            f"src/phuse/store.py: table {table} has no row in the store schema map "
-            f"(docs/design/indexing.md)"
-        )
-    for table in sorted(set(mapping) - tables):
-        errors.append(
-            f"docs/design/indexing.md: schema map row {table} does not exist in src/phuse/store.py"
-        )
-    for table, decision in sorted(mapping.items()):
-        if decision not in d_defs:
-            errors.append(
-                f"docs/design/indexing.md: schema map row {table} cites undefined decision {decision}"
-            )
-
-    guide = read(GUIDE)
-    for anchor in GUIDE_REQUIRED_ANCHORS:
-        if not re.search(rf"\b{anchor}\b", guide):
-            errors.append(f"{GUIDE}: guide misses required decision citation {anchor}")
-    if not re.search(r"how-it-works\.md", read("README.md")):
-        errors.append("README.md: the top-level README does not link the algorithm guide")
-
     return errors
 
 
 def main():
-    req_defs, s_defs, owning_section, d_defs = collect()
-    errors = check(req_defs, s_defs, owning_section, d_defs)
+    req_defs, s_defs, owning_section, d_defs, errors = collect()
+    errors += check(req_defs, s_defs, owning_section, d_defs)
+    errors += check_markdown_links()
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     print(

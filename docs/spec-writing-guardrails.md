@@ -15,7 +15,7 @@ The spec ([docs/spec/](spec/README.md)) stays the source of truth. These guardra
 | G3.1, G3.2 | **Relaxed**: prefer one fact per sentence and 25 words or fewer in new text; no retroactive rewrite. |
 | G5.1, G5.2 | **Partially adopted**: no glossary exists; [docs/spec/README.md](spec/README.md) is the section index. |
 | G4.3 | **Adopted**: link the verifying test in [docs/test-matrix.md](test-matrix.md). |
-| G6.3 anchor format | Adapted: all anchors share the `<KIND>-<NAME>-<NN>` grammar — `S-<SLUG>-<NN>` for sections (slug = frontmatter), `REQ-<SLUG>-<NN>` for requirements, `D-PHUSE-<NN>` for decisions (project identifier). An anchor is the heading prefix (`## S-<SLUG>-<NN>: Title`); renaming the title does not touch the anchor. Never renumber or reuse an anchor. Enforced by `scripts/check_anchors.py` (CI). |
+| G6.3 anchor format | Adapted: all anchors share the `<KIND>-<NAME>-<NN>` grammar — `S-<SLUG>-<NN>` for sections (slug = frontmatter), `REQ-<SLUG>-<NN>` for requirements, and a project-specific decision anchor. An anchor is the heading prefix (`## S-<SLUG>-<NN>: Title`); renaming the title does not touch the anchor. Never renumber or reuse an anchor. Enforced by `scripts/check_anchors.py` (CI). |
 
 Everything below is the rule text. Where a rule conflicts with the table above, the table wins.
 
@@ -94,7 +94,7 @@ G5.6: A requirement or value stated in the spec MUST NOT be restated in another 
 
 G6.1: An anchor is a stable identifier created with the element. An anchor MUST NOT be renamed or reused. A rename of a named thing changes the speaking name, not the anchor.
 G6.2: Sections, requirements, definitions and open questions carry anchors. A reference to an unanchored sentence is a spec error; promote the fact to a requirement or a definition.
-G6.3: All anchors share the grammar `<KIND>-<NAME>-<NN>` with `<KIND>` one of `S`, `REQ`, `D` and `<NAME>` matching `[A-Z][A-Z0-9]+`. A section or requirement anchor uses the owning spec file's frontmatter slug (G6.7) as `<NAME>`. A decision anchor uses the project identifier as `<NAME>` (`D-PHUSE-<NN>` in phuse). `<NN>` is an unpadded decimal serial assigned once in document order; it is never a function of position and is never renumbered.
+G6.3: All anchors share the grammar `<KIND>-<NAME>-<NN>` with `<KIND>` one of `S`, `REQ`, `D` and `<NAME>` matching `[A-Z][A-Z0-9]+`. A section or requirement anchor uses the owning spec file's frontmatter slug (G6.7) as `<NAME>`. A decision anchor uses the project identifier as `<NAME>`. `<NN>` is an unpadded decimal serial assigned once in document order; it is never a function of position and is never renumbered.
 G6.4: A reference states an anchor and a spec name, for example "see `REQ-<SLUG>-<NN>` in `<spec-file>.md`". A reference MUST NOT use a paragraph, line, or page number.
 G6.5: A reference MUST resolve to an existing anchor. A dangling reference is a spec error. Every anchor token in a scanned document is a reference; there is no foreign-identifier exemption.
 G6.6: A superseded spec MUST forward its anchors to the successor.

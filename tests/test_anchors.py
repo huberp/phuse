@@ -6,10 +6,14 @@ from pathlib import Path
 
 def _load_script():
     script = Path(__file__).resolve().parent.parent / "scripts" / "check_anchors.py"
-    spec = importlib.util.spec_from_file_location("check_anchors", script)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    sys.path.insert(0, str(script.parent))
+    try:
+        spec = importlib.util.spec_from_file_location("check_anchors", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    finally:
+        sys.path.pop(0)
 
 
 def _write(tmp_path, rel, text):

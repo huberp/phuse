@@ -1,16 +1,19 @@
 """Check spec and design anchors (guardrails G6.3, G6.5, G6.7, G6.8).
 
 Anchors are heading prefixes in `docs/spec/*.md` and `docs/design/*.md`:
-`## S-<SLUG>-<NN>: Title`, `### REQ-<SLUG>-<NN>: Title`, `## D-PHUSE-<NN>: Title`.
+`## S-<SLUG>-<NN>: Title`, `### REQ-<SLUG>-<NN>: Title`, and the decision
+anchor heading from `.spec-driven/profile.yaml`.
 `S` and `REQ` use the owning spec file's frontmatter slug; `D` uses the project
-identifier `PHUSE`. All anchors share the `<KIND>-<NAME>-<NN>` grammar.
+identifier from the profile. All anchors share the `<KIND>-<NAME>-<NN>` grammar.
 
 Checks:
 - G6.3: a heading anchor uses the format `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`,
-  or `D-PHUSE-<NN>`; `<NAME>` matches `[A-Z][A-Z0-9]+`; `<NN>` is unpadded.
+  or the profile's decision-anchor format; `<NAME>` matches `[A-Z][A-Z0-9]+`;
+  `<NN>` is unpadded.
 - G6.7: a spec file defining `S` or `REQ` anchors and a design file defining
   `D` anchors declare their slug as frontmatter (`slug: <SLUG>`);
-  `S`/`REQ` definitions use that slug, `D` definitions use `PHUSE`.
+  `S`/`REQ` definitions use that slug, `D` definitions use the profile's
+  project identifier.
 - G6.8: `S` and `REQ` definitions exist only in `docs/spec/*.md`.
 - G1.6/G6.1: an anchor is defined at most once.
 - G6.5: every anchor reference in the scanned documents resolves to a
@@ -21,20 +24,25 @@ Exit codes: 0 ok, 2 errors.
 
 import re
 import sys
-from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+from spec_driven_profile import (
+    REPO,
+    decision_pattern,
+    frontmatter_slug,
+    load_profile,
+)
+
+PROFILE = load_profile()
+DECISION_PATTERN = decision_pattern(PROFILE)
 
 SCAN_GLOBS = ["docs/*.md", "docs/spec/*.md", "docs/design/*.md", "docs/architecture/*.md", "README.md", "AGENTS.md", ".github/copilot-instructions.md"]
 
 EXEMPT_FROM_REFERENCES = {"docs/anchor-migration-map.md"}
 
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
-FRONTMATTER_RE = re.compile(r"\A---\nslug: ([A-Z][A-Z0-9]*)\n---\n")
 
-PROJECT = "PHUSE"
-DEFINITION_RE = re.compile(r"^((?:S|REQ)-[A-Z][A-Z0-9]+-\d+|D-PHUSE-\d+): ")
-TOKEN_RE = re.compile(r"\b(?:S-[A-Z][A-Z0-9]+-\d+|REQ-[A-Z][A-Z0-9]+-\d+|D-PHUSE-\d+)\b")
+DEFINITION_RE = re.compile(rf"^((?:S|REQ)-[A-Z][A-Z0-9]+-\d+|{DECISION_PATTERN}): ")
+TOKEN_RE = re.compile(rf"\b(?:S-[A-Z][A-Z0-9]+-\d+|REQ-[A-Z][A-Z0-9]+-\d+|{DECISION_PATTERN})\b")
 MALFORMED_RE = re.compile(r"^(?:S|REQ|D)-[A-Za-z][A-Za-z0-9]*-\d+")
 PADDED_RE = re.compile(r"^(?:S|REQ|D)-[A-Z][A-Z0-9]+-0\d")
 
@@ -44,13 +52,6 @@ def scan_files():
     for pattern in SCAN_GLOBS:
         files.extend(sorted(REPO.glob(pattern)))
     return [f.relative_to(REPO) for f in files if f.is_file()]
-
-
-def frontmatter_slug(path, text):
-    if path.parts[:2] not in (("docs", "spec"), ("docs", "design")) or len(path.parts) != 3:
-        return None
-    match = FRONTMATTER_RE.match(text)
-    return match.group(1) if match else None
 
 
 def collect_anchors(files):
