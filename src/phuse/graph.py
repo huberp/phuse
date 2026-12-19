@@ -1,9 +1,12 @@
-"""GraphML export of the stored graph (REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-16)."""
+"""GraphML export of the stored graph (REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-30)."""
 
 from __future__ import annotations
 
+import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+import numpy as np
 
 from .query import _kind_match
 from .store import Store
@@ -11,13 +14,120 @@ from .store import Store
 NS = "http://graphml.graphdrawing.org/xmlns"
 NODE_KEYS = [("n_label", "label", "string"), ("n_kind", "kind", "string"),
              ("n_path", "path", "string"), ("n_line", "line_start", "int")]
+LAYOUT_NODE_KEYS = [("n_x", "x", "double"), ("n_y", "y", "double")]
 EDGE_KEYS = [("e_rel", "rel", "string")]
 
 
+def _pca_coordinates(store: Store) -> dict[int, tuple[float, float]]:
+    rows = store.conn.execute(
+        "SELECT chunk_id, vec FROM embeddings ORDER BY chunk_id"
+    ).fetchall()
+    if len(rows) < 2:
+        return {}
+    matrix = np.vstack([
+        np.frombuffer(row[1], dtype=np.float32) for row in rows
+    ]).astype(np.float64)
+    if matrix.shape[1] < 2:
+        return {}
+    mean = matrix.mean(axis=0)
+    centered = matrix - mean
+    if np.linalg.matrix_rank(centered) < 2:
+        return {}
+    _, singular_values, vectors = np.linalg.svd(centered, full_matrices=False)
+    if len(singular_values) < 2 or singular_values[0] == singular_values[1]:
+        return {}
+    components = vectors[:2].copy()
+    for component in components:
+        pivot = int(np.argmax(np.abs(component)))
+        if component[pivot] < 0:
+            component *= -1
+    projected = centered @ components.T
+    return {
+        chunk_id: (float(projected[index, 0]), float(projected[index, 1]))
+        for index, (chunk_id, _) in enumerate(rows)
+    }
+
+
+def _grid_coordinates(node_ids: list[str],
+                      coordinates: dict[str, tuple[float, float]]) -> dict[str, tuple[float, float]]:
+    if not node_ids:
+        return {}
+    if coordinates:
+        xs = [coordinate[0] for coordinate in coordinates.values()]
+        ys = [coordinate[1] for coordinate in coordinates.values()]
+        xmin, xmax = min(xs), max(xs)
+        ymin, ymax = min(ys), max(ys)
+    else:
+        xmin, xmax, ymin, ymax = 0.0, 1.0, 0.0, 1.0
+    count = len(node_ids)
+    columns = math.ceil(math.sqrt(count))
+    rows = math.ceil(count / columns)
+    result = {}
+    for index, node_id in enumerate(sorted(node_ids)):
+        col = index % columns
+        row = index // columns
+        if xmax == xmin:
+            x = xmin + col
+        else:
+            x = xmin + col * (xmax - xmin) / max(columns - 1, 1)
+        if ymax == ymin:
+            y = ymin + row
+        else:
+            y = ymin + row * (ymax - ymin) / max(rows - 1, 1)
+        result[node_id] = (x, y)
+    return result
+
+
+def _apply_pca_layout(graph: ET.Element, store: Store,
+                      exported_chunk_paths: list[tuple[int, str]], file_paths: set[str],
+                      edge_rows: list[tuple[tuple[str, str], tuple[str, str], str]]):
+    pca = _pca_coordinates(store)
+    coordinates = {
+        str(chunk_id): pca[chunk_id]
+        for chunk_id, _ in exported_chunk_paths if chunk_id in pca
+    }
+    file_chunks: dict[str, list[int]] = {path: [] for path in file_paths}
+    for chunk_id, path in exported_chunk_paths:
+        if chunk_id in pca:
+            file_chunks[path].append(chunk_id)
+    for path in sorted(file_paths):
+        chunk_ids = file_chunks[path]
+        if chunk_ids:
+            points = [pca[chunk_id] for chunk_id in chunk_ids]
+            coordinates[f"file::{path}"] = (
+                sum(point[0] for point in points) / len(points),
+                sum(point[1] for point in points) / len(points),
+            )
+    external_neighbors: dict[str, set[int]] = {}
+    for source, target, _ in edge_rows:
+        if source[0] == "external" and target[0] == "chunk":
+            external_neighbors.setdefault(f"ext::{source[1]}", set()).add(int(target[1]))
+        if target[0] == "external" and source[0] == "chunk":
+            external_neighbors.setdefault(f"ext::{target[1]}", set()).add(int(source[1]))
+    for external_id, chunk_ids in external_neighbors.items():
+        points = [pca[chunk_id] for chunk_id in chunk_ids if chunk_id in pca]
+        if points:
+            coordinates[external_id] = (
+                sum(point[0] for point in points) / len(points),
+                sum(point[1] for point in points) / len(points),
+            )
+    node_ids = {node.get("id") for node in graph.findall("node")}
+    fallback_ids = node_ids - set(coordinates)
+    coordinates.update(_grid_coordinates(sorted(fallback_ids), coordinates))
+    for node in graph.findall("node"):
+        x, y = coordinates[node.get("id")]
+        for key_id, value in (("n_x", x), ("n_y", y)):
+            data = ET.SubElement(node, "data", {"key": key_id})
+            data.text = str(value)
+
+
 def export_graphml(store: Store, out_path: Path, kind: str = "all",
-                   rels: list[str] | None = None) -> dict:
+                   rels: list[str] | None = None, layout: str | None = None) -> dict:
+    if layout not in (None, "pca"):
+        raise ValueError(f"unknown layout '{layout}'")
     root = ET.Element("graphml", {"xmlns": NS})
-    for key_id, name, attr_type in NODE_KEYS + EDGE_KEYS:
+    node_keys = NODE_KEYS + (LAYOUT_NODE_KEYS if layout == "pca" else [])
+    for key_id, name, attr_type in node_keys + EDGE_KEYS:
         ET.SubElement(root, "key", {
             "id": key_id, "for": "node" if key_id.startswith("n_") else "edge",
             "attr.name": name, "attr.type": attr_type,
@@ -107,6 +217,9 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
             data = ET.SubElement(edge, "data", {"key": "e_rel"})
             data.text = "chunk-of"
             edge_count += 1
+
+    if layout == "pca":
+        _apply_pca_layout(graph, store, exported_chunk_paths, file_paths, edge_rows)
 
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(root).write(str(out_path), encoding="utf-8", xml_declaration=True)

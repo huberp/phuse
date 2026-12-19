@@ -202,7 +202,8 @@ def cmd_graph(args) -> int:
     store, _ = _open_store(args)
     try:
         rels = [r.strip() for r in args.rel.split(",") if r.strip()] if args.rel else None
-        stats = export_graphml(store, Path(args.out), kind=args.kind, rels=rels)
+        stats = export_graphml(store, Path(args.out), kind=args.kind, rels=rels,
+                               layout=args.layout)
         if args.json:
             print(json.dumps(stats, indent=2))
         else:
@@ -272,6 +273,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_graph.add_argument("--kind", choices=["code", "spec", "all"], default="all",
                          help="restrict exported nodes (default: all)")
     p_graph.add_argument("--rel", default=None, help="comma-separated relation filter, e.g. inherits,calls")
+    p_graph.add_argument("--layout", choices=["pca"], default=None,
+                         help="optional PCA coordinates for graph nodes")
     p_graph.set_defaults(func=cmd_graph)
     return p
 
