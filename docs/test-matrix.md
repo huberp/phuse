@@ -1,3 +1,7 @@
+---
+managed: convention
+---
+
 # Test matrix (phuse)
 
 Spec: `docs/spec/` — [docs/spec/README.md](spec/README.md) is the index (wins on conflict). Design decisions: `docs/design/` — [docs/design/README.md](design/README.md) is the index (`D-PHUSE-NN`).

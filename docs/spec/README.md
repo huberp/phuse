@@ -1,3 +1,7 @@
+---
+managed: convention
+---
+
 # phuse — Specification (Prototype)
 
 Requirements for the local-only semantic code search prototype. Every requirement

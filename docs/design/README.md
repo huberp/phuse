@@ -1,3 +1,7 @@
+---
+managed: convention
+---
+
 # phuse — Design (Prototype)
 
 Implementation decisions for the requirements from [spec/README.md](../spec/README.md).
