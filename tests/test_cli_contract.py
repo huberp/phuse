@@ -209,3 +209,13 @@ def test_min_sim_filters_noise(cli_repo):
     r = run_cli(repo, ["q", "kuchenrezept", "--db", str(db), "--repo", str(repo),
                        "--min-sim", "0", "--no-correct", "--no-expand"], home)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_graph_pca_layout_option(cli_repo, tmp_path):
+    repo, db, home = cli_repo
+    out = tmp_path / "pca.graphml"
+    r = run_cli(repo, ["graph", "--layout", "pca", "--out", str(out),
+                       "--db", str(db), "--repo", str(repo)], home)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert 'attr.name="x"' in out.read_text()
+    assert 'attr.name="y"' in out.read_text()

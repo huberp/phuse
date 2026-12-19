@@ -256,6 +256,158 @@ def test_kind_filter(store: Store):
 GRAPHML_NS = "{http://graphml.graphdrawing.org/xmlns}"
 
 
+def _insert_layout_chunk(store: Store, chunk_id: int, symbol: str, path: str,
+                         vector, kind: str = "function"):
+    import numpy as np
+
+    store.conn.execute(
+        "INSERT OR IGNORE INTO files(path, sha256, indexed_at) VALUES (?, '-', '-')",
+        (path,),
+    )
+    store.conn.execute(
+        "INSERT INTO chunks(id, path, line_start, line_end, kind, symbol, context,"
+        " signature, doc_comment, text, embed_text) VALUES (?, ?, 1, 1, ?, ?, '[]', ?, '', '', '')",
+        (chunk_id, path, kind, symbol, symbol),
+    )
+    if vector is not None:
+        store.conn.execute(
+            "INSERT INTO embeddings(chunk_id, vec) VALUES (?, ?)",
+            (chunk_id, np.asarray(vector, dtype=np.float32).tobytes()),
+        )
+
+
+@pytest.fixture()
+def layout_store(tmp_path: Path) -> Store:
+    store = Store(tmp_path / "layout.db")
+    for chunk in (
+        (1, "a", "a.cpp", [1, 0], "function"),
+        (2, "b", "a.cpp", [0, 2], "function"),
+        (3, "c", "b.cpp", [-1, 0], "function"),
+        (4, "d", "b.cpp", [0, -2], "section"),
+    ):
+        _insert_layout_chunk(store, *chunk)
+    store.conn.executemany(
+        "INSERT INTO edges(src, dst, rel, path) VALUES (?, ?, ?, ?)",
+        [
+            ("a", "ExternalType", "uses", "a.cpp"),
+            ("b", "ExternalType", "uses", "a.cpp"),
+            ("ExternalA", "ExternalB", "uses", "a.cpp"),
+            ("ExternalB", "ExternalC", "uses", "a.cpp"),
+        ],
+    )
+    store.conn.commit()
+    return store
+
+
+def _graphml_nodes(path: Path) -> dict[str, dict[str, str]]:
+    import xml.etree.ElementTree as ET
+
+    root = ET.parse(path).getroot()
+    return {
+        node.get("id"): {
+            data.get("key"): data.text
+            for data in node.findall(f"{GRAPHML_NS}data")
+        }
+        for node in root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}node")
+    }
+
+
+def _coordinates(nodes: dict[str, dict[str, str]], node_id: str):
+    return float(nodes[node_id]["n_x"]), float(nodes[node_id]["n_y"])
+
+
+def test_graphml_pca_layout_coordinates_and_centroids(tmp_path: Path, layout_store: Store):
+    import xml.etree.ElementTree as ET
+
+    from phuse.graph import export_graphml
+
+    plain = tmp_path / "plain.graphml"
+    export_graphml(layout_store, plain)
+    assert all("n_x" not in data and "n_y" not in data
+               for data in _graphml_nodes(plain).values())
+
+    out = tmp_path / "pca.graphml"
+    export_graphml(layout_store, out, layout="pca")
+    root = ET.parse(out).getroot()
+    keys = {key.get("id"): key for key in root.findall(f"{GRAPHML_NS}key")}
+    assert keys["n_x"].get("attr.name") == "x"
+    assert keys["n_x"].get("attr.type") == "double"
+    assert keys["n_y"].get("attr.name") == "y"
+    nodes = _graphml_nodes(out)
+    assert all("n_x" in data and "n_y" in data for data in nodes.values())
+    expected = {
+        "1": (0, 1),
+        "2": (2, 0),
+        "3": (0, -1),
+        "4": (-2, 0),
+        "file::a.cpp": (1, 0.5),
+        "file::b.cpp": (-1, -0.5),
+        "ext::ExternalType": (1, 0.5),
+    }
+    for node_id, coordinate in expected.items():
+        assert _coordinates(nodes, node_id) == pytest.approx(coordinate)
+
+
+def test_graphml_pca_layout_fallback_is_deterministic(tmp_path: Path, layout_store: Store):
+    from phuse.graph import export_graphml
+
+    first = tmp_path / "first.graphml"
+    second = tmp_path / "second.graphml"
+    export_graphml(layout_store, first, layout="pca")
+    export_graphml(layout_store, second, layout="pca")
+    first_nodes = _graphml_nodes(first)
+    second_nodes = _graphml_nodes(second)
+    assert first_nodes == second_nodes
+    expected = {
+        "ext::ExternalA": (-2, -1),
+        "ext::ExternalB": (2, -1),
+        "ext::ExternalC": (-2, 1),
+    }
+    for node_id, coordinate in expected.items():
+        assert _coordinates(first_nodes, node_id) == pytest.approx(coordinate)
+
+
+def test_graphml_pca_fit_ignores_kind_filter(tmp_path: Path, layout_store: Store):
+    from phuse.graph import export_graphml
+
+    full = tmp_path / "full.graphml"
+    spec = tmp_path / "spec.graphml"
+    filtered = tmp_path / "filtered.graphml"
+    export_graphml(layout_store, full, layout="pca")
+    export_graphml(layout_store, spec, kind="spec", layout="pca")
+    export_graphml(layout_store, filtered, kind="spec", rels=["contains"], layout="pca")
+    expected = _coordinates(_graphml_nodes(full), "4")
+    assert _coordinates(_graphml_nodes(spec), "4") == pytest.approx(expected)
+    assert _coordinates(_graphml_nodes(filtered), "4") == pytest.approx(expected)
+
+
+def test_graphml_pca_degenerate_input_uses_grid(tmp_path: Path):
+    from phuse.graph import export_graphml
+
+    store = Store(tmp_path / "degenerate.db")
+    _insert_layout_chunk(store, 1, "only", "a.cpp", [1, 0])
+    store.conn.commit()
+    out = tmp_path / "degenerate.graphml"
+    export_graphml(store, out, layout="pca")
+    nodes = _graphml_nodes(out)
+    assert _coordinates(nodes, "1") == pytest.approx((0, 0))
+    assert _coordinates(nodes, "file::a.cpp") == pytest.approx((1, 0))
+
+
+def test_graphml_pca_layout_has_no_side_effects(tmp_path: Path, store: Store):
+    from phuse.graph import export_graphml
+
+    before_dump = list(store.conn.iterdump())
+    before_results, before_corrections = search(
+        store, HashEmbedder(), "serialization", k=20, min_sim=0)
+    export_graphml(store, tmp_path / "pca.graphml", layout="pca")
+    after_results, after_corrections = search(
+        store, HashEmbedder(), "serialization", k=20, min_sim=0)
+    assert list(store.conn.iterdump()) == before_dump
+    assert after_results == before_results
+    assert after_corrections == before_corrections
+
+
 def test_graphml_export(tmp_path: Path, store: Store):
     import xml.etree.ElementTree as ET
 

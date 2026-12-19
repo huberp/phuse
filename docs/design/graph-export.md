@@ -59,3 +59,15 @@ filter (REQ-GRAPHEXPORT-5, REQ-GRAPHEXPORT-14). Export statistics count every
 emitted node and edge, including this projection. Helper structure and emission
 order are implementation latitude; deterministic output and existing
 chunk/external endpoint resolution remain constraints.
+
+## D-PHUSE-38: Export-only PCA layout
+
+The optional PCA layout is computed in `phuse.graph` from stored embeddings at
+export time. NumPy SVD provides the projection; no database schema, persisted
+layout, or query path changes. The export reads embeddings in chunk-id order
+without changing `Store.load_vectors()`, so existing query ordering remains
+untouched. Chunk coordinates are derived first, followed by file and external
+centroids and the deterministic grid fallback (REQ-GRAPHEXPORT-17 to
+REQ-GRAPHEXPORT-30). Private helper structure, floating-point serialization,
+and XML emission order are implementation latitude; the specified ordering,
+sign normalization, centroid sets, and fallback formula remain constraints.
