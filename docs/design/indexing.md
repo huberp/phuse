@@ -49,7 +49,7 @@ declared keys is dropped and recreated. The index is derived data; one
 Reverse traceability for the store DDL, which stays code-owned in
 `src/phuse/store.py` (`SCHEMA`, DWG4.5). A schema change updates the owning
 decision and a row in this map in the same change;
-`scripts/check_store.py` enforces the mapping in CI. Only risk-bearing
+`scripts/check_drift.py` enforces the mapping in CI. Only risk-bearing
 invariants are listed here (DWG1.2); column mechanics remain code-owned.
 The `SCHEMA` DDL carries the owning decision as an inline comment on every
 table and the risk-bearing invariant on the columns that bear it. SQLite
