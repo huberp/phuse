@@ -1,4 +1,4 @@
-"""GraphML export of the stored graph (REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-3)."""
+"""GraphML export of the stored graph (REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-16)."""
 
 from __future__ import annotations
 
@@ -32,6 +32,8 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
         sym_info.setdefault(symbol, (cid, ckind))
 
     exported = 0
+    exported_chunk_paths: list[tuple[int, str]] = []
+    file_paths: set[str] = set()
     for cid, symbol, ckind, path, line_start in rows:
         if not _kind_match(ckind, kind):
             continue
@@ -41,6 +43,15 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
             data = ET.SubElement(node, "data", {"key": key_id})
             data.text = value
         exported += 1
+        exported_chunk_paths.append((cid, path))
+        file_paths.add(path)
+
+    for path in sorted(file_paths):
+        node = ET.SubElement(graph, "node", {"id": f"file::{path}"})
+        for key_id, value in (("n_label", path), ("n_kind", "file"),
+                              ("n_path", path), ("n_line", "0")):
+            data = ET.SubElement(node, "data", {"key": key_id})
+            data.text = value
 
     external: dict[str, ET.Element] = {}
 
@@ -88,7 +99,16 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
         data.text = rel
         edge_count += 1
 
+    if rels is None or "chunk-of" in rels:
+        for cid, path in exported_chunk_paths:
+            edge = ET.SubElement(graph, "edge", {
+                "source": str(cid), "target": f"file::{path}",
+            })
+            data = ET.SubElement(edge, "data", {"key": "e_rel"})
+            data.text = "chunk-of"
+            edge_count += 1
+
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(root).write(str(out_path), encoding="utf-8", xml_declaration=True)
-    return {"nodes": exported + len(external), "edges": edge_count,
+    return {"nodes": exported + len(file_paths) + len(external), "edges": edge_count,
             "externals": len(external), "out": str(out_path)}

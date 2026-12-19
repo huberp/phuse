@@ -15,8 +15,8 @@ never renumbered or reused. The decision index lives in
 no new dependency, and GraphML is the tool-independent exchange standard that
 Gephi, yEd, Cytoscape, NetworkX, and igraph all read (GEXF would be the
 Gephi-private choice; DOT binds the output to a layout engine, both wrong for
-a tool-agnostic export). Node ids are the chunk ids, which are already
-deterministic given identical index content; each edge endpoint symbol
+a tool-agnostic export). Chunk node ids are the chunk ids, which are already
+deterministic given identical index content; each stored-edge endpoint symbol
 resolves to the lowest-id chunk carrying that symbol. Unresolved endpoints —
 types the repository only consumes, such as JUCE `Component` or `String` —
 are exported as external nodes (`kind` `external`) instead of being dropped:

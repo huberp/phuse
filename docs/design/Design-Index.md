@@ -33,7 +33,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-18 | Spec anchors (`S\|REQ\|D-<NAME>-<NN>`, any identifier) as chunk aliases findable via `phuse sym` | REQ-PROSE-3 |
 | D-PHUSE-19 | One unified ranking with a post-fusion `--kind` filter | REQ-QUERY-6 |
 | D-PHUSE-20 | Heading hierarchy as `contains` edges; code↔spec cross-link deferred | REQ-RELATIONSHIPS-5 |
-| D-PHUSE-21 | GraphML export via stdlib `xml.etree`; ids are chunk ids; unresolved endpoints become external nodes in unfiltered exports, cause edge drops under a kind filter | REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-12 |
+| D-PHUSE-21 | GraphML export via stdlib `xml.etree`; chunk node ids use chunk ids; unresolved endpoints become external nodes in unfiltered exports, cause edge drops under a kind filter | REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-12 |
 | D-PHUSE-22 | Edges carry their source file; per-file replacement on re-index | REQ-RELATIONSHIPS-6 |
 | D-PHUSE-23 | Symbols from the full declarator path: qualified identifiers keep every `Class::` segment | REQ-CHUNKING-7 |
 | D-PHUSE-24 | Incremental maintenance without a watcher; fixed file selection | REQ-INDEXING-2, REQ-INDEXING-3, REQ-INDEXING-4 |
