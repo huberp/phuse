@@ -114,6 +114,20 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | REQ-GRAPHEXPORT-14 | S-GRAPHEXPORT-1 | `chunk-of` edges from chunks to file nodes unless filtered | test_graphml_export, test_graphml_filters | each unfiltered chunk node links to its file node; `--rel` can exclude `chunk-of` | done |
 | REQ-GRAPHEXPORT-15 | S-GRAPHEXPORT-1 | no persisted file graph | test_graphml_file_graph_has_no_side_effects | SQLite dump remains unchanged by export | done |
 | REQ-GRAPHEXPORT-16 | S-GRAPHEXPORT-1 | no query impact from file nodes or `chunk-of` | test_graphml_file_graph_has_no_side_effects | query results and corrections remain unchanged after export | done |
+| REQ-GRAPHEXPORT-17 | S-GRAPHEXPORT-1 | PCA layout is opt-in through `--layout pca` | — | PCA coordinates only when requested | todo |
+| REQ-GRAPHEXPORT-18 | S-GRAPHEXPORT-1 | PCA fit uses all indexed embeddings regardless of filters | — | fit set is independent of `--kind` and `--rel` | todo |
+| REQ-GRAPHEXPORT-19 | S-GRAPHEXPORT-1 | PCA centers columns and computes SVD | — | centered embedding matrix | todo |
+| REQ-GRAPHEXPORT-20 | S-GRAPHEXPORT-1 | first two components ordered by singular value | — | component selection and order | todo |
+| REQ-GRAPHEXPORT-21 | S-GRAPHEXPORT-1 | component signs are normalized deterministically | — | sign and tie-breaking rule | todo |
+| REQ-GRAPHEXPORT-22 | S-GRAPHEXPORT-1 | chunk coordinates use the PCA projection | — | chunk `x` and `y` values | todo |
+| REQ-GRAPHEXPORT-23 | S-GRAPHEXPORT-1 | exported nodes carry numeric `x` and `y` attributes | — | GraphML coordinate attributes | todo |
+| REQ-GRAPHEXPORT-24 | S-GRAPHEXPORT-1 | file coordinates are the exported-chunk centroid | — | mean of chunks with the same path | todo |
+| REQ-GRAPHEXPORT-25 | S-GRAPHEXPORT-1 | external coordinates are the adjacent-chunk centroid | — | mean of adjacent exported chunks | todo |
+| REQ-GRAPHEXPORT-26 | S-GRAPHEXPORT-1 | deterministic grid fallback for nodes without coordinates | — | sorted row-major grid placement | todo |
+| REQ-GRAPHEXPORT-27 | S-GRAPHEXPORT-1 | degenerate PCA input uses grid fallback | — | zero/one row, rank below two, or equal leading singular values | todo |
+| REQ-GRAPHEXPORT-28 | S-GRAPHEXPORT-1 | repeated exports produce identical coordinates | — | reproducibility | todo |
+| REQ-GRAPHEXPORT-29 | S-GRAPHEXPORT-1 | PCA layout is not persisted | — | SQLite remains unchanged | todo |
+| REQ-GRAPHEXPORT-30 | S-GRAPHEXPORT-1 | PCA layout does not change queries | — | query results remain unchanged | todo |
 
 ## 9. Python support
 
