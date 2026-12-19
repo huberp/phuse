@@ -111,7 +111,7 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | REQ-GRAPHEXPORT-11 | S-GRAPHEXPORT-1 | external node attributes are `label`, empty `path`, `line_start` 0 | — | external label, empty path, line_start 0 | todo |
 | REQ-GRAPHEXPORT-12 | S-GRAPHEXPORT-1 | external nodes exist only when referenced | — | external nodes only when referenced | todo |
 | REQ-GRAPHEXPORT-13 | S-GRAPHEXPORT-1 | file nodes for exported chunk paths | — | one file node per exported chunk path | todo |
-| REQ-GRAPHEXPORT-14 | S-GRAPHEXPORT-1 | `chunk-of` edges from chunks to file nodes | — | each chunk node links to its file node | todo |
+| REQ-GRAPHEXPORT-14 | S-GRAPHEXPORT-1 | `chunk-of` edges from chunks to file nodes unless filtered | — | each unfiltered chunk node links to its file node | todo |
 | REQ-GRAPHEXPORT-15 | S-GRAPHEXPORT-1 | no persisted file graph | — | store remains unchanged by export | todo |
 | REQ-GRAPHEXPORT-16 | S-GRAPHEXPORT-1 | no query impact from file nodes or `chunk-of` | — | query results and ranking unchanged | todo |
 

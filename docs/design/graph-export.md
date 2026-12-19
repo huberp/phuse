@@ -31,7 +31,7 @@ are filtered out first) — the first implementation created them eagerly and
 leaked externals into filtered exports, which the tests caught. The visual
 mapping (color by kind, edge color by relation, size by in-degree)
 stays a Gephi-side decision instead of being baked into the export
-(REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-3).
+(REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-12).
 
 ## D-PHUSE-27: Graph image workflow
 
@@ -47,3 +47,15 @@ parse time and do not depend on embeddings (D-PHUSE-13). `networkx` and
 `matplotlib` are dev extras only; a runtime dependency would violate the
 dependency budget of D-PHUSE-7, and the render test skips when they are
 absent (REQ-GRAPHEXPORT-1).
+
+## D-PHUSE-37: Export-only file graph
+
+`export_graphml()` derives file nodes from the distinct paths of the chunk rows
+retained by the active kind filter. The file graph is an in-memory export
+projection; it never becomes store state and does not participate in symbol
+resolution or querying (REQ-GRAPHEXPORT-13 to REQ-GRAPHEXPORT-16).
+`chunk-of` edges are generated in the same projection and obey the relation
+filter (REQ-GRAPHEXPORT-5, REQ-GRAPHEXPORT-14). Export statistics count every
+emitted node and edge, including this projection. Helper structure and emission
+order are implementation latitude; deterministic output and existing
+chunk/external endpoint resolution remain constraints.

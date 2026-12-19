@@ -62,7 +62,8 @@ exported chunks, with node id `file::<path>`, `label` and `path` set to that
 path, `kind` `file`, and `line_start` 0.
 
 ### REQ-GRAPHEXPORT-14: Chunk-of edges
-Each exported chunk node MUST have a `chunk-of` edge to its file node.
+Each exported chunk node MUST have a `chunk-of` edge to its file node unless
+`--rel` excludes `chunk-of` (REQ-GRAPHEXPORT-5).
 
 ### REQ-GRAPHEXPORT-15: No persisted file graph
 `phuse graph` MUST NOT persist file nodes or `chunk-of` edges in the SQLite
