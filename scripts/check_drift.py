@@ -7,12 +7,12 @@ Enforces cross-document consistency that the anchor check cannot see:
 - Every row's Section cell is the owning spec section of that row's requirement.
 - Every row with status `done` names at least one test function that exists in
   `tests/`.
-- Every `D-PHUSE-<NN>` definition in `docs/design/` appears in the
+- Every decision-anchor definition in `docs/design/` appears in the
   `docs/design/README.md` decision index.
 - Every `S-<SLUG>-<NN>` definition in `docs/spec/` appears in the
   `docs/spec/README.md` section index.
 - Every spec section in the `docs/design/README.md` files table is defined.
-- Every store table in `src/phuse/store.py` (`SCHEMA`) has a row in the store
+- Every store table in the profile's store path (`SCHEMA`) has a row in the store
   schema map (`docs/design/indexing.md`), citing a defined decision; no map
   row cites a table that does not exist.
 - The user-facing algorithm guide (`docs/how-it-works.md`) exists, cites every
@@ -25,31 +25,40 @@ Exit codes: 0 ok, 2 errors.
 
 import re
 import sys
-from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
+from spec_driven_profile import (
+    REPO,
+    decision_pattern,
+    decision_prefix,
+    load_profile,
+)
+
+PROFILE = load_profile()
+DECISION_PATTERN = decision_pattern(PROFILE)
+DECISION_PREFIX = decision_prefix(PROFILE)
+STORE_PATH = PROFILE["store_path"]
 
 REQ_DEF_RE = re.compile(r"^### (REQ-[A-Z][A-Z0-9]+-\d+): ", re.M)
 REQ_ID_RE = re.compile(r"^REQ-[A-Z][A-Z0-9]+-\d+$")
 S_DEF_RE = re.compile(r"^## (S-[A-Z][A-Z0-9]+-\d+): ", re.M)
-D_DEF_RE = re.compile(r"^## (D-PHUSE-\d+): ", re.M)
+D_DEF_RE = re.compile(rf"^## ({DECISION_PATTERN}): ", re.M)
 ROW_RE = re.compile(r"^\|(REQ-[A-Z][A-Z0-9]+-\d+)\|")
 TEST_NAME_RE = re.compile(r"\btest_[a-z0-9_]+\b")
 TEST_PATH_RE = re.compile(r"tests/test_[a-z0-9_]+\.py")
 SCHEMA_TABLE_RE = re.compile(r"CREATE (?:VIRTUAL )?TABLE IF NOT EXISTS (\w+)")
-SCHEMA_MAP_ROW_RE = re.compile(r"^\| `(\w+)` \| (D-PHUSE-\d+) \|")
+SCHEMA_MAP_ROW_RE = re.compile(rf"^\| `(\w+)` \| ({DECISION_PATTERN}) \|")
 GUIDE = "docs/how-it-works.md"
 # the decisions that own the behavior the guide explains; citing them makes the
 # guide checkable: a changed or removed anchor breaks the citation (G6.5)
 GUIDE_REQUIRED_ANCHORS = [
-    "D-PHUSE-2",   # symbol-boundary chunking
-    "D-PHUSE-10",  # vectors as normalized float32, cosine = dot product
-    "D-PHUSE-12",  # hybrid retrieval via RRF
-    "D-PHUSE-13",  # graph expansion
-    "D-PHUSE-16",  # typo-tolerant query correction
-    "D-PHUSE-19",  # unified ranking, kind filter
-    "D-PHUSE-32",  # raw cosine sim beside the rank-relative score
-    "D-PHUSE-33",  # model-specific minimum similarity, FTS bypass
+    f"{DECISION_PREFIX}-2",   # symbol-boundary chunking
+    f"{DECISION_PREFIX}-10",  # vectors as normalized float32, cosine = dot product
+    f"{DECISION_PREFIX}-12",  # hybrid retrieval via RRF
+    f"{DECISION_PREFIX}-13",  # graph expansion
+    f"{DECISION_PREFIX}-16",  # typo-tolerant query correction
+    f"{DECISION_PREFIX}-19",  # unified ranking, kind filter
+    f"{DECISION_PREFIX}-32",  # raw cosine sim beside the rank-relative score
+    f"{DECISION_PREFIX}-33",  # model-specific minimum similarity, FTS bypass
 ]
 
 
@@ -151,7 +160,7 @@ def check(req_defs, s_defs, owning_section, d_defs):
                 f"docs/design/README.md: files table cites undefined section {match.group(1)}"
             )
 
-    tables = set(SCHEMA_TABLE_RE.findall((REPO / "src" / "phuse" / "store.py").read_text(encoding="utf-8")))
+    tables = set(SCHEMA_TABLE_RE.findall(read(STORE_PATH)))
     mapping = {}
     for line in (REPO / "docs" / "design" / "indexing.md").read_text(encoding="utf-8").splitlines():
         row = SCHEMA_MAP_ROW_RE.match(line)
@@ -159,12 +168,12 @@ def check(req_defs, s_defs, owning_section, d_defs):
             mapping[row.group(1)] = row.group(2)
     for table in sorted(tables - set(mapping)):
         errors.append(
-            f"src/phuse/store.py: table {table} has no row in the store schema map "
+            f"{STORE_PATH}: table {table} has no row in the store schema map "
             f"(docs/design/indexing.md)"
         )
     for table in sorted(set(mapping) - tables):
         errors.append(
-            f"docs/design/indexing.md: schema map row {table} does not exist in src/phuse/store.py"
+            f"docs/design/indexing.md: schema map row {table} does not exist in {STORE_PATH}"
         )
     for table, decision in sorted(mapping.items()):
         if decision not in d_defs:
