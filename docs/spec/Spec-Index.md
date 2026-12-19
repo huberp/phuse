@@ -35,4 +35,4 @@ owns one `S-<SLUG>-<NN>` section.
 - A requirement lives in exactly one file. The owning section anchor names the file.
 - Each file declares its slug in frontmatter (G6.7). New requirements take the next free `REQ-<SLUG>-<NN>` number in the file. Anchors are never renumbered or reused.
 - Write spec text per [docs/spec-writing-guardrails.md](../spec-writing-guardrails.md).
-- Design decisions live in [docs/design/](../design/README.md); each decision names the requirements it serves.
+- Design decisions live in [docs/design/](../design/Design-Index.md); each decision names the requirements it serves.

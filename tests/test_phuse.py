@@ -510,7 +510,7 @@ def test_default_db_path(tmp_path, monkeypatch):
 def test_repository_contains_all_artifacts():
     root = Path(__file__).resolve().parent.parent
     for rel in (
-        "docs/spec/README.md",
+        "docs/spec/Spec-Index.md",
         "docs/spec/scope.md",
         "docs/spec/indexing.md",
         "docs/spec/chunking.md",
@@ -521,7 +521,7 @@ def test_repository_contains_all_artifacts():
         "docs/spec/embeddings.md",
         "docs/spec/robustness.md",
         "docs/spec/graph-export.md",
-        "docs/design/README.md",
+        "docs/design/Design-Index.md",
         "docs/design/scope.md",
         "docs/design/indexing.md",
         "docs/design/chunking.md",

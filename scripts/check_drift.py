@@ -10,10 +10,10 @@ Enforces cross-document consistency that the anchor check cannot see:
 - Every `S`/`REQ` definition uses its spec file's frontmatter slug, and every
   design file with decision definitions declares a frontmatter slug.
 - Every decision-anchor definition in `docs/design/` appears in the
-  `docs/design/README.md` decision index.
+  `docs/design/Design-Index.md` decision index.
 - Every `S-<SLUG>-<NN>` definition in `docs/spec/` appears in the
-  `docs/spec/README.md` section index.
-- Every spec section in the `docs/design/README.md` files table is defined.
+  `docs/spec/Spec-Index.md` section index.
+- Every spec section in the `docs/design/Design-Index.md` files table is defined.
 - Every local inline Markdown link points to an existing file.
 
 Exit codes: 0 ok, 2 errors.
@@ -91,7 +91,7 @@ def collect():
     owning_section = {}
     errors = []
     for path in spec_files():
-        if path.name == "README.md":
+        if path.name in {"Spec-Index.md", "Design-Index.md"}:
             continue
         rel = path.relative_to(REPO)
         text = path.read_text(encoding="utf-8")
@@ -120,7 +120,7 @@ def collect():
                 owning_section[match.group(1)] = section.group(1)
     d_defs = {}
     for path in design_files():
-        if path.name == "README.md":
+        if path.name in {"Spec-Index.md", "Design-Index.md"}:
             continue
         rel = path.relative_to(REPO)
         text = path.read_text(encoding="utf-8")
@@ -173,20 +173,20 @@ def check(req_defs, s_defs, owning_section, d_defs):
         if req_id not in row_ids:
             errors.append(f"{req_defs[req_id]}: {req_id} has no test-matrix row")
 
-    index = read("docs/design/README.md")
+    index = read("docs/design/Design-Index.md")
     for anchor in d_defs:
         if not re.search(rf"^\| {anchor} \|", index, re.M):
-            errors.append(f"docs/design/README.md: decision index misses {anchor}")
+            errors.append(f"docs/design/Design-Index.md: decision index misses {anchor}")
 
-    spec_index = read("docs/spec/README.md")
+    spec_index = read("docs/spec/Spec-Index.md")
     for anchor in s_defs:
         if not re.search(rf"\| {anchor} \|", spec_index):
-            errors.append(f"docs/spec/README.md: section index misses {anchor}")
+            errors.append(f"docs/spec/Spec-Index.md: section index misses {anchor}")
 
     for match in re.finditer(r"^\| \[[^]]+\]\([^)]+\) \| [^|]+ \| (S-[A-Z][A-Z0-9]+-\d+) \|", index, re.M):
         if match.group(1) not in s_defs:
             errors.append(
-                f"docs/design/README.md: files table cites undefined section {match.group(1)}"
+                f"docs/design/Design-Index.md: files table cites undefined section {match.group(1)}"
             )
 
     return errors

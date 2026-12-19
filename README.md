@@ -57,7 +57,7 @@ aliases, `contains` hierarchy edges) → `indexer.py` (incremental via SHA-256)
 1-hop expansion) → `cli.py`. `graph.py` exports the stored graph as GraphML
 for external tools such as Gephi.
 
-Details and rationale: [docs/design/README.md](docs/design/README.md), requirements:
-[docs/spec/README.md](docs/spec/README.md). End-user explanation of the
+Details and rationale: [docs/design/Design-Index.md](docs/design/Design-Index.md), requirements:
+[docs/spec/Spec-Index.md](docs/spec/Spec-Index.md). End-user explanation of the
 algorithm: [docs/how-it-works.md](docs/how-it-works.md). Using phuse as an
 LLM agent tool (MCP): [docs/agent-tool.md](docs/agent-tool.md).

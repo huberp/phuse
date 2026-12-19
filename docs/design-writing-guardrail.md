@@ -59,7 +59,7 @@ DWG4.5: Exact code declarations remain owned by source files.
 
 DWG5.1: A change to a design-owned responsibility, boundary, interface intent, algorithm, or data flow updates the design in the same change.
 DWG5.2: A refactor that preserves the design does not add implementation details to the design document.
-DWG5.3: A design document appears in `docs/design/README.md`; the index row names the file's aspect.
+DWG5.3: A design document appears in `docs/design/Design-Index.md`; the index row names the file's aspect.
 DWG5.4: A design review checks traceability, conflicts, unresolved questions, risk-based detail, and code-block labels.
 DWG5.5: A design review verifies that every implemented choice outside the design resolves to a `D-PHUSE-NN` decision. An undocumented choice is drift.
 

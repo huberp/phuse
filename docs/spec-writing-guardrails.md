@@ -4,7 +4,7 @@
 
 ## Scope and adoption in phuse
 
-The spec ([docs/spec/](spec/README.md)) stays the source of truth. These guardrails govern *writing style* only.
+The spec ([docs/spec/](spec/Spec-Index.md)) stays the source of truth. These guardrails govern *writing style* only.
 
 | Rule group | Adoption |
 | --- | --- |
@@ -13,7 +13,7 @@ The spec ([docs/spec/](spec/README.md)) stays the source of truth. These guardra
 | G2.1, G2.1a | **Not required.** The spec keeps the existing section layout (`## S-<SLUG>-<NN>: Title`, `### REQ-<SLUG>-<NN>: Title`). |
 | G2.3 | **Adopted** as a guideline (about 200 lines per file; split longer concerns). |
 | G3.1, G3.2 | **Relaxed**: prefer one fact per sentence and 25 words or fewer in new text; no retroactive rewrite. |
-| G5.1, G5.2 | **Partially adopted**: no glossary exists; [docs/spec/README.md](spec/README.md) is the section index. |
+| G5.1, G5.2 | **Partially adopted**: no glossary exists; [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the section index. |
 | G4.3 | **Adopted**: link the verifying test in [docs/test-matrix.md](test-matrix.md). |
 | G6.3 anchor format | Adapted: all anchors share the `<KIND>-<NAME>-<NN>` grammar — `S-<SLUG>-<NN>` for sections (slug = frontmatter), `REQ-<SLUG>-<NN>` for requirements, and a project-specific decision anchor. An anchor is the heading prefix (`## S-<SLUG>-<NN>: Title`); renaming the title does not touch the anchor. Never renumber or reuse an anchor. Enforced by `scripts/check_anchors.py` (CI). |
 
@@ -35,7 +35,7 @@ Every spec uses only these relation verbs.
 - `notifies` : states that an entity sends events to another entity.
 - `relates to` : states any other relation.
 
-A spec describes functionality. A spec MUST NOT describe implementation details. A design is derived from a spec; implementation concerns belong in the design ([docs/design/](design/README.md)).
+A spec describes functionality. A spec MUST NOT describe implementation details. A design is derived from a spec; implementation concerns belong in the design ([docs/design/](design/Design-Index.md)).
 
 This document uses RFC 2119 keywords. MUST, MUST NOT, SHOULD, and MAY are normative. A spec uses these keywords for requirements only.
 
@@ -84,7 +84,7 @@ G4.3: A requirement SHOULD be verifiable by a test, a lint rule, or a named revi
 ## Module G5: Process
 
 G5.1: A spec change that adds or renames a named thing MUST update the glossary (if present) in the same change.
-G5.2: `spec/README.md` MUST list every spec file.
+G5.2: `spec/Spec-Index.md` MUST list every spec file.
 G5.3: A review of a spec checks completeness, testability, and conformity with G1 to G6.
 G5.4: A violated rule MUST be fixed or recorded as an accepted exception in the spec's status.
 G5.5: This document SHOULD be revised after every ten new specs. The revision removes rules that add no value.

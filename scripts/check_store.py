@@ -29,7 +29,7 @@ def read(rel):
 def decision_defs():
     anchors = set()
     for path in sorted((REPO / DESIGN_DIR).glob("*.md")):
-        if path.name == "README.md":
+        if path.name == "Design-Index.md":
             continue
         anchors.update(
             match.group(1)
