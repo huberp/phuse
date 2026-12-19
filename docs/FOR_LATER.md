@@ -55,3 +55,18 @@ rechecking. The higher-value prerequisite is a small eval harness
 would also pay off for future changes to k, RRF weights, embedder, or
 typo-correction parameters. Revisit stemming only on top of that harness.
 Porter is English-only; German prose would actively regress under it.
+
+## Parked: learned reranking after RRF
+
+A cross-encoder reranker could score query + chunk pairs after the FTS/vector
+RRF fusion, mainly for ambiguous natural-language code queries. It would be a
+second-stage precision improvement, not a replacement for FTS, vectors, or RRF,
+and would not require reindexing. Exact symbol and anchor lookups should remain
+on the FTS path. Candidate generation recall is the prerequisite: a reranker
+cannot recover relevant chunks that never enter the candidate set.
+
+Costs are query-time costs, not index-storage costs. A local ONNX reranker has
+a one-time model download and CPU inference latency; a cloud reranker is
+usually priced per 1,000 documents. Parked until a small labeled query set can
+measure Recall@k, MRR, and latency for a local optional reranker over roughly
+20-50 fused candidates. This entry creates no requirement.
