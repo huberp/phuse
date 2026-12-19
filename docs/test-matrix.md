@@ -1,6 +1,12 @@
+---
+managed: convention
+desc: "Matrix linking requirements, sections, tests, scenarios, and status"
+see: "docs/test-matrix.md#conventions"
+---
+
 # Test matrix (phuse)
 
-Spec: `docs/spec/` — [docs/spec/README.md](spec/README.md) is the index (wins on conflict). Design decisions: `docs/design/` — [docs/design/README.md](design/README.md) is the index (`D-PHUSE-NN`).
+Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the index (wins on conflict). Design decisions: `docs/design/` — [docs/design/Design-Index.md](design/Design-Index.md) is the index (`D-PHUSE-NN`).
 
 ## Conventions
 

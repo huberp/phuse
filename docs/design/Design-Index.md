@@ -1,6 +1,12 @@
+---
+managed: convention
+desc: "Index of design decisions and their owning aspect files"
+see: "docs/design-writing-guardrail.md#module-dwg5-maintenance-and-review"
+---
+
 # phuse — Design (Prototype)
 
-Implementation decisions for the requirements from [spec/README.md](../spec/README.md).
+Implementation decisions for the requirements from [spec/Spec-Index.md](../spec/Spec-Index.md).
 Every decision carries a stable anchor (`D-PHUSE-NN`) as its own heading and names the
 requirements it serves. Anchors are never renumbered or reused. The design is split
 by aspect, mirroring the spec split: one file owns the decisions for one aspect.
@@ -65,6 +71,6 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 
 1. Decisions are global: an anchor keeps its form `D-PHUSE-NN` regardless of file.
 2. A decision lives in exactly one file. The mapping above is normative.
-3. The index in this README lists every `D-PHUSE-NN` anchor. It MUST stay complete.
+3. This index lists every `D-PHUSE-NN` anchor. It MUST stay complete.
 4. New decisions append the next free number. Existing anchors are never renumbered or reused.
 5. Editing a decision means editing its owning file and, when the one-line summary changes, the index row here.

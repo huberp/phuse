@@ -7,7 +7,7 @@ slug: CORRECTION
 Design decisions for the S-CORRECTION-1 aspect. Every decision
 carries a stable anchor (`D-PHUSE-NN`) as its own heading. Anchors are
 never renumbered or reused. The decision index lives in
-[README.md](README.md).
+[Design-Index.md](Design-Index.md).
 
 ## D-PHUSE-16: Typo-tolerant query correction
 
