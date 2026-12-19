@@ -25,7 +25,12 @@ Exit codes: 0 ok, 2 errors.
 import re
 import sys
 
-from spec_driven_profile import REPO, decision_pattern, load_profile
+from spec_driven_profile import (
+    REPO,
+    decision_pattern,
+    frontmatter_slug,
+    load_profile,
+)
 
 PROFILE = load_profile()
 DECISION_PATTERN = decision_pattern(PROFILE)
@@ -35,7 +40,6 @@ SCAN_GLOBS = ["docs/*.md", "docs/spec/*.md", "docs/design/*.md", "docs/architect
 EXEMPT_FROM_REFERENCES = {"docs/anchor-migration-map.md"}
 
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
-FRONTMATTER_RE = re.compile(r"\A---\nslug: ([A-Z][A-Z0-9]*)\n---\n")
 
 DEFINITION_RE = re.compile(rf"^((?:S|REQ)-[A-Z][A-Z0-9]+-\d+|{DECISION_PATTERN}): ")
 TOKEN_RE = re.compile(rf"\b(?:S-[A-Z][A-Z0-9]+-\d+|REQ-[A-Z][A-Z0-9]+-\d+|{DECISION_PATTERN})\b")
@@ -48,13 +52,6 @@ def scan_files():
     for pattern in SCAN_GLOBS:
         files.extend(sorted(REPO.glob(pattern)))
     return [f.relative_to(REPO) for f in files if f.is_file()]
-
-
-def frontmatter_slug(path, text):
-    if path.parts[:2] not in (("docs", "spec"), ("docs", "design")) or len(path.parts) != 3:
-        return None
-    match = FRONTMATTER_RE.match(text)
-    return match.group(1) if match else None
 
 
 def collect_anchors(files):

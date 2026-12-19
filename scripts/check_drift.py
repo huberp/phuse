@@ -7,6 +7,8 @@ Enforces cross-document consistency that the anchor check cannot see:
 - Every row's Section cell is the owning spec section of that row's requirement.
 - Every row with status `done` names at least one test function that exists in
   `tests/`.
+- Every `S`/`REQ` definition uses its spec file's frontmatter slug, and every
+  design file with decision definitions declares a frontmatter slug.
 - Every decision-anchor definition in `docs/design/` appears in the
   `docs/design/README.md` decision index.
 - Every `S-<SLUG>-<NN>` definition in `docs/spec/` appears in the
@@ -30,6 +32,7 @@ from spec_driven_profile import (
     REPO,
     decision_pattern,
     decision_prefix,
+    frontmatter_slug,
     load_profile,
 )
 
@@ -82,14 +85,31 @@ def collect():
     req_defs = {}
     s_defs = {}
     owning_section = {}
+    errors = []
     for path in spec_files():
         if path.name == "README.md":
             continue
         rel = path.relative_to(REPO)
         text = path.read_text(encoding="utf-8")
+        slug = frontmatter_slug(rel, text)
         section = S_DEF_RE.search(text)
+        for match in S_DEF_RE.finditer(text):
+            anchor = match.group(1)
+            if slug is None:
+                errors.append(f"{rel}: missing frontmatter slug for definition {anchor}")
+            elif not anchor.startswith(f"S-{slug}-"):
+                errors.append(
+                    f"{rel}: definition {anchor} does not use frontmatter slug {slug}"
+                )
         for match in REQ_DEF_RE.finditer(text):
-            req_defs[match.group(1)] = rel
+            anchor = match.group(1)
+            req_defs[anchor] = rel
+            if slug is None:
+                errors.append(f"{rel}: missing frontmatter slug for definition {anchor}")
+            elif not anchor.startswith(f"REQ-{slug}-"):
+                errors.append(
+                    f"{rel}: definition {anchor} does not use frontmatter slug {slug}"
+                )
         if section:
             s_defs[section.group(1)] = rel
             for match in REQ_DEF_RE.finditer(text):
@@ -99,9 +119,14 @@ def collect():
         if path.name == "README.md":
             continue
         rel = path.relative_to(REPO)
-        for match in D_DEF_RE.finditer(path.read_text(encoding="utf-8")):
-            d_defs[match.group(1)] = rel
-    return req_defs, s_defs, owning_section, d_defs
+        text = path.read_text(encoding="utf-8")
+        slug = frontmatter_slug(rel, text)
+        for match in D_DEF_RE.finditer(text):
+            anchor = match.group(1)
+            d_defs[anchor] = rel
+            if slug is None:
+                errors.append(f"{rel}: missing frontmatter slug for definition {anchor}")
+    return req_defs, s_defs, owning_section, d_defs, errors
 
 
 def matrix_rows():
@@ -192,8 +217,8 @@ def check(req_defs, s_defs, owning_section, d_defs):
 
 
 def main():
-    req_defs, s_defs, owning_section, d_defs = collect()
-    errors = check(req_defs, s_defs, owning_section, d_defs)
+    req_defs, s_defs, owning_section, d_defs, errors = collect()
+    errors += check(req_defs, s_defs, owning_section, d_defs)
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     print(
