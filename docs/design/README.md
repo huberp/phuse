@@ -1,3 +1,9 @@
+---
+managed: convention
+desc: "Index of design decisions and their owning aspect files"
+see: "docs/design-writing-guardrail.md#module-dwg5-maintenance-and-review"
+---
+
 # phuse — Design (Prototype)
 
 Implementation decisions for the requirements from [spec/README.md](../spec/README.md).

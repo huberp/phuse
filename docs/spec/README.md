@@ -1,3 +1,9 @@
+---
+managed: convention
+desc: "Index of specification sections and their requirements"
+see: "docs/spec-writing-guardrails.md#module-g5-process"
+---
+
 # phuse — Specification (Prototype)
 
 Requirements for the local-only semantic code search prototype. Every requirement
