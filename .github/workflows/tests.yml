@@ -28,3 +28,5 @@ jobs:
         run: python scripts/check_anchors.py
       - name: Check spec-matrix-tests drift
         run: python scripts/check_drift.py
+      - name: Check store schema drift
+        run: python scripts/check_store.py
