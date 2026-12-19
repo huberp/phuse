@@ -1,6 +1,6 @@
 """Check store schema drift for Python + SQLite projects.
 
-Checks that every table in the profile's store path has a row in the store
+Checks that every table in the project store path has a row in the store
 schema map and every map row cites an existing table and decision.
 
 Exit codes: 0 ok, 2 errors.
@@ -13,7 +13,7 @@ from spec_driven_profile import REPO, decision_pattern, load_profile
 
 PROFILE = load_profile()
 DECISION_PATTERN = decision_pattern(PROFILE)
-STORE_PATH = PROFILE["store_path"]
+STORE_PATH = "src/phuse/store.py"
 SCHEMA_MAP = "docs/design/indexing.md"
 DESIGN_DIR = "docs/design"
 

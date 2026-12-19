@@ -1,3 +1,2 @@
 project_id: PHUSE
 decision_anchor: D-PHUSE-<NN>
-store_path: src/phuse/store.py
