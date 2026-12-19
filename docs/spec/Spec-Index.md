@@ -25,7 +25,7 @@ owns one `S-<SLUG>-<NN>` section.
 | [correction.md](correction.md) | S-CORRECTION-1 | Query correction (REQ-CORRECTION-1 to 5) |
 | [embeddings.md](embeddings.md) | S-EMBEDDINGS-1 | Embeddings (REQ-EMBEDDINGS-1 to 3) |
 | [robustness.md](robustness.md) | S-ROBUSTNESS-1 | Robustness (REQ-ROBUSTNESS-1 to 2) |
-| [graph-export.md](graph-export.md) | S-GRAPHEXPORT-1 | Graph export (REQ-GRAPHEXPORT-1 to 3) |
+| [graph-export.md](graph-export.md) | S-GRAPHEXPORT-1 | Graph export and export-only file nodes (REQ-GRAPHEXPORT-1 to 16) |
 | [model-selection.md](model-selection.md) | S-MODELSELECTION-1 | Model selection (REQ-MODELSELECTION-1 to 5) |
 | [agent-tool.md](agent-tool.md) | S-AGENTTOOL-1 | Agent tool surface (REQ-AGENTTOOL-1 to 6) |
 

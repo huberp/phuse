@@ -262,15 +262,33 @@ def test_graphml_export(tmp_path: Path, store: Store):
     out = tmp_path / "g.graphml"
     from phuse.graph import export_graphml
     stats = export_graphml(store, out)
-    assert stats["nodes"] == store.counts()["chunks"] + stats["externals"]
     assert stats["externals"] > 0
     root = ET.parse(out).getroot()
     assert root.tag == f"{GRAPHML_NS}graphml"
     nodes = root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}node")
     edges = root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}edge")
-    assert len(nodes) == stats["nodes"]
+    node_data = {
+        node.get("id"): {d.get("key"): d.text for d in node.findall(f"{GRAPHML_NS}data")}
+        for node in nodes
+    }
+    file_nodes = {node_id: data for node_id, data in node_data.items() if data["n_kind"] == "file"}
+    expected_paths = {path for (path,) in store.conn.execute("SELECT DISTINCT path FROM chunks")}
+    assert {data["n_path"] for data in file_nodes.values()} == expected_paths
+    assert set(file_nodes) == {f"file::{path}" for path in expected_paths}
+    for data in file_nodes.values():
+        assert data["n_label"] == data["n_path"]
+        assert data["n_line"] == "0"
+    chunk_paths = dict(store.conn.execute("SELECT id, path FROM chunks"))
+    chunk_of = {}
+    for edge in edges:
+        rel = next(d.text for d in edge.findall(f"{GRAPHML_NS}data") if d.get("key") == "e_rel")
+        if rel == "chunk-of":
+            chunk_of[edge.get("source")] = edge.get("target")
+    assert chunk_of == {str(cid): f"file::{path}" for cid, path in chunk_paths.items()}
+    assert stats["nodes"] == len(nodes)
+    assert stats["nodes"] == store.counts()["chunks"] + len(file_nodes) + stats["externals"]
     assert len(edges) == stats["edges"]
-    data = {d.get("key"): d.text for d in nodes[0].findall(f"{GRAPHML_NS}data")}
+    data = node_data[next(iter({str(cid) for cid in chunk_paths}))]
     assert set(data) == {"n_label", "n_kind", "n_path", "n_line"}
     assert {d.get("key") for e in edges for d in e.findall(f"{GRAPHML_NS}data")} == {"e_rel"}
 
@@ -281,15 +299,44 @@ def test_graphml_filters(tmp_path: Path, store: Store):
     from phuse.graph import export_graphml
     spec_out = tmp_path / "spec.graphml"
     export_graphml(store, spec_out, kind="spec")
-    kinds = {d.text for n in ET.parse(spec_out).getroot().findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}node")
+    spec_root = ET.parse(spec_out).getroot()
+    kinds = {d.text for n in spec_root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}node")
              for d in n.findall(f"{GRAPHML_NS}data") if d.get("key") == "n_kind"}
-    assert kinds == {"section"}
+    assert kinds == {"section", "file"}
+    expected_paths = {path for (path,) in store.conn.execute(
+        "SELECT DISTINCT path FROM chunks WHERE kind = 'section'")}
+    spec_file_paths = {d.text for n in spec_root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}node")
+                       for d in n.findall(f"{GRAPHML_NS}data")
+                       if d.get("key") == "n_path" and n.find(
+                           f"{GRAPHML_NS}data[@key='n_kind']").text == "file"}
+    assert spec_file_paths == expected_paths
 
     rel_out = tmp_path / "rel.graphml"
     export_graphml(store, rel_out, kind="spec", rels=["contains"])
-    for e in ET.parse(rel_out).getroot().findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}edge"):
+    rel_root = ET.parse(rel_out).getroot()
+    rel_file_paths = {d.text for n in rel_root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}node")
+                      for d in n.findall(f"{GRAPHML_NS}data")
+                      if d.get("key") == "n_path" and n.find(
+                          f"{GRAPHML_NS}data[@key='n_kind']").text == "file"}
+    assert rel_file_paths == expected_paths
+    for e in rel_root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}edge"):
         rel = next(d for d in e.findall(f"{GRAPHML_NS}data") if d.get("key") == "e_rel")
         assert rel.text == "contains"
+
+
+def test_graphml_file_graph_has_no_side_effects(tmp_path: Path, store: Store):
+    from phuse.graph import export_graphml
+
+    before_dump = list(store.conn.iterdump())
+    before_results, before_corrections = search(
+        store, HashEmbedder(), "serialization", k=20, min_sim=0)
+    export_graphml(store, tmp_path / "g.graphml")
+    after_results, after_corrections = search(
+        store, HashEmbedder(), "serialization", k=20, min_sim=0)
+    assert list(store.conn.iterdump()) == before_dump
+    assert after_results == before_results
+    assert after_corrections == before_corrections
+    assert not store.conn.execute("SELECT 1 FROM edges WHERE rel = 'chunk-of'").fetchone()
 
 
 def test_graphml_external_nodes(tmp_path: Path, store: Store):

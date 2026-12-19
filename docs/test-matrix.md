@@ -98,9 +98,22 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
-| REQ-GRAPHEXPORT-1 | S-GRAPHEXPORT-1 | GraphML export, node ids are chunk ids, `--out` default | test_graphml_export | node and edge counts match the store | done |
-| REQ-GRAPHEXPORT-2 | S-GRAPHEXPORT-1 | node attributes `label`, `kind`, `path`, `line_start`; edge attribute `rel`; key declarations | test_graphml_export | keys `n_label`, `n_kind`, `n_path`, `n_line`, `e_rel` declared and present | done |
-| REQ-GRAPHEXPORT-3 | S-GRAPHEXPORT-1 | export filters and endpoint resolution; external nodes only unfiltered | test_graphml_filters, test_graphml_external_nodes, test_graphml_spec_kind_has_no_externals, test_kind_filter_drops_unresolved_endpoints | kind/rel filters applied, externals dropped under kind filter, `calls` endpoints resolved | done |
+| REQ-GRAPHEXPORT-1 | S-GRAPHEXPORT-1 | GraphML export, chunk node ids are chunk ids, `--out` default | test_graphml_export | node and edge counts match the GraphML document and store projection | done |
+| REQ-GRAPHEXPORT-2 | S-GRAPHEXPORT-1 | node attributes `label`, `kind`, `path`, `line_start`; chunk label is symbol; edge attribute `rel`; key declarations | test_graphml_export | keys `n_label`, `n_kind`, `n_path`, `n_line`, `e_rel` declared and present | done |
+| REQ-GRAPHEXPORT-3 | S-GRAPHEXPORT-1 | export filters and endpoint resolution group | test_graphml_filters, test_graphml_external_nodes, test_graphml_spec_kind_has_no_externals, test_kind_filter_drops_unresolved_endpoints | kind/rel filters applied, externals dropped under kind filter, `calls` endpoints resolved | done |
+| REQ-GRAPHEXPORT-4 | S-GRAPHEXPORT-1 | kind filter restricts chunk nodes | test_graphml_filters | kind filter restricts chunk nodes while file nodes follow exported chunk paths | done |
+| REQ-GRAPHEXPORT-5 | S-GRAPHEXPORT-1 | relation filter restricts exported edges | test_graphml_filters | relation filter restricts exported edges | done |
+| REQ-GRAPHEXPORT-6 | S-GRAPHEXPORT-1 | endpoint symbols resolve to lowest-id chunks | — | lowest-id chunk resolution | todo |
+| REQ-GRAPHEXPORT-7 | S-GRAPHEXPORT-1 | edges to kind-excluded chunks are dropped | — | kind-excluded chunk endpoints dropped | todo |
+| REQ-GRAPHEXPORT-8 | S-GRAPHEXPORT-1 | unresolved `calls` endpoints are dropped | test_graphml_external_nodes | unresolved `calls` endpoints dropped | done |
+| REQ-GRAPHEXPORT-9 | S-GRAPHEXPORT-1 | external nodes are created without kind filter | test_graphml_external_nodes | external nodes created without kind filter | done |
+| REQ-GRAPHEXPORT-10 | S-GRAPHEXPORT-1 | external nodes are dropped under kind filter | test_graphml_spec_kind_has_no_externals, test_kind_filter_drops_unresolved_endpoints | externals dropped under kind filter | done |
+| REQ-GRAPHEXPORT-11 | S-GRAPHEXPORT-1 | external node attributes are `label`, empty `path`, `line_start` 0 | — | external label, empty path, line_start 0 | todo |
+| REQ-GRAPHEXPORT-12 | S-GRAPHEXPORT-1 | external nodes exist only when referenced | — | external nodes only when referenced | todo |
+| REQ-GRAPHEXPORT-13 | S-GRAPHEXPORT-1 | file nodes for exported chunk paths | test_graphml_export, test_graphml_filters | one file node per exported chunk path, including kind-filtered exports | done |
+| REQ-GRAPHEXPORT-14 | S-GRAPHEXPORT-1 | `chunk-of` edges from chunks to file nodes unless filtered | test_graphml_export, test_graphml_filters | each unfiltered chunk node links to its file node; `--rel` can exclude `chunk-of` | done |
+| REQ-GRAPHEXPORT-15 | S-GRAPHEXPORT-1 | no persisted file graph | test_graphml_file_graph_has_no_side_effects | SQLite dump remains unchanged by export | done |
+| REQ-GRAPHEXPORT-16 | S-GRAPHEXPORT-1 | no query impact from file nodes or `chunk-of` | test_graphml_file_graph_has_no_side_effects | query results and corrections remain unchanged after export | done |
 
 ## 9. Python support
 

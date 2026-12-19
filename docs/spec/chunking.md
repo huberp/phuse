@@ -40,7 +40,7 @@ inside its class body MUST keep the symbol form it already has. A chunk of
 kind `class`, `struct`, or `enum` MUST NOT share its symbol with a chunk of
 kind `function`, `method`, or `function-part`. The symbol derivation MUST NOT
 change edge extraction, kind assignment, or the lowest-id resolution of
-REQ-GRAPHEXPORT-3: the collision MUST be removed at the symbol, not at the
+REQ-GRAPHEXPORT-6: the collision MUST be removed at the symbol, not at the
 resolution. Because symbols change, an existing index MUST be rebuilt with
 `phuse index --full` (REQ-INDEXING-1).
 
