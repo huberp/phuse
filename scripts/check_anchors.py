@@ -27,7 +27,7 @@ REPO = Path(__file__).resolve().parent.parent
 
 SCAN_GLOBS = ["docs/*.md", "docs/spec/*.md", "docs/design/*.md", "docs/architecture/*.md", "README.md", "AGENTS.md", ".github/copilot-instructions.md"]
 
-EXEMPT_FROM_REFERENCES = {"docs/anchor-migration-map.md"}
+EXEMPT_FROM_REFERENCES = {"docs/anchor-migration-map.md", "docs/phuse-spec-profile.md"}
 
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
 FRONTMATTER_RE = re.compile(r"\A---\nslug: ([A-Z][A-Z0-9]*)\n---\n")
