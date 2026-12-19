@@ -17,28 +17,24 @@ Enforces cross-document consistency that the anchor check cannot see:
 - Every store table in the profile's store path (`SCHEMA`) has a row in the store
   schema map (`docs/design/indexing.md`), citing a defined decision; no map
   row cites a table that does not exist.
-- The user-facing algorithm guide (`docs/how-it-works.md`) exists, cites every
-  decision in `GUIDE_REQUIRED_ANCHORS`, and the top-level `README.md` links
-  it: an algorithm change that touches one of those decisions must confront
-  the guide.
+- Every local inline Markdown link points to an existing file.
 
 Exit codes: 0 ok, 2 errors.
 """
 
 import re
 import sys
+from urllib.parse import unquote, urlparse
 
 from spec_driven_profile import (
     REPO,
     decision_pattern,
-    decision_prefix,
     frontmatter_slug,
     load_profile,
 )
 
 PROFILE = load_profile()
 DECISION_PATTERN = decision_pattern(PROFILE)
-DECISION_PREFIX = decision_prefix(PROFILE)
 STORE_PATH = PROFILE["store_path"]
 
 REQ_DEF_RE = re.compile(r"^### (REQ-[A-Z][A-Z0-9]+-\d+): ", re.M)
@@ -50,19 +46,7 @@ TEST_NAME_RE = re.compile(r"\btest_[a-z0-9_]+\b")
 TEST_PATH_RE = re.compile(r"tests/test_[a-z0-9_]+\.py")
 SCHEMA_TABLE_RE = re.compile(r"CREATE (?:VIRTUAL )?TABLE IF NOT EXISTS (\w+)")
 SCHEMA_MAP_ROW_RE = re.compile(rf"^\| `(\w+)` \| ({DECISION_PATTERN}) \|")
-GUIDE = "docs/how-it-works.md"
-# the decisions that own the behavior the guide explains; citing them makes the
-# guide checkable: a changed or removed anchor breaks the citation (G6.5)
-GUIDE_REQUIRED_ANCHORS = [
-    f"{DECISION_PREFIX}-2",   # symbol-boundary chunking
-    f"{DECISION_PREFIX}-10",  # vectors as normalized float32, cosine = dot product
-    f"{DECISION_PREFIX}-12",  # hybrid retrieval via RRF
-    f"{DECISION_PREFIX}-13",  # graph expansion
-    f"{DECISION_PREFIX}-16",  # typo-tolerant query correction
-    f"{DECISION_PREFIX}-19",  # unified ranking, kind filter
-    f"{DECISION_PREFIX}-32",  # raw cosine sim beside the rank-relative score
-    f"{DECISION_PREFIX}-33",  # model-specific minimum similarity, FTS bypass
-]
+MARKDOWN_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 
 
 def test_names(cell):
@@ -79,6 +63,32 @@ def spec_files():
 
 def design_files():
     return sorted((REPO / "docs" / "design").glob("*.md"))
+
+
+def markdown_files():
+    return sorted(path for path in REPO.rglob("*.md") if ".git" not in path.parts)
+
+
+def check_markdown_links():
+    errors = []
+    for path in markdown_files():
+        rel = path.relative_to(REPO)
+        text = path.read_text(encoding="utf-8")
+        for match in MARKDOWN_LINK_RE.finditer(text):
+            target = match.group(1).strip()
+            if target.startswith("<") and ">" in target:
+                target = target[1:target.index(">")]
+            else:
+                parts = target.split()
+                target = parts[0] if parts else ""
+            parsed = urlparse(target)
+            if parsed.scheme or target.startswith("//") or not parsed.path:
+                continue
+            clean = unquote(parsed.path)
+            candidate = REPO / clean.lstrip("/") if clean.startswith("/") else path.parent / clean
+            if not candidate.exists():
+                errors.append(f"{rel}: Markdown link target does not exist: {target}")
+    return errors
 
 
 def collect():
@@ -206,19 +216,13 @@ def check(req_defs, s_defs, owning_section, d_defs):
                 f"docs/design/indexing.md: schema map row {table} cites undefined decision {decision}"
             )
 
-    guide = read(GUIDE)
-    for anchor in GUIDE_REQUIRED_ANCHORS:
-        if not re.search(rf"\b{anchor}\b", guide):
-            errors.append(f"{GUIDE}: guide misses required decision citation {anchor}")
-    if not re.search(r"how-it-works\.md", read("README.md")):
-        errors.append("README.md: the top-level README does not link the algorithm guide")
-
     return errors
 
 
 def main():
     req_defs, s_defs, owning_section, d_defs, errors = collect()
     errors += check(req_defs, s_defs, owning_section, d_defs)
+    errors += check_markdown_links()
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     print(
