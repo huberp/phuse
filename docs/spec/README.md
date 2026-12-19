@@ -1,5 +1,7 @@
 ---
 managed: convention
+desc: "Index of specification sections and their requirements"
+see: "docs/spec-writing-guardrails.md#module-g5-process"
 ---
 
 # phuse — Specification (Prototype)

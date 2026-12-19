@@ -1,5 +1,7 @@
 ---
 managed: convention
+desc: "Matrix linking requirements, sections, tests, scenarios, and status"
+see: "docs/test-matrix.md#conventions"
 ---
 
 # Test matrix (phuse)
