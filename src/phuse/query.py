@@ -1,6 +1,5 @@
 """Hybrid retrieval: FTS5 (BM25) + vector cosine, RRF fusion, graph expansion,
-typo-tolerant query correction (REQ-QUERY-1, REQ-RELATIONSHIPS-3,
-REQ-CORRECTION-1 to REQ-CORRECTION-4)."""
+typo-tolerant query correction."""
 
 from __future__ import annotations
 
@@ -11,7 +10,7 @@ import numpy as np
 from .store import Store
 
 RRF_K = 60
-# one-hop neighbors rank at half the source score (REQ-RELATIONSHIPS-3, D-PHUSE-13)
+# one-hop neighbors rank at half the source score
 EXPAND_SCORE_FACTOR = 0.5
 MIN_CORRECT_TOKEN_LEN = 4
 MIN_SHARED_TRIGRAMS = 2
@@ -70,6 +69,7 @@ def correct_token(token: str, vocab_words: list[tuple[str, set[str]]], vocab_set
     return best[2] if best else None
 
 
+# implements: REQ-CORRECTION-1 to REQ-CORRECTION-4
 def detect_corrections(query: str, vocab: set[str]) -> dict[str, str]:
     vocab_set = {w.lower() for w in vocab}
     vocab_words = [(w, _trigrams(w)) for w in vocab_set if len(w) >= MIN_CORRECT_TOKEN_LEN]
@@ -113,6 +113,8 @@ def _rrl_fuse(rankings: list[list[int]]) -> dict[int, float]:
     return scores
 
 
+# implements: REQ-QUERY-1, REQ-QUERY-8, REQ-QUERY-9, REQ-RELATIONSHIPS-3
+# implements: D-PHUSE-13, D-PHUSE-32, D-PHUSE-33
 class Searcher:
     def __init__(self, store: Store, embedder):
         self.store = store
@@ -135,8 +137,8 @@ class Searcher:
             if len(results) >= k:
                 break
             sim = cos.get(chunk_id, 0.0)
-            # REQ-QUERY-8/9: FTS-matched results bypass the threshold; vector-only
-            # results below it are dropped before the top-k cut (D-PHUSE-33)
+            # FTS-matched results bypass the threshold; vector-only
+            # results below it are dropped before the top-k cut
             if chunk_id not in fts_ids and sim < min_sim:
                 continue
             chunk = self.store.get_chunk(chunk_id)
@@ -170,7 +172,7 @@ class Searcher:
                         extra.append({
                             **nchunk,
                             "score": round(res["score"] * EXPAND_SCORE_FACTOR, 4),
-                            # D-PHUSE-32: expansion shows its own raw cosine, unfiltered
+                            # expansion shows its own raw cosine, unfiltered
                             "sim": round(cos.get(nchunk["id"], 0.0), 4),
                             "via": via,
                             "corrections": dict(corrections),

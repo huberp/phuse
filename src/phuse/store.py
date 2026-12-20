@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS meta( -- D-PHUSE-30: records the embedder that produc
 _TOKEN_RE = __import__("re").compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _PART_RE = __import__("re").compile(r"[A-Z]+(?![a-z])|[A-Za-z][a-z0-9]*")
 
-# children first, so dropping passes with PRAGMA foreign_keys=ON (D-PHUSE-28)
+# children first, so dropping passes with PRAGMA foreign_keys=ON
 _DROP_ALL = """
 DROP TABLE IF EXISTS chunks_fts;
 DROP TABLE IF EXISTS chunk_aliases;
@@ -87,18 +87,19 @@ def _vocab_tokens(text: str) -> set[str]:
 
 
 class Store:
+    # implements: REQ-ROBUSTNESS-2, D-PHUSE-22, D-PHUSE-28
     def __init__(self, db_path: Path | str):
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(str(self.db_path))
         self.conn.execute("PRAGMA journal_mode=WAL")
-        # declarative integrity for the three keyed relations (REQ-ROBUSTNESS-2, D-PHUSE-28)
+        # declarative integrity for the three keyed relations
         self.conn.execute("PRAGMA foreign_keys=ON")
         cols = {row[1] for row in self.conn.execute("PRAGMA table_info(edges)").fetchall()}
         if cols and "path" not in cols:
             self.conn.execute("DROP TABLE edges")
         self.conn.executescript(SCHEMA)
-        # SQLite cannot add FKs via ALTER: a pre-FK database is derived data, so rebuild it (D-PHUSE-22)
+        # SQLite cannot add FKs via ALTER: a pre-FK database is derived data, so rebuild it
         if not self.conn.execute("PRAGMA foreign_key_list(chunks)").fetchall():
             self.conn.executescript(_DROP_ALL)
             self.conn.executescript(SCHEMA)
@@ -138,11 +139,12 @@ class Store:
                 mapping.setdefault(simple, []).append(symbol)
         return mapping
 
+    # implements: D-PHUSE-28, D-PHUSE-30
     def replace_file(self, path: str, sha256: str, indexed_at: str, chunks, vectors, edges, embedder_id: str | None = None):
         cur = self.conn.cursor()
         cur.execute("BEGIN")
         try:
-            # D-PHUSE-30: bind the stored vectors to the embedder that produced them,
+            # bind the stored vectors to the embedder that produced them,
             # written once when the first vectors are stored
             if embedder_id is not None and self.meta_get("embedder") is None:
                 cur.execute("INSERT INTO meta(key, value) VALUES ('embedder', ?)", (embedder_id,))
@@ -155,7 +157,7 @@ class Store:
             cur.execute("DELETE FROM edges WHERE path = ?", (path,))
             cur.execute("DELETE FROM files WHERE path = ?", (path,))
             # files first: chunks.path references files(path), so the parent must exist
-            # before the chunk inserts (immediate FK, D-PHUSE-28)
+            # before the chunk inserts (immediate FK)
             cur.execute("INSERT INTO files(path, sha256, indexed_at) VALUES (?,?,?)", (path, sha256, indexed_at))
             for chunk, vec in zip(chunks, vectors):
                 cur.execute(
@@ -250,9 +252,10 @@ class Store:
             ).fetchall()
         return [self.get_chunk(r[0]) for r in rows]
 
+    # implements: REQ-RELATIONSHIPS-3
     def neighbors(self, symbol: str) -> list[tuple[str, str, bool]]:
         """Edges touching symbol as (other, rel, outgoing); outgoing marks a
-        stored edge symbol -> other (REQ-RELATIONSHIPS-3)."""
+        stored edge symbol -> other."""
         simple = symbol.split("::")[-1]
         rows = self.conn.execute(
             "SELECT src, dst, rel FROM edges WHERE src = ? OR dst = ? OR dst = ? OR src = ?",

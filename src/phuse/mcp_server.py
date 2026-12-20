@@ -1,4 +1,4 @@
-"""MCP stdio server: every tool call executes the CLI in a subprocess (D-PHUSE-34)."""
+"""MCP stdio server: every tool call executes the CLI in a subprocess."""
 
 from __future__ import annotations
 
@@ -18,20 +18,21 @@ mcp = MCPServer(
 )
 
 
+# implements: REQ-AGENTTOOL-2, REQ-AGENTTOOL-3, REQ-AGENTTOOL-4, D-PHUSE-34
 def _run_cli(argv: list[str], repo: str | None) -> dict:
-    # REQ-AGENTTOOL-2: handlers only build argv, run the CLI subprocess, and map the exit code
+    # handlers only build argv, run the CLI subprocess, and map the exit code
     if repo and not Path(repo).is_dir():
-        # REQ-AGENTTOOL-4: a bad repo is a tool error, never an empty result
+        # a bad repo is a tool error, never an empty result
         raise ToolError(f"error: repo not found: {repo}")
     proc = subprocess.run(
         [sys.executable, "-c", RUN_CLI, *argv], capture_output=True, text=True, cwd=repo
     )
     if proc.returncode == 2:
-        # REQ-AGENTTOOL-4: exit 2 stays an error carrying the CLI's stderr
+        # exit 2 stays an error carrying the CLI's stderr
         raise ToolError(proc.stderr.strip() or "error: phuse command failed")
     body = json.loads(proc.stdout) if proc.stdout.strip() else {}
     if proc.returncode == 1:
-        # REQ-AGENTTOOL-4: exit 1 is a successful no-hits result, marked, never a failure
+        # exit 1 is a successful no-hits result, marked, never a failure
         return {"no_hits": True, **body}
     return body
 
@@ -48,7 +49,7 @@ def search(query: str, k: int = 10, kind: str | None = None,
     if kind:
         argv += ["--kind", kind]
     if not refresh:
-        # REQ-AGENTTOOL-3: the per-invocation opt-out
+        # the per-invocation opt-out
         argv += ["--no-refresh"]
     return json.dumps(_run_cli(argv, repo))
 
@@ -96,7 +97,8 @@ def graph(out: str, kind: str | None = None, repo: str | None = None) -> str:
     return json.dumps(_run_cli(argv, repo))
 
 
+# implements: REQ-AGENTTOOL-1, D-PHUSE-36
 def serve() -> int:
-    # REQ-AGENTTOOL-1: stdio transport of MCP spec 2026-07-28 via the pinned SDK (D-PHUSE-36)
+    # stdio transport of MCP spec 2026-07-28 via the pinned SDK
     mcp.run(transport="stdio")
     return 0

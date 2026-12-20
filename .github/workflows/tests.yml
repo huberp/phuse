@@ -32,3 +32,5 @@ jobs:
         run: python scripts/check_drift.py
       - name: Check store schema drift
         run: python scripts/check_store.py
+      - name: Report requirement and decision coverage (warning only)
+        run: python scripts/report_coverage.py

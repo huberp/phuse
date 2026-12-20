@@ -1,4 +1,4 @@
-"""Shared chunk model and per-language dispatch (D-PHUSE-25)."""
+"""Shared chunk model and per-language dispatch."""
 
 from __future__ import annotations
 
@@ -74,6 +74,7 @@ def _embed_text(chunk: Chunk) -> str:
     return "\n".join(parts)
 
 
+# implements: D-PHUSE-25
 def chunk_source(path: str, source: bytes) -> FileResult:
     """Parse one source file into symbol chunks plus relationship edges."""
     if path.lower().endswith(".py"):

@@ -119,10 +119,11 @@ def index_repo(repo: Path, store: Store, embedder, full: bool = False, progress=
     return Indexer(store, embedder).index(repo, full=full, progress=progress)
 
 
+# implements: REQ-AGENTTOOL-3, D-PHUSE-35
 def staleness_count(repo: Path, store: Store) -> int:
-    """Count indexed files that differ from the working tree (REQ-AGENTTOOL-3).
+    """Count indexed files that differ from the working tree.
 
-    D-PHUSE-35: hash-only walk — changed plus missing files, no embedder load.
+    Hash-only walk — changed plus missing files, no embedder load.
     """
     repo = repo.resolve()
     hashes = store.all_file_hashes()

@@ -1,4 +1,4 @@
-"""Heading-based chunking of Markdown prose (REQ-PROSE-1 to REQ-PROSE-3).
+"""Heading-based chunking of Markdown prose.
 
 Frontmatter (G6.7 slug declaration) is stripped before chunking, so it never
 becomes chunk text or alias material.
@@ -29,6 +29,7 @@ def _unique(items: list[str]) -> list[str]:
     return out
 
 
+# implements: REQ-PROSE-1 to REQ-PROSE-3
 def chunk_markdown(path: str, source: str) -> FileResult:
     source = FRONTMATTER_RE.sub("", source)
     lines = source.splitlines()

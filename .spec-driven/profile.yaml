@@ -1,3 +1,4 @@
 project_id: PHUSE
 decision_anchor: D-PHUSE-<NN>
 test_definition: ^\s*(?:def\s+(?P<py>test_\w+)|(?:TEST|TEST_F|TEST_P|TYPED_TEST)\s*\(\s*(?P<suite>\w+)\s*,\s*(?P<case>\w+))
+code_definition: ^\s*(?:(?:async\s+)?def\s+(?P<py>\w+)|(?:class|struct)\s+(?P<type>\w+)|(?!(?:return|if|for|while|switch|else|catch|do|using|typedef|new|delete|throw)\b)(?:[\w:<>,*&~]+\s+)+[*&]*(?P<fn>[A-Za-z_~][\w:~]*)\s*\()

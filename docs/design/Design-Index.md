@@ -56,6 +56,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-41 | Anchor references in `src/`, `tests/`, `scripts/` resolve; `phuse-fixture` markers exempt fake anchors | REQ-SCOPE-2 |
 | D-PHUSE-42 | `ruff check` with rules E and F (E501 ignored) in CI | REQ-SCOPE-2 |
 | D-PHUSE-43 | `tests:` comments above test definitions bind tests to REQ/D anchors; the drift check ties them to matrix rows both ways | REQ-SCOPE-2 |
+| D-PHUSE-44 | `implements:` comments above code definitions bind code to REQ/D anchors; `scripts/report_coverage.py` reports gaps without failing | REQ-SCOPE-2 |
 
 ## Files
 

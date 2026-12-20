@@ -12,8 +12,8 @@ import numpy as np
 DEFAULT_MODEL = "all-MiniLM-L6-v2"
 BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
-# D-PHUSE-29: the single place that pairs a model with its files, dimension, and query prefix.
-# min_sim is model-specific (D-PHUSE-33): adding a model or changing model parameters
+# the single place that pairs a model with its files, dimension, and query prefix.
+# min_sim is model-specific: adding a model or changing model parameters
 # (query prefix, context length, quantization) shifts the cosine distribution and
 # requires re-tuning the entry's min_sim
 MODEL_REGISTRY = {
@@ -47,8 +47,9 @@ EMBED_DIM = 384
 BATCH = 32
 
 
+# implements: D-PHUSE-30
 def config_path() -> Path:
-    # D-PHUSE-30: the selected model is global intent, one selection for all repos
+    # the selected model is global intent, one selection for all repos
     return Path.home() / ".cache" / "phuse" / "config.json"
 
 
@@ -96,12 +97,13 @@ def download_model(model_dir: Path | None = None, name: str | None = None) -> Pa
     return d
 
 
+# implements: D-PHUSE-33
 class HashEmbedder:
     """Deterministic feature-hashing embedder. Not semantic; used for tests and degraded mode."""
 
     id = "hash"
     dim = EMBED_DIM
-    # D-PHUSE-33: measured on this repository, relevant 0.23-0.54 / irrelevant 0.07-0.18
+    # measured on this repository, relevant 0.23-0.54 / irrelevant 0.07-0.18
     min_sim = 0.20
 
     def embed_batch(self, texts: list[str]) -> np.ndarray:
@@ -122,8 +124,9 @@ class HashEmbedder:
         return self.embed_batch(texts)
 
 
+# implements: D-PHUSE-29, D-PHUSE-33
 class OnnxEmbedder:
-    """Registry-backed ONNX embedder, mean pooling, L2-normalized (D-PHUSE-29)."""
+    """Registry-backed ONNX embedder, mean pooling, L2-normalized."""
 
     def __init__(self, name: str = DEFAULT_MODEL, model_dir: Path | None = None):
         spec = MODEL_REGISTRY[name]

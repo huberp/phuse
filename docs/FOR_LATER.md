@@ -71,16 +71,15 @@ usually priced per 1,000 documents. Parked until a small labeled query set can
 measure Recall@k, MRR, and latency for a local optional reranker over roughly
 20-50 fused candidates. This entry creates no requirement.
 
-## Parked: `implements:` citation syntax
+## Parked: requiring `implements:` citations
 
-`tests:` comments shipped with D-PHUSE-43. Still parked: code comments cite
-requirements and decisions as `implements: <anchors>` (D-PHUSE-41 recognizes
-any anchor mention but requires no form). Parked: introduce the form together
-with a report of requirements and decisions without a code citation, rewrite
-the free-form citations in `src/`, attach preceding `#` comments to Python
-chunks (today only docstrings attach; REQ-CHUNKING-9) so the comments are
-indexed, and extract the citations into `specified-by` edges (see the
-Code↔Spec cross-link entry above). Each is its own Spec -> Design -> Impl step.
+`implements:` comments and the coverage report shipped with D-PHUSE-44; the
+report only warns. Still parked: turn the report into a CI gate once the
+requirement and decision gaps it lists are closed or exempted (decisions have
+no exemption yet), attach preceding `#` comments to Python chunks (today only
+docstrings attach; REQ-CHUNKING-9) so the comments are indexed, and extract the
+citations into `specified-by` edges (see the Code↔Spec cross-link entry
+above). Each is its own Spec -> Design -> Impl step.
 
 ## Parked: C++ test names in the test matrix
 
