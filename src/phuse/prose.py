@@ -72,7 +72,8 @@ def chunk_markdown(path: str, source: str) -> FileResult:
             context_titles = ancestor_titles
         else:
             context_titles = [doc_label] + ancestor_titles
-        small = parent_symbol is not None and len(own) < MIN_SECTION_CHARS
+        small = (parent_symbol is not None and len(own) < MIN_SECTION_CHARS
+                 and not ANCHOR_RE.search(node["title"]))
         merged_texts: list[str] = []
         aliases: list[str] = []
         child_parent = symbol if not small else parent_symbol

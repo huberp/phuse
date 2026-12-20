@@ -12,10 +12,11 @@ phuse MUST index `.md` files under `spec/` and `docs/` of the repository.
 A Markdown document MUST be chunked at `##` and `###` headings. A `#` heading
 MUST start the document root chunk. Text before the first heading MUST form
 its own chunk. A section shorter than 200 characters MUST be merged into its
-parent chunk; a chunk without a parent chunk MUST NOT be merged. Every prose
-chunk MUST carry the ancestor heading path as context, with the document
-title as its first context entry, and the document title MUST appear exactly
-once in the context.
+parent chunk. A section whose heading contains an anchor (REQ-PROSE-3) MUST
+NOT be merged into its parent chunk. A chunk without a parent chunk MUST NOT
+be merged. Every prose chunk MUST carry the ancestor heading path as context,
+with the document title as its first context entry, and the document title
+MUST appear exactly once in the context.
 
 ### REQ-PROSE-3: Anchor aliases
 An anchor matching `S-<NAME>-<NN>`, `REQ-<NAME>-<NN>`, or `D-<NAME>-<NN>`

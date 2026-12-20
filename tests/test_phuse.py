@@ -93,6 +93,21 @@ GUIDE_MD = """# User Guide
 Install the plugin by copying the VST3 bundle into your plugin folder.
 """
 
+ANCHOR_MD = """# Guide
+
+## S-GUIDE-1: Setup
+Short.
+
+### REQ-GUIDE-1: Install
+Run the installer.
+
+## Notes
+See REQ-GUIDE-1 for details.
+
+## Tiny
+short.
+"""
+
 
 @pytest.fixture()
 def store(repo: Path) -> Store:
@@ -221,6 +236,18 @@ def test_prose_chunking():
     assert ser.context == ["Lane State Management"]
     for chunk in result.chunks:
         assert len(chunk.context) == len(set(chunk.context)), chunk.symbol
+
+
+def test_anchor_heading_sections_stand_alone():
+    result = chunk_markdown("docs/guide.md", ANCHOR_MD)
+    symbols = {c.symbol for c in result.chunks}
+    assert "Guide :: S-GUIDE-1: Setup" in symbols
+    assert "Guide :: S-GUIDE-1: Setup :: REQ-GUIDE-1: Install" in symbols
+    assert not any(s.endswith(":: Notes") or s.endswith(":: Tiny") for s in symbols)
+    req = next(c for c in result.chunks if c.symbol.endswith("REQ-GUIDE-1: Install"))
+    assert "REQ-GUIDE-1" in req.aliases
+    root = next(c for c in result.chunks if c.symbol == "Guide")
+    assert "See REQ-GUIDE-1 for details." in root.text
 
 
 def test_anchor_aliases(store: Store):
