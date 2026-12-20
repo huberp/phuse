@@ -252,7 +252,7 @@ class Store:
             ).fetchall()
         return [self.get_chunk(r[0]) for r in rows]
 
-    # implements: REQ-RELATIONSHIPS-3
+    # implements: REQ-RELATIONSHIPS-3, REQ-RELATIONSHIPS-7
     def neighbors(self, symbol: str) -> list[tuple[str, str, bool]]:
         """Edges touching symbol as (other, rel, outgoing); outgoing marks a
         stored edge symbol -> other."""

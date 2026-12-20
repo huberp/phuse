@@ -61,6 +61,7 @@ class Indexer:
         self.store = store
         self.embedder = embedder
 
+    # implements: REQ-RELATIONSHIPS-7, D-PHUSE-45
     def index(self, repo: Path, full: bool = False, progress=None) -> dict:
         repo = repo.resolve()
         files = collect_files(repo)

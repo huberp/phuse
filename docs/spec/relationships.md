@@ -35,8 +35,7 @@ own symbol after the index run, except the target of an `implements` or `tests`
 edge (REQ-RELATIONSHIPS-7).
 
 ### REQ-RELATIONSHIPS-7: Code-to-spec edges
-For each `implements:` comment (REQ-SCOPE-2 and D-PHUSE-44) and `tests:` comment
-(D-PHUSE-43) above a definition, `phuse index` MUST store an `implements` or
+For each `implements:` or `tests:` comment above a definition, `phuse index` MUST store an `implements` or
 `tests` edge from the symbol of that definition's chunk to each cited anchor.
 The edge target MUST be the anchor itself. Graph expansion MUST resolve the
 anchor to the spec chunk carrying it as an alias, in both directions, with
