@@ -94,6 +94,7 @@ async def call_json(session, name: str, arguments: dict):
     return res, (json.loads(text) if text.strip() else None)
 
 
+# tests: REQ-AGENTTOOL-1
 def test_mcp_server_lists_five_tools(tmp_path):
     repo = make_repo(tmp_path)
     env = make_env(tmp_path / "home")
@@ -105,6 +106,7 @@ def test_mcp_server_lists_five_tools(tmp_path):
     run_flow(repo, env, flow)
 
 
+# tests: REQ-AGENTTOOL-2
 def test_mcp_search_tool_returns_json(tmp_path):
     repo = make_repo(tmp_path)
     env = make_env(tmp_path / "home")
@@ -122,6 +124,7 @@ def test_mcp_search_tool_returns_json(tmp_path):
     run_flow(repo, env, flow)
 
 
+# tests: REQ-AGENTTOOL-2
 def test_mcp_symbol_status_index_graph(tmp_path):
     repo = make_repo(tmp_path)
     env = make_env(tmp_path / "home")
@@ -149,6 +152,7 @@ def test_mcp_symbol_status_index_graph(tmp_path):
     run_flow(repo, env, flow)
 
 
+# tests: REQ-AGENTTOOL-3
 def test_mcp_index_on_read_refreshes(tmp_path):
     repo = make_repo(tmp_path)
     env = make_env(tmp_path / "home")
@@ -175,6 +179,7 @@ def test_mcp_index_on_read_refreshes(tmp_path):
     run_flow(repo, env, flow)
 
 
+# tests: REQ-AGENTTOOL-4
 def test_mcp_error_surfaces_stderr(tmp_path):
     repo = make_repo(tmp_path)
     env = make_env(tmp_path / "home")
@@ -192,6 +197,7 @@ def test_mcp_error_surfaces_stderr(tmp_path):
     run_flow(repo, env, flow)
 
 
+# tests: REQ-AGENTTOOL-5
 def test_mcp_tool_descriptions(tmp_path):
     repo = make_repo(tmp_path)
     env = make_env(tmp_path / "home")
@@ -207,6 +213,7 @@ def test_mcp_tool_descriptions(tmp_path):
     run_flow(repo, env, flow)
 
 
+# tests: REQ-AGENTTOOL-6
 def test_agent_tool_docs_exist():
     doc = REPO_ROOT / "docs" / "agent-tool.md"
     assert doc.exists()
@@ -217,6 +224,7 @@ def test_agent_tool_docs_exist():
     assert "docs/agent-tool.md" in readme
 
 
+# tests: REQ-AGENTTOOL-7
 def test_mcp_server_client_neutral():
     src = (REPO_ROOT / "src" / "phuse" / "mcp_server.py").read_text().lower()
     for marker in ("copilot", "claude", "mistral", "studio", "cursor", "user-agent", "client_info"):

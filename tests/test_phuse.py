@@ -121,6 +121,7 @@ def tmp_db(repo: Path) -> Path:
     return repo.parent / "index.db"
 
 
+# tests: REQ-CHUNKING-1
 def test_chunker_extracts_symbols():
     result = chunk_source("index.cpp", CPP)
     symbols = {c.symbol for c in result.chunks}
@@ -131,6 +132,7 @@ def test_chunker_extracts_symbols():
     assert "method" in kinds
 
 
+# tests: REQ-CHUNKING-2
 def test_chunker_attaches_doc_comments():
     result = chunk_source("index.cpp", CPP)
     by_symbol = {c.symbol: c for c in result.chunks}
@@ -138,6 +140,7 @@ def test_chunker_attaches_doc_comments():
     assert "Stores chunks in SQLite." in by_symbol["phu::ChunkStore"].doc_comment
 
 
+# tests: REQ-RELATIONSHIPS-1
 def test_chunker_edges():
     result = chunk_source("index.cpp", CPP)
     rels = {(e[0], e[2]) for e in result.edges}
@@ -145,12 +148,14 @@ def test_chunker_edges():
     assert ("phu::SemanticIndex::insert", "calls") in rels
 
 
+# tests: REQ-INDEXING-4
 def test_index_skips_gitignore_and_build(repo: Path, store: Store):
     paths = {p for (p,) in store.conn.execute("SELECT path FROM files")}
     assert "src/index.cpp" in paths
     assert not any(p.startswith("build/") for p in paths)
 
 
+# tests: REQ-INDEXING-1
 def test_incremental_index_only_changes_changed_files(repo: Path, store: Store):
     before = store.counts()
     stats = index_repo(repo, store, HashEmbedder())
@@ -162,6 +167,7 @@ def test_incremental_index_only_changes_changed_files(repo: Path, store: Store):
     assert stats["changed"] == 1
 
 
+# tests: REQ-RELATIONSHIPS-4, REQ-QUERY-1
 def test_hybrid_search_finds_relevant_symbol(store: Store):
     results, corrections = search(store, HashEmbedder(), "semantic index insert", k=5, expand=False)
     assert corrections == {}
@@ -169,6 +175,7 @@ def test_hybrid_search_finds_relevant_symbol(store: Store):
     assert any("SemanticIndex" in r["symbol"] for r in results)
 
 
+# tests: REQ-QUERY-1
 def test_fts_find_macro(store: Store):
     results, _ = search(store, HashEmbedder(), "PHU_MAX", k=5, expand=False)
     assert results
@@ -177,6 +184,7 @@ def test_fts_find_macro(store: Store):
     )
 
 
+# tests: REQ-CORRECTION-1, REQ-CORRECTION-3
 def test_query_correction_fixes_typo(store: Store):
     results, corrections = search(store, HashEmbedder(), "what is rendevouzes doing", k=5, expand=False)
     assert corrections == {"rendevouzes": "rendezvous"}
@@ -184,21 +192,25 @@ def test_query_correction_fixes_typo(store: Store):
     assert all(r["corrections"] == corrections for r in results)
 
 
+# tests: REQ-CORRECTION-1
 def test_no_correction_for_known_token(store: Store):
     _, corrections = search(store, HashEmbedder(), "SemanticIndex insert", k=5, expand=False)
     assert corrections == {}
 
 
+# tests: REQ-CORRECTION-2
 def test_correction_respects_distance_limit(store: Store):
     _, corrections = search(store, HashEmbedder(), "XyzzyIndex", k=5, expand=False)
     assert corrections == {}
 
 
+# tests: REQ-CORRECTION-1
 def test_natural_word_not_corrected(store: Store):
     _, corrections = search(store, HashEmbedder(), "what are the most important concepts", k=5, expand=False)
     assert corrections == {}
 
 
+# tests: REQ-CORRECTION-5
 def test_correction_opt_out(store: Store):
     results, corrections = search(store, HashEmbedder(), "what is rendevouzes doing",
                                   k=5, expand=False, correct=False)
@@ -206,6 +218,7 @@ def test_correction_opt_out(store: Store):
     assert all(r["corrections"] == {} for r in results)
 
 
+# tests: REQ-RELATIONSHIPS-3
 def test_graph_expansion_adds_related_class(store: Store):
     results, _ = search(store, HashEmbedder(), "semantic index insert", k=3, expand=True)
     symbols = {r["symbol"] for r in results}
@@ -213,12 +226,14 @@ def test_graph_expansion_adds_related_class(store: Store):
     assert "phu::ChunkStore" in symbols or any("ChunkStore" in v for v in via)
 
 
+# tests: REQ-QUERY-3
 def test_sym_lookup(store: Store):
     chunks = store.chunks_for_symbol("phu::SemanticIndex::insert")
     assert len(chunks) == 1
     assert chunks[0]["path"] == "src/index.cpp"
 
 
+# tests: REQ-PROSE-1
 def test_markdown_scope(store: Store):
     paths = {p for (p,) in store.conn.execute("SELECT path FROM files")}
     assert "spec/state.md" in paths
@@ -226,6 +241,7 @@ def test_markdown_scope(store: Store):
     assert "README.md" not in paths
 
 
+# tests: REQ-PROSE-2
 def test_prose_chunking():
     result = chunk_markdown("spec/state.md", SPEC_MD)
     symbols = {c.symbol for c in result.chunks}
@@ -240,6 +256,7 @@ def test_prose_chunking():
 
 
 # phuse-fixture: begin
+# tests: REQ-PROSE-2
 def test_anchor_heading_sections_stand_alone():
     result = chunk_markdown("docs/guide.md", ANCHOR_MD)
     symbols = {c.symbol for c in result.chunks}
@@ -252,6 +269,7 @@ def test_anchor_heading_sections_stand_alone():
     assert "See REQ-GUIDE-1 for details." in root.text
 
 
+# tests: REQ-PROSE-3
 def test_anchor_aliases(store: Store):
     for anchor in ("S-LANES-01", "REQ-LANES-03", "REQ-LANES-09", "D-LANES-14"):
         chunks = store.chunks_for_symbol(anchor, limit=10)
@@ -260,6 +278,7 @@ def test_anchor_aliases(store: Store):
         assert anchor in chunks[0]["text"], anchor
 
 
+# tests: REQ-PROSE-3
 def test_legacy_short_form_produces_no_alias():
     result = chunk_markdown("spec/legacy.md", "See D-14 and D-LANES-14 for details.\n")
     aliases = {a for c in result.chunks for a in c.aliases}
@@ -267,6 +286,7 @@ def test_legacy_short_form_produces_no_alias():
     assert "D-14" not in aliases
 
 
+# tests: REQ-PROSE-3
 def test_prose_aliases_occur_in_chunk_text():
     result = chunk_markdown("spec/state.md", SPEC_MD)
     for c in result.chunks:
@@ -274,6 +294,7 @@ def test_prose_aliases_occur_in_chunk_text():
             assert alias in c.text, (c.symbol, alias)
 
 
+# tests: REQ-PROSE-3
 def test_prose_aliases_exclude_emitted_child_sections():
     result = chunk_markdown("spec/state.md", SPEC_MD)
     root = next(c for c in result.chunks if c.symbol == "Lane State Management")
@@ -288,11 +309,13 @@ def test_prose_aliases_exclude_emitted_child_sections():
 # phuse-fixture: end
 
 
+# tests: REQ-RELATIONSHIPS-5
 def test_contains_edges(store: Store):
     edges = store.conn.execute("SELECT src, dst FROM edges WHERE rel = 'contains'").fetchall()
     assert ("Lane State Management", "Lane State Management :: Serialization") in edges
 
 
+# tests: REQ-QUERY-6
 def test_kind_filter(store: Store):
     # min_sim=0 isolates REQ-QUERY-6: the hash-collision hits this test relies on
     # sit below the default threshold (REQ-QUERY-9) and are covered there
@@ -367,6 +390,7 @@ def _coordinates(nodes: dict[str, dict[str, str]], node_id: str):
     return float(nodes[node_id]["n_x"]), float(nodes[node_id]["n_y"])
 
 
+# tests: REQ-GRAPHEXPORT-17, REQ-GRAPHEXPORT-19, REQ-GRAPHEXPORT-20, REQ-GRAPHEXPORT-21, REQ-GRAPHEXPORT-22, REQ-GRAPHEXPORT-23, REQ-GRAPHEXPORT-24, REQ-GRAPHEXPORT-25
 def test_graphml_pca_layout_coordinates_and_centroids(tmp_path: Path, layout_store: Store):
     import xml.etree.ElementTree as ET
 
@@ -399,6 +423,7 @@ def test_graphml_pca_layout_coordinates_and_centroids(tmp_path: Path, layout_sto
         assert _coordinates(nodes, node_id) == pytest.approx(coordinate)
 
 
+# tests: REQ-GRAPHEXPORT-26, REQ-GRAPHEXPORT-28
 def test_graphml_pca_layout_fallback_is_deterministic(tmp_path: Path, layout_store: Store):
     from phuse.graph import export_graphml
 
@@ -418,6 +443,7 @@ def test_graphml_pca_layout_fallback_is_deterministic(tmp_path: Path, layout_sto
         assert _coordinates(first_nodes, node_id) == pytest.approx(coordinate)
 
 
+# tests: REQ-GRAPHEXPORT-18
 def test_graphml_pca_fit_ignores_kind_filter(tmp_path: Path, layout_store: Store):
     from phuse.graph import export_graphml
 
@@ -432,6 +458,7 @@ def test_graphml_pca_fit_ignores_kind_filter(tmp_path: Path, layout_store: Store
     assert _coordinates(_graphml_nodes(filtered), "4") == pytest.approx(expected)
 
 
+# tests: REQ-GRAPHEXPORT-27
 def test_graphml_pca_degenerate_input_uses_grid(tmp_path: Path):
     from phuse.graph import export_graphml
 
@@ -445,6 +472,7 @@ def test_graphml_pca_degenerate_input_uses_grid(tmp_path: Path):
     assert _coordinates(nodes, "file::a.cpp") == pytest.approx((1, 0))
 
 
+# tests: REQ-GRAPHEXPORT-29, REQ-GRAPHEXPORT-30
 def test_graphml_pca_layout_has_no_side_effects(tmp_path: Path, store: Store):
     from phuse.graph import export_graphml
 
@@ -459,6 +487,7 @@ def test_graphml_pca_layout_has_no_side_effects(tmp_path: Path, store: Store):
     assert after_corrections == before_corrections
 
 
+# tests: REQ-GRAPHEXPORT-1, REQ-GRAPHEXPORT-2, REQ-GRAPHEXPORT-13, REQ-GRAPHEXPORT-14
 def test_graphml_export(tmp_path: Path, store: Store):
     import xml.etree.ElementTree as ET
 
@@ -496,6 +525,7 @@ def test_graphml_export(tmp_path: Path, store: Store):
     assert {d.get("key") for e in edges for d in e.findall(f"{GRAPHML_NS}data")} == {"e_rel"}
 
 
+# tests: REQ-GRAPHEXPORT-3, REQ-GRAPHEXPORT-4, REQ-GRAPHEXPORT-5, REQ-GRAPHEXPORT-13, REQ-GRAPHEXPORT-14
 def test_graphml_filters(tmp_path: Path, store: Store):
     import xml.etree.ElementTree as ET
 
@@ -527,6 +557,7 @@ def test_graphml_filters(tmp_path: Path, store: Store):
         assert rel.text == "contains"
 
 
+# tests: REQ-GRAPHEXPORT-15, REQ-GRAPHEXPORT-16
 def test_graphml_file_graph_has_no_side_effects(tmp_path: Path, store: Store):
     from phuse.graph import export_graphml
 
@@ -542,6 +573,7 @@ def test_graphml_file_graph_has_no_side_effects(tmp_path: Path, store: Store):
     assert not store.conn.execute("SELECT 1 FROM edges WHERE rel = 'chunk-of'").fetchone()
 
 
+# tests: REQ-GRAPHEXPORT-3, REQ-GRAPHEXPORT-8, REQ-GRAPHEXPORT-9
 def test_graphml_external_nodes(tmp_path: Path, store: Store):
     import xml.etree.ElementTree as ET
 
@@ -602,6 +634,7 @@ def resolution_store(tmp_path: Path) -> Store:
     return store
 
 
+# tests: REQ-GRAPHEXPORT-6
 def test_graphml_endpoint_resolution_lowest_id(tmp_path: Path, resolution_store: Store):
     from phuse.graph import export_graphml
 
@@ -612,6 +645,7 @@ def test_graphml_endpoint_resolution_lowest_id(tmp_path: Path, resolution_store:
     assert ("3", "2", "uses") not in edges
 
 
+# tests: REQ-GRAPHEXPORT-7
 def test_graphml_kind_filter_drops_excluded_chunk_edges(tmp_path: Path, resolution_store: Store):
     from phuse.graph import export_graphml
 
@@ -623,6 +657,7 @@ def test_graphml_kind_filter_drops_excluded_chunk_edges(tmp_path: Path, resoluti
     assert ("3", "4", "uses") in _graphml_edges(out)
 
 
+# tests: REQ-GRAPHEXPORT-11, REQ-GRAPHEXPORT-12
 def test_graphml_external_node_attributes_and_references(tmp_path: Path, resolution_store: Store):
     from phuse.graph import export_graphml
 
@@ -640,6 +675,7 @@ def test_graphml_external_node_attributes_and_references(tmp_path: Path, resolut
     assert "ext::Unused" not in _graphml_nodes(out)
 
 
+# tests: REQ-GRAPHEXPORT-3, REQ-GRAPHEXPORT-10
 def test_graphml_spec_kind_has_no_externals(tmp_path: Path, store: Store):
     import xml.etree.ElementTree as ET
 
@@ -652,6 +688,7 @@ def test_graphml_spec_kind_has_no_externals(tmp_path: Path, store: Store):
     assert "external" not in kinds
 
 
+# tests: REQ-RELATIONSHIPS-6, REQ-RELATIONSHIPS-2
 def test_edges_follow_file_changes(tmp_path: Path):
     from phuse.indexer import index_repo
     repo = tmp_path / "repo"
@@ -671,6 +708,7 @@ def test_edges_follow_file_changes(tmp_path: Path):
                for src, dst, rel in edges)
 
 
+# tests: REQ-GRAPHEXPORT-3, REQ-GRAPHEXPORT-10
 def test_kind_filter_drops_unresolved_endpoints(tmp_path: Path, store: Store):
     import xml.etree.ElementTree as ET
 
@@ -690,6 +728,7 @@ def test_kind_filter_drops_unresolved_endpoints(tmp_path: Path, store: Store):
     assert stats_full["externals"] > 0
 
 
+# tests: REQ-CHUNKING-7, REQ-RELATIONSHIPS-2
 def test_qualified_out_of_line_symbols():
     from phuse.chunker import chunk_source
     src = b"""
@@ -737,6 +776,7 @@ bool Widget::operator==(const Widget& other) const { return state_ == other.stat
     assert ("phu::Widget", "Widget", "has-a") in rels
 
 
+# tests: REQ-CHUNKING-3
 def test_embed_text_order():
     result = chunk_source("index.cpp", CPP)
     chunk = next(c for c in result.chunks if c.symbol == "phu::SemanticIndex")
@@ -764,6 +804,7 @@ def _large_function_source() -> bytes:
     return b"\n".join(lines) + b"\n"
 
 
+# tests: REQ-CHUNKING-4
 def test_large_function_split_into_numbered_parts():
     result = chunk_source("big.cpp", _large_function_source())
     parts = [c for c in result.chunks if c.symbol.startswith("phu::big#")]
@@ -777,6 +818,7 @@ def test_large_function_split_into_numbered_parts():
     assert "variable_219 =" in combined
 
 
+# tests: REQ-CHUNKING-5
 def test_small_declarations_merge_into_preamble():
     result = chunk_source("index.cpp", CPP)
     preambles = [c for c in result.chunks if c.kind == "preamble"]
@@ -785,6 +827,7 @@ def test_small_declarations_merge_into_preamble():
     assert "#define" in preambles[0].text
 
 
+# tests: REQ-CHUNKING-6
 def test_parse_error_falls_back_to_line_windows(repo, store):
     broken = b"namespace phu {\nclass Broken {\n" + b"    void f( {\n" * 50 + b"}\n"
     (repo / "src" / "broken.cpp").write_bytes(broken)
@@ -795,6 +838,7 @@ def test_parse_error_falls_back_to_line_windows(repo, store):
     assert "window" in kinds
 
 
+# tests: REQ-CORRECTION-4
 def test_vocabulary_contains_identifier_parts(store):
     vocab = store.vocabulary()
     assert "rendezvous" in vocab
@@ -802,6 +846,7 @@ def test_vocabulary_contains_identifier_parts(store):
     assert "index" in vocab
 
 
+# tests: REQ-CORRECTION-4
 def test_rebuild_vocab_keeps_embeddings(store):
     before = store.conn.execute(
         "SELECT chunk_id, vec FROM embeddings ORDER BY chunk_id"
@@ -814,6 +859,7 @@ def test_rebuild_vocab_keeps_embeddings(store):
     assert before == after
 
 
+# tests: REQ-INDEXING-5
 def test_default_db_path(tmp_path, monkeypatch):
     import hashlib
 
@@ -826,6 +872,7 @@ def test_default_db_path(tmp_path, monkeypatch):
     assert path == tmp_path / ".cache" / "phuse" / "indexes" / f"{key}.db"
 
 
+# tests: REQ-SCOPE-2
 def test_repository_contains_all_artifacts():
     root = Path(__file__).resolve().parent.parent
     for rel in (
@@ -859,6 +906,7 @@ def test_repository_contains_all_artifacts():
         assert (root / rel).is_file(), rel
 
 
+# tests: REQ-SCOPE-3
 def test_library_modules_import_without_cli():
     import importlib
 

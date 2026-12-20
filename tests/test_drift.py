@@ -42,4 +42,54 @@ def test_todo_matrix_row_is_rejected(monkeypatch):
     errors = mod.check({"REQ-XY-1": "docs/spec/x.md"}, {"S-XY-1": "docs/spec/x.md"},
                        {"REQ-XY-1": "S-XY-1"}, {})
     assert any("todo" in e for e in errors)
+
+
+PY_TESTS = (
+    "# tests: REQ-XY-1, D-PHUSE-1\n"
+    "def test_a():\n    pass\n\n"
+    "# tests: REQ-XY-2\n@pytest.mark.parametrize('x', [1])\n"
+    "def test_b(x):\n    pass\n\n"
+    "def test_c():\n    pass\n"
+)
+
+
+def test_bindings_attach_comment_to_next_definition():
+    mod = _load_script()
+    bindings, errors = mod.collect_test_bindings({"tests/test_x.py": PY_TESTS})
+    assert not errors
+    assert bindings == {"test_a": {"REQ-XY-1", "D-PHUSE-1"}, "test_b": {"REQ-XY-2"}, "test_c": set()}
+
+
+def test_bindings_support_cpp_comment_syntax_and_gtest_names():
+    mod = _load_script()
+    text = "// tests: REQ-XY-3\nTEST(Suite, Case) {\n}\n/* tests: REQ-XY-4 */\nTEST_F(Fx, Other) {}\n"
+    bindings, errors = mod.collect_test_bindings({"tests/x_test.cpp": text})
+    assert not errors
+    assert bindings == {"Suite.Case": {"REQ-XY-3"}, "Fx.Other": {"REQ-XY-4"}}
+
+
+def test_bindings_reject_orphan_section_anchor_and_garbage():
+    mod = _load_script()
+    text = (
+        "# tests: REQ-XY-1\nx = 1\n\n"
+        "# tests: S-XY-1\ndef test_s():\n    pass\n\n"
+        "# tests: nonsense\ndef test_g():\n    pass\n"
+    )
+    _, errors = mod.collect_test_bindings({"tests/test_x.py": text})
+    assert len(errors) == 3
+    assert any("not above a test definition" in e for e in errors)
+    assert any("S-XY-1" in e for e in errors)
+    assert any("nonsense" in e for e in errors)
+
+
+def test_matrix_rows_and_bindings_must_agree_both_ways():
+    mod = _load_script()
+    rows = [["REQ-XY-1", "S-XY-1", "r", "test_a", "s", "done"],
+            ["REQ-XY-2", "S-XY-1", "r", "test_b", "s", "done"]]
+    ok = {"test_a": {"REQ-XY-1"}, "test_b": {"REQ-XY-2"}}
+    assert not mod.check_test_bindings(rows, ok)
+    missing = mod.check_test_bindings(rows, {"test_a": {"REQ-XY-1"}, "test_b": set()})
+    assert len(missing) == 1 and "test_b" in missing[0] and "REQ-XY-2" in missing[0]
+    extra = mod.check_test_bindings(rows, {**ok, "test_c": {"REQ-XY-1"}})
+    assert len(extra) == 1 and "test_c" in extra[0]
 # phuse-fixture: end

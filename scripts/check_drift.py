@@ -8,6 +8,10 @@ Enforces cross-document consistency that the anchor check cannot see:
 - No row has status `todo` (D-PHUSE-40).
 - Every row's REQ range in the `docs/spec/Spec-Index.md` section table equals
   the requirement count of the owning spec file (D-PHUSE-40).
+- Every test named by a `done` row carries a `tests:` comment naming that row's
+  REQ, and every REQ in a `tests:` comment has that test in its row; a
+  `tests:` comment lists only REQ and decision anchors and sits directly above
+  a test definition (D-PHUSE-43).
 - Every row with status `done` names at least one test function that exists in
   `tests/`.
 - Every `S`/`REQ` definition uses its spec file's frontmatter slug, and every
@@ -35,6 +39,10 @@ from spec_driven_profile import (
 
 PROFILE = load_profile()
 DECISION_PATTERN = decision_pattern(PROFILE)
+TEST_DEFINITION_RE = re.compile(PROFILE["test_definition"])
+TESTS_COMMENT_RE = re.compile(r"^\s*(?:#|//|/\*|\*)\s*tests:\s*(.*?)\s*(?:\*/)?\s*$")
+COMMENT_START_RE = re.compile(r"^\s*(?:#|//|/\*|\*)")
+TESTS_ANCHOR_RE = re.compile(rf"REQ-[A-Z][A-Z0-9]+-\d+|{DECISION_PATTERN}")
 
 REQ_DEF_RE = re.compile(r"^### (REQ-[A-Z][A-Z0-9]+-\d+): ", re.M)
 REQ_ID_RE = re.compile(r"^REQ-[A-Z][A-Z0-9]+-\d+$")
@@ -145,6 +153,77 @@ def matrix_rows():
     return rows
 
 
+def test_files():
+    files = {}
+    for path in sorted((REPO / "tests").rglob("*")):
+        if not path.is_file() or "__pycache__" in path.parts:
+            continue
+        try:
+            files[str(path.relative_to(REPO))] = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+    return files
+
+
+def collect_test_bindings(files):
+    """Map each test definition to the anchors of the `tests:` comment above it."""
+    bindings = {}
+    errors = []
+    for path, text in files.items():
+        pending = []
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            marker = TESTS_COMMENT_RE.match(line)
+            if marker:
+                pending.append((lineno, marker.group(1)))
+                continue
+            if COMMENT_START_RE.match(line) or line.lstrip().startswith("@"):
+                continue
+            definition = TEST_DEFINITION_RE.match(line)
+            if definition:
+                groups = definition.groupdict()
+                name = groups["py"] or f"{groups['suite']}.{groups['case']}"
+                anchors = bindings.setdefault(name, set())
+                for item_line, content in pending:
+                    for item in (part.strip() for part in content.split(",")):
+                        if TESTS_ANCHOR_RE.fullmatch(item):
+                            anchors.add(item)
+                        else:
+                            errors.append(
+                                f"{path}:{item_line}: `tests:` lists {item!r}; only REQ and "
+                                "decision anchors are allowed"
+                            )
+            else:
+                for item_line, _ in pending:
+                    errors.append(
+                        f"{path}:{item_line}: `tests:` comment not above a test definition"
+                    )
+            pending = []
+        for item_line, _ in pending:
+            errors.append(f"{path}:{item_line}: `tests:` comment not above a test definition")
+    return bindings, errors
+
+
+def check_test_bindings(rows, bindings):
+    errors = []
+    names_by_req = {}
+    for req_id, _section, _rule, tests, _scenario, status in rows:
+        if status != "done":
+            continue
+        for name in test_names(tests):
+            names_by_req.setdefault(req_id, set()).add(name)
+            if name in bindings and req_id not in bindings[name]:
+                errors.append(
+                    f"test-matrix row {req_id}: test {name} lacks a `tests: {req_id}` comment"
+                )
+    for name, anchors in sorted(bindings.items()):
+        for anchor in sorted(a for a in anchors if a.startswith("REQ-")):
+            if name not in names_by_req.get(anchor, set()):
+                errors.append(
+                    f"test {name} cites {anchor} but the {anchor} row does not list it as done"
+                )
+    return errors
+
+
 def check_spec_index_ranges(s_defs, req_defs, spec_index):
     errors = []
     for section, rel in s_defs.items():
@@ -207,6 +286,10 @@ def check(req_defs, s_defs, owning_section, d_defs):
             errors.append(f"docs/spec/Spec-Index.md: section index misses {anchor}")
 
     errors += check_spec_index_ranges(s_defs, req_defs, spec_index)
+
+    bindings, binding_errors = collect_test_bindings(test_files())
+    errors += binding_errors
+    errors += check_test_bindings(rows, bindings)
 
     for match in re.finditer(r"^\| \[[^]]+\]\([^)]+\) \| [^|]+ \| (S-[A-Z][A-Z0-9]+-\d+) \|", index, re.M):
         if match.group(1) not in s_defs:

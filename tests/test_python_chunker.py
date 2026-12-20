@@ -56,6 +56,7 @@ def py_repo(tmp_path):
     return repo
 
 
+# tests: REQ-INDEXING-6
 def test_python_file_selection(py_repo, tmp_path):
     db = tmp_path / "idx.db"
     store = Store(db)
@@ -74,6 +75,7 @@ def test_python_file_selection(py_repo, tmp_path):
         store.close()
 
 
+# tests: REQ-CHUNKING-8
 def test_python_symbol_boundaries(py_repo):
     result = chunk_source("src/store.py", PY_STORE.encode())
     symbols = {c.symbol: c.kind for c in result.chunks}
@@ -85,6 +87,7 @@ def test_python_symbol_boundaries(py_repo):
     assert "src::store::MAX_RETRIES" not in symbols
 
 
+# tests: REQ-CHUNKING-9
 def test_python_docstrings(py_repo):
     result = chunk_source("src/store.py", PY_STORE.encode())
     by_symbol = {c.symbol: c for c in result.chunks}
@@ -93,6 +96,7 @@ def test_python_docstrings(py_repo):
     assert "Helpers wrap a store." in by_symbol["src::store::helper"].doc_comment
 
 
+# tests: REQ-CHUNKING-10
 def test_python_preamble(py_repo):
     result = chunk_source("src/store.py", PY_STORE.encode())
     preambles = [c for c in result.chunks if c.kind == "preamble"]
@@ -103,6 +107,7 @@ def test_python_preamble(py_repo):
     assert "from phuse.model import Chunk" in text
 
 
+# tests: REQ-CHUNKING-11
 def test_python_decorators(py_repo):
     result = chunk_source("src/store.py", PY_STORE.encode())
     describe = {c.symbol: c for c in result.chunks}["src::store::ChunkStore::describe"]
@@ -110,6 +115,7 @@ def test_python_decorators(py_repo):
     assert describe.symbol == "src::store::ChunkStore::describe"
 
 
+# tests: REQ-CHUNKING-12
 def test_python_edges(py_repo):
     result = chunk_source("src/store.py", PY_STORE.encode())
     edges = set(result.edges)
