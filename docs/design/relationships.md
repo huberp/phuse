@@ -15,7 +15,9 @@ Edges are produced in the same parse run as the chunks (cheap):
 `base_class_clause` → `inherits`, field types → `has-a`, `type_identifier` in
 the function body → `uses`, `call_expression` → `calls`. Targets are resolved
 against the set of known class names (unambiguous → canonical symbol;
-otherwise raw text). At query time: one hop in both directions, neighbors with
+otherwise raw text). A qualified type name (`audio::Lane`, a leading `::`
+dropped) is extracted whole and matches a known symbol exactly; an unqualified
+name matching several classes keeps its raw text. At query time: one hop in both directions, neighbors with
 score × 0.5, marked via `via` — the user sees why a hit is listed.
 Relationships are deliberately not indexed as their own embedding chunks:
 they bloat the index and displace real code hits; the precise relationship

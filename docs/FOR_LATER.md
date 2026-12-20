@@ -16,6 +16,19 @@ on this repo even with correct per-file edge replacement). A clean fix
 attributes edges per part or makes symbol resolution part-aware, and also
 affects query neighbor expansion — its own Spec -> Design -> Impl step.
 
+## Parked: scope-aware edge target resolution
+
+D-PHUSE-13 resolves an edge target by its simple name against known classes
+and keeps the raw text when two classes share the name (REQ-RELATIONSHIPS-2).
+Many of those raw edges are resolvable with more information: the namespace of
+the source symbol (`audio::Mixer` using `Lane` means `audio::Lane`), an exact
+qualified match winning over a simple-name match, `using` declarations, and
+partially qualified names (`audio::Lane` against `x::audio::Lane`). Fully
+qualified names already resolve exactly (D-PHUSE-13). Related and still open: `Store.neighbors`
+matches edges by simple name, which can link `A::put` to edges meant for
+`B::put`, and part-split functions carry their edges on the base symbol.
+Each is its own Spec -> Design -> Impl step.
+
 ## Parked: Porter stemming for the BM25 branch
 
 Analysis (2026): stop words were rejected outright — BM25 IDF already
