@@ -11,7 +11,7 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 ## Conventions
 
 - Section rows cite the spec section anchor (`S-<SLUG>-<NN>`). `grep -n 'S-QUERY-1' docs/test-matrix.md` finds a block, `grep -n 'REQ-CORRECTION-1' docs/test-matrix.md` finds an ID. Do not read this file whole.
-- ID format `REQ-<SLUG>-<NN>`. Tests are functions in `tests/test_phuse.py`; run one with `pytest -q -k <name>`. One test may cover several IDs. Every test a `done` row names carries a comment directly above it, `# tests: REQ-<SLUG>-<NN>, ...` (any comment opener, D-PHUSE-43), naming every REQ whose row lists it.
+- ID format `REQ-<SLUG>-<NN>`. Tests are functions under `tests/`; run one with `pytest -q -k <name>`. One test may cover several IDs. Every test a `done` row names carries a comment directly above it, `# tests: REQ-<SLUG>-<NN>, ...` (any comment opener, D-PHUSE-43), naming every REQ whose row lists it.
 - Status: `done` = test exists; `n/t` = not testable (reason). A `todo` row fails the drift check (D-PHUSE-40); write the test first and add the row as `done` with it.
 - `scripts/check_drift.py` enforces this matrix against the spec and the tests in CI: every row ID is a defined REQ, every REQ has a row, the Section cell is the owning section, every `done` row names an existing test, every `S`/`D` anchor appears in its index, every named test's `tests:` comment and the row agree both ways, and the `REQ-<SLUG>-1 to N` range in `docs/spec/Spec-Index.md` equals the section's requirement count.
 
