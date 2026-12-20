@@ -79,9 +79,9 @@ def chunk_markdown(path: str, source: str) -> FileResult:
         child_ancestors = title_path if not small else ancestor_titles
         for c in children.get(idx, []):
             csym, ctext, cal = emit(c, child_ancestors, child_parent)
-            aliases.extend(cal)
             if csym is None:
                 merged_texts.append(ctext)
+                aliases.extend(cal)
             elif small:
                 edges.append((parent_symbol, csym, "contains"))
             else:

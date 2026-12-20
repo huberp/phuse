@@ -29,8 +29,12 @@ back to the alias table when the exact symbol lookup misses, so
 `phuse sym S-<NAME>-1`, `phuse sym REQ-<NAME>-3`, and `phuse sym D-<NAME>-14`
 land on the chunk that cites or owns the anchor — including the
 decision-index table, whose single chunk carries all `D-<NAME>-<NN>` anchors
-it lists (REQ-PROSE-3). The grammar is identifier-agnostic: `<NAME>` carries
-the indexed repository's slugs and project identifier, so foreign
+it lists (REQ-PROSE-3). Aliases are drawn only from the chunk's own text,
+including the sections merged into it; anchors of child sections emitted as
+their own chunks are never propagated to ancestor chunks, so a chunk never
+matches an anchor its text does not contain. The grammar is
+identifier-agnostic: `<NAME>` carries the indexed repository's slugs and
+project identifier, so foreign
 repositories need no configuration (REQ-PROSE-3). The grammar over-approximates: tokens like
 `D-HTML-5` in ordinary text also become aliases; the extra aliases cost table
 size and a broader `phuse sym` hit surface, not correctness. The legacy short
