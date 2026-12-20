@@ -13,7 +13,7 @@ Local-only semantic code search prototype (Python, tree-sitter chunking, ONNX em
 7. **Design writing**: when adding or editing text in `docs/design/`, follow [docs/design-writing-guardrail.md](docs/design-writing-guardrail.md).
 8. **Anchors are stable**: never renumber or reuse an `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`, or `D-PHUSE-<NN>` anchor. Every cited anchor must resolve.
 9. **Spec and design file creation**: a new file in `docs/spec/` or `docs/design/` starts with `slug: <SLUG>` frontmatter and, for a spec file, a row in [docs/spec/Spec-Index.md](docs/spec/Spec-Index.md) before its first anchor. A design file uses the slug of the spec file with the same aspect. `<SLUG>` matches `[A-Z][A-Z0-9]+`.
-10. **Test first**: write the test before the implementation and watch it fail before making it pass.
+10. **Test first**: write the test before the implementation and watch it fail before making it pass. A test covering a requirement carries a `# tests: REQ-<SLUG>-<NN>` comment directly above it and a `done` row in [docs/test-matrix.md](docs/test-matrix.md) (D-PHUSE-43; `scripts/check_drift.py` enforces both).
 
 ## Build and test
 

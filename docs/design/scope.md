@@ -35,10 +35,11 @@ change needs its test row in the same change; the test-first rule of
 comment line `# phuse-fixture: begin` and a comment line
 `# phuse-fixture: end`, are exempt: they hold deliberately fake anchors in
 test inputs. Marker text outside a comment line never opens a block. The
-citation forms `implements: <anchors>` (code comment) and `tests: <anchors>`
-(test comment) are the intended syntax for binding code and tests to
-requirements; this decision recognizes any mention and does not require the
-forms. Requiring them is parked in [FOR_LATER.md](../FOR_LATER.md).
+`tests:` comment form is required by D-PHUSE-43. The citation form
+`implements: <anchors>` (code comment) is the intended syntax for binding code
+to requirements; this decision recognizes any anchor mention in code and does
+not require the form. Requiring it is parked in
+[FOR_LATER.md](../FOR_LATER.md).
 
 ## D-PHUSE-42: Ruff lint in CI
 
