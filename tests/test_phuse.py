@@ -252,9 +252,10 @@ def test_anchor_heading_sections_stand_alone():
 
 def test_anchor_aliases(store: Store):
     for anchor in ("S-LANES-01", "REQ-LANES-03", "REQ-LANES-09", "D-LANES-14"):
-        chunks = store.chunks_for_symbol(anchor)
+        chunks = store.chunks_for_symbol(anchor, limit=10)
         assert len(chunks) == 1, anchor
         assert chunks[0]["path"] == "spec/state.md", anchor
+        assert anchor in chunks[0]["text"], anchor
 
 
 def test_legacy_short_form_produces_no_alias():
@@ -262,6 +263,24 @@ def test_legacy_short_form_produces_no_alias():
     aliases = {a for c in result.chunks for a in c.aliases}
     assert "D-LANES-14" in aliases
     assert "D-14" not in aliases
+
+
+def test_prose_aliases_occur_in_chunk_text():
+    result = chunk_markdown("spec/state.md", SPEC_MD)
+    for c in result.chunks:
+        for alias in c.aliases:
+            assert alias in c.text, (c.symbol, alias)
+
+
+def test_prose_aliases_exclude_emitted_child_sections():
+    result = chunk_markdown("spec/state.md", SPEC_MD)
+    root = next(c for c in result.chunks if c.symbol == "Lane State Management")
+    ser = next(c for c in result.chunks
+               if c.symbol == "Lane State Management :: Serialization")
+    assert {"REQ-LANES-03", "S-LANES-01"} <= set(root.aliases)
+    assert "REQ-LANES-09" not in root.aliases
+    assert "D-LANES-14" not in root.aliases
+    assert {"REQ-LANES-09", "D-LANES-14"} <= set(ser.aliases)
 
 
 def test_contains_edges(store: Store):
