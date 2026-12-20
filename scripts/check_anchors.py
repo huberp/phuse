@@ -34,6 +34,7 @@ from spec_driven_profile import (
     decision_pattern,
     frontmatter_slug,
     load_profile,
+    numbered_lines,
 )
 
 PROFILE = load_profile()
@@ -42,9 +43,6 @@ DECISION_PATTERN = decision_pattern(PROFILE)
 SCAN_GLOBS = ["docs/*.md", "docs/spec/*.md", "docs/design/*.md", "docs/architecture/*.md", "README.md", "AGENTS.md", ".github/copilot-instructions.md"]
 
 CODE_ROOTS = ["src", "tests", "scripts"]
-FIXTURE_MARK = "phuse-fixture"
-FIXTURE_BEGIN = "phuse-fixture: begin"
-FIXTURE_END = "phuse-fixture: end"
 
 EXEMPT_FROM_REFERENCES = {"docs/anchor-migration-map.md"}
 
@@ -82,17 +80,7 @@ def collect_code_references(files, anchors):
             text = (REPO / path).read_text(encoding="utf-8")
         except UnicodeDecodeError:
             continue
-        in_fixture = False
-        for lineno, line in enumerate(text.splitlines(), start=1):
-            comment = line.strip().startswith("#")
-            if comment and FIXTURE_BEGIN in line:
-                in_fixture = True
-                continue
-            if comment and FIXTURE_END in line:
-                in_fixture = False
-                continue
-            if in_fixture or FIXTURE_MARK in line:
-                continue
+        for lineno, line in numbered_lines(text):
             for token in TOKEN_RE.findall(line):
                 if token not in anchors:
                     errors.append(f"{path}:{lineno}: dangling reference {token}")

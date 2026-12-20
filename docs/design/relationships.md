@@ -26,10 +26,9 @@ semantics come from the graph (REQ-RELATIONSHIPS-1 to REQ-RELATIONSHIPS-4).
 Every emitted prose section gets a `contains` edge from its nearest emitted
 ancestor section, stored in the existing `edges` table. Graph expansion
 treats `contains` like `inherits` or `calls`: a hit on a section pulls its
-subsections in at score × 0.5 with `via` provenance. The code↔spec cross-link
-(code comments citing spec anchors → `specified-by` edges) is deliberately deferred to
-its own step; this decision only covers structure internal to the documents
-(REQ-RELATIONSHIPS-5).
+subsections in at score × 0.5 with `via` provenance. This decision only covers
+structure internal to the documents (REQ-RELATIONSHIPS-5); the code↔spec
+cross-link is D-PHUSE-45.
 
 ## D-PHUSE-22: Edges carry their source file
 
@@ -42,3 +41,29 @@ wrong data, found by the `--kind spec` export containing external nodes that
 must not exist (REQ-RELATIONSHIPS-6). Legacy databases without the `path` column are
 migrated by dropping the `edges` table; one `phuse index --full` run rebuilds
 it.
+
+## D-PHUSE-45: Citation comments become code-to-spec edges
+
+`implements:` (D-PHUSE-44) and `tests:` (D-PHUSE-43) comments yield `implements`
+and `tests` edges, stored in the existing `edges` table (no schema change),
+pointing from the symbol of the chunk that contains the definition line below
+the comment to the cited anchor (REQ-RELATIONSHIPS-7). The indexer scans each
+source file with `phuse.citations`; the innermost chunk containing the
+definition line owns the edge, a range `REQ-X-1 to REQ-X-3` expands to its
+members, and lines inside `phuse-fixture` regions are skipped (D-PHUSE-41).
+
+The target stays the anchor string, not a heading-path symbol. Resolution
+happens at read time through `chunk_aliases` (D-PHUSE-17): `Store.neighbors`
+also matches `implements`/`tests` edges whose target is an alias of the hit
+chunk, and `chunks_for_symbol` already falls back to aliases. A renamed heading
+or a spec indexed later therefore needs no re-extraction. The GraphML export
+resolves these targets through aliases and drops an unresolved one instead of
+emitting an external node (REQ-RELATIONSHIPS-6).
+
+Citations never reach the embedding or the full-text index: anchors would pull
+a chunk's vector towards its requirement and away from what the code does, and
+would make `phuse q chunk` rank by citations. The Python chunker already drops
+`#` comments (REQ-CHUNKING-9). The C++ chunker removes citation lines from the
+doc comment and keeps the explanatory lines (REQ-CHUNKING-13), so existing
+indexes need no rebuild. A citation comment inside a C++ class body stays in
+that class chunk's text, as any body comment does.

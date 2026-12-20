@@ -69,3 +69,8 @@ decorator MUST NOT change the definition's symbol.
 The Python chunker MUST extract the edge relations of REQ-RELATIONSHIPS-1 that the
 syntax carries: `inherits` (base classes), `calls` (callee names), `uses`
 (referenced names in function bodies).
+
+### REQ-CHUNKING-13: C++ citation comments
+The C++ chunker MUST omit comment lines that carry an `implements:` or `tests:`
+marker from a chunk's doc comment. Other lines of the same comment block MUST
+stay attached (REQ-CHUNKING-2).

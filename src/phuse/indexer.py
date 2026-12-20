@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from .chunker import chunk_source
+from .citations import CITATION_RELS, citation_edges
 from .prose import chunk_markdown
 from .store import Store
 
@@ -60,6 +61,7 @@ class Indexer:
         self.store = store
         self.embedder = embedder
 
+    # implements: REQ-RELATIONSHIPS-7, D-PHUSE-45
     def index(self, repo: Path, full: bool = False, progress=None) -> dict:
         repo = repo.resolve()
         files = collect_files(repo)
@@ -81,6 +83,9 @@ class Indexer:
                 result = chunk_markdown(rel, data.decode("utf-8", errors="replace"))
             else:
                 result = chunk_source(rel, data)
+                result.edges = result.edges + citation_edges(
+                    data.decode("utf-8", errors="replace"), result.chunks
+                )
             parsed.append((rel, sha, result))
 
         type_map = self.store.known_types()
@@ -93,6 +98,9 @@ class Indexer:
                         bucket.append(chunk.symbol)
             edges = []
             for src, dst, edge_rel in result.edges:
+                if edge_rel in CITATION_RELS:
+                    edges.append((src, dst, edge_rel))
+                    continue
                 candidates = type_map.get(dst, [])[:2]
                 if candidates:
                     edges.extend((src, c, edge_rel) for c in candidates)
