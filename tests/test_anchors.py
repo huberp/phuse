@@ -20,7 +20,9 @@ def _load_script():
 def _write(tmp_path, rel, text):
     p = tmp_path / rel
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(text)
+    # newline="\n" keeps the written bytes identical on every platform;
+    # the default would translate "\r\n" to "\r\r\n" on Windows
+    p.write_text(text, newline="\n")
     return p
 
 

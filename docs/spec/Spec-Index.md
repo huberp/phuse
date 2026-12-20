@@ -26,6 +26,7 @@ owns one `S-<SLUG>-<NN>` section.
 | [embeddings.md](embeddings.md) | S-EMBEDDINGS-1 | Embeddings (REQ-EMBEDDINGS-1 to 3) |
 | [robustness.md](robustness.md) | S-ROBUSTNESS-1 | Robustness (REQ-ROBUSTNESS-1 to 2) |
 | [graph-export.md](graph-export.md) | S-GRAPHEXPORT-1 | Graph export, file nodes and PCA layout (REQ-GRAPHEXPORT-1 to 30) |
+| [graph-clustering.md](graph-clustering.md) | S-GRAPHCLUSTERING-1 | Graph clustering layout (REQ-GRAPHCLUSTERING-1 to 14) |
 | [model-selection.md](model-selection.md) | S-MODELSELECTION-1 | Model selection (REQ-MODELSELECTION-1 to 5) |
 | [agent-tool.md](agent-tool.md) | S-AGENTTOOL-1 | Agent tool surface (REQ-AGENTTOOL-1 to 7) |
 

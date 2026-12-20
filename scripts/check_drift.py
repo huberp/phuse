@@ -72,7 +72,8 @@ def design_files():
 
 
 def markdown_files():
-    return sorted(path for path in REPO.rglob("*.md") if ".git" not in path.parts)
+    return sorted(path for path in REPO.rglob("*.md")
+                  if ".git" not in path.parts and ".venv" not in path.parts)
 
 
 def check_markdown_links():

@@ -58,6 +58,8 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-43 | `tests:` comments above test definitions bind tests to REQ/D anchors; the drift check ties them to matrix rows both ways | REQ-SCOPE-2 |
 | D-PHUSE-44 | `implements:` comments above code definitions bind code to REQ/D anchors; `scripts/report_coverage.py` reports gaps without failing | REQ-SCOPE-2 |
 | D-PHUSE-45 | Citation comments become `implements`/`tests` edges to anchors; never embedded | REQ-RELATIONSHIPS-7, REQ-CHUNKING-13 |
+| D-PHUSE-46 | Cluster hierarchy via scipy as a base dependency: condensed cosine `pdist`, average `linkage`, `maxclust` cut into at most 6 clusters | REQ-GRAPHCLUSTERING-2 to REQ-GRAPHCLUSTERING-6, REQ-GRAPHCLUSTERING-12 |
+| D-PHUSE-47 | Clustering layout reuses the PCA coordinate machinery and adds the `phuse_cluster` int node key with sentinel 0 | REQ-GRAPHCLUSTERING-1, REQ-GRAPHCLUSTERING-7 to REQ-GRAPHCLUSTERING-14 |
 
 ## Files
 
@@ -72,6 +74,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | [model-selection.md](model-selection.md) | Model Selection | S-MODELSELECTION-1 |
 | [robustness.md](robustness.md) | Robustness | S-ROBUSTNESS-1 |
 | [graph-export.md](graph-export.md) | Graph Export | S-GRAPHEXPORT-1 |
+| [graph-clustering.md](graph-clustering.md) | Graph Clustering | S-GRAPHCLUSTERING-1 |
 | [prose.md](prose.md) | Prose & Anchors | S-PROSE-1 |
 | [correction.md](correction.md) | Query Correction | S-CORRECTION-1 |
 | [agent-tool.md](agent-tool.md) | Agent Tool | S-AGENTTOOL-1 |

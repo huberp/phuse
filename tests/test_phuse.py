@@ -487,6 +487,163 @@ def test_graphml_pca_layout_has_no_side_effects(tmp_path: Path, store: Store):
     assert after_corrections == before_corrections
 
 
+CLUSTERING_ANGLES = [91.753, 100.233, 109.092, 160.227, 181.637, 199.259,
+                     223.985, 285.358, 356.026, 358.38]
+
+
+def _clustering_vectors():
+    import math
+
+    return [[math.cos(math.radians(angle)), math.sin(math.radians(angle))]
+            for angle in CLUSTERING_ANGLES]
+
+
+def _expected_cluster_labels(method):
+    from scipy.cluster.hierarchy import fcluster, linkage
+    from scipy.spatial.distance import pdist
+
+    distances = pdist(_clustering_vectors(), metric="cosine")
+    return fcluster(linkage(distances, method=method), t=6,
+                    criterion="maxclust").tolist()
+
+
+@pytest.fixture()
+def clustering_store(tmp_path: Path) -> Store:
+    store = Store(tmp_path / "clustering.db")
+    for index, vector in enumerate(_clustering_vectors(), start=1):
+        kind = "function" if index <= 5 else "section"
+        path = "a.cpp" if index <= 5 else "b.cpp"
+        _insert_layout_chunk(store, index, f"sym{index}", path, vector, kind)
+    store.conn.commit()
+    return store
+
+
+# tests: REQ-GRAPHCLUSTERING-3
+def test_graphml_clustering_distances_are_unique_pairs(layout_store: Store):
+    from phuse.graph import _condensed_cosine_distances, _embedding_rows
+
+    rows = _embedding_rows(layout_store)
+    distances = _condensed_cosine_distances(rows)
+    # vectors [1, 0], [0, 2], [-1, 0], [0, -2]: exactly one cosine distance
+    # per pair i < j in row-major order, without diagonal or duplicates
+    assert len(distances) == 4 * 3 // 2
+    assert distances.tolist() == pytest.approx([1.0, 2.0, 1.0, 1.0, 2.0, 1.0])
+
+
+# tests: REQ-GRAPHCLUSTERING-4, REQ-GRAPHCLUSTERING-5
+def test_graphml_clustering_average_linkage_cut(clustering_store: Store):
+    from phuse.graph import _cluster_ids
+
+    expected = _expected_cluster_labels("average")
+    # fixture sensitivity: the maxclust cut distinguishes average linkage
+    # from single and complete linkage
+    assert expected != _expected_cluster_labels("single")
+    assert expected != _expected_cluster_labels("complete")
+    assert len(set(expected)) <= 6
+    assert _cluster_ids(clustering_store) == {
+        index: int(label) for index, label in enumerate(expected, start=1)}
+
+
+# tests: REQ-GRAPHCLUSTERING-1, REQ-GRAPHCLUSTERING-5, REQ-GRAPHCLUSTERING-6, REQ-GRAPHCLUSTERING-7, REQ-GRAPHCLUSTERING-8, REQ-GRAPHCLUSTERING-9
+def test_graphml_clustering_layout_attributes(tmp_path: Path, layout_store: Store):
+    import xml.etree.ElementTree as ET
+
+    from phuse.graph import export_graphml
+
+    plain = tmp_path / "plain.graphml"
+    export_graphml(layout_store, plain)
+    assert all("n_cluster" not in data for data in _graphml_nodes(plain).values())
+
+    out = tmp_path / "clustering.graphml"
+    export_graphml(layout_store, out, layout="clustering")
+    root = ET.parse(out).getroot()
+    keys = {key.get("id"): key for key in root.findall(f"{GRAPHML_NS}key")}
+    assert keys["n_cluster"].get("attr.name") == "phuse_cluster"
+    assert keys["n_cluster"].get("attr.type") == "int"
+    nodes = _graphml_nodes(out)
+    assert all("n_cluster" in data for data in nodes.values())
+    chunk_values = [int(nodes[str(cid)]["n_cluster"]) for cid in (1, 2, 3, 4)]
+    assert all(value >= 1 for value in chunk_values)
+    assert len(set(chunk_values)) <= 6
+    for node_id, data in nodes.items():
+        if not node_id.isdigit():
+            assert data["n_cluster"] == "0"
+
+
+# tests: REQ-GRAPHCLUSTERING-2
+def test_graphml_clustering_fit_ignores_kind_filter(tmp_path: Path,
+                                                    clustering_store: Store):
+    from phuse.graph import export_graphml
+
+    full = tmp_path / "full.graphml"
+    spec = tmp_path / "spec.graphml"
+    export_graphml(clustering_store, full, layout="clustering")
+    export_graphml(clustering_store, spec, kind="spec", layout="clustering")
+    full_nodes = _graphml_nodes(full)
+    spec_nodes = _graphml_nodes(spec)
+    for cid in range(6, 11):
+        assert str(cid) in spec_nodes
+        assert spec_nodes[str(cid)]["n_cluster"] == full_nodes[str(cid)]["n_cluster"]
+
+
+# tests: REQ-GRAPHCLUSTERING-10
+def test_graphml_clustering_coordinates_match_pca(tmp_path: Path, layout_store: Store):
+    from phuse.graph import export_graphml
+
+    pca = tmp_path / "pca.graphml"
+    clustering = tmp_path / "clustering.graphml"
+    export_graphml(layout_store, pca, layout="pca")
+    export_graphml(layout_store, clustering, layout="clustering")
+    pca_nodes = _graphml_nodes(pca)
+    clustering_nodes = _graphml_nodes(clustering)
+    assert set(pca_nodes) == set(clustering_nodes)
+    for node_id, data in clustering_nodes.items():
+        assert "n_x" in data and "n_y" in data
+        assert _coordinates(clustering_nodes, node_id) == pytest.approx(
+            _coordinates(pca_nodes, node_id))
+
+
+# tests: REQ-GRAPHCLUSTERING-11
+def test_graphml_clustering_degenerate_input(tmp_path: Path):
+    from phuse.graph import export_graphml
+
+    store = Store(tmp_path / "degenerate.db")
+    _insert_layout_chunk(store, 1, "only", "a.cpp", [1, 0])
+    store.conn.commit()
+    out = tmp_path / "degenerate.graphml"
+    export_graphml(store, out, layout="clustering")
+    nodes = _graphml_nodes(out)
+    assert nodes["1"]["n_cluster"] == "0"
+    assert _coordinates(nodes, "1") == pytest.approx((0, 0))
+    assert _coordinates(nodes, "file::a.cpp") == pytest.approx((1, 0))
+
+
+# tests: REQ-GRAPHCLUSTERING-12
+def test_graphml_clustering_reproducible(tmp_path: Path, clustering_store: Store):
+    from phuse.graph import export_graphml
+
+    first = tmp_path / "first.graphml"
+    second = tmp_path / "second.graphml"
+    export_graphml(clustering_store, first, layout="clustering")
+    export_graphml(clustering_store, second, layout="clustering")
+    assert _graphml_nodes(first) == _graphml_nodes(second)
+
+
+# tests: REQ-GRAPHCLUSTERING-13, REQ-GRAPHCLUSTERING-14
+def test_graphml_clustering_no_side_effects(tmp_path: Path, store: Store):
+    from phuse.graph import export_graphml
+
+    before_dump = list(store.conn.iterdump())
+    before_results, before_corrections = search(
+        store, HashEmbedder(), "serialization", k=20, min_sim=0)
+    export_graphml(store, tmp_path / "clustering.graphml", layout="clustering")
+    after_results, after_corrections = search(
+        store, HashEmbedder(), "serialization", k=20, min_sim=0)
+    assert list(store.conn.iterdump()) == before_dump
+    assert after_results == before_results
+    assert after_corrections == before_corrections
+
+
 # tests: REQ-GRAPHEXPORT-1, REQ-GRAPHEXPORT-2, REQ-GRAPHEXPORT-13, REQ-GRAPHEXPORT-14
 def test_graphml_export(tmp_path: Path, store: Store):
     import xml.etree.ElementTree as ET

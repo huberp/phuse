@@ -23,7 +23,9 @@ that touches the network (REQ-SCOPE-1).
 requires the `REQ-<SLUG>-1 to N` range of each row in the Spec-Index section
 table to equal the number of requirements the owning spec file defines. A
 requirement without a test is `n/t` with a reason or a failing CI run; the
-range cannot go stale silently (REQ-SCOPE-2). Risk: a requirement added in a
+range cannot go stale silently (REQ-SCOPE-2). The markdown-link scan reads
+repository files only: a dependency environment (`.venv`) inside the
+repository root is excluded from the scan. Risk: a requirement added in a
 change needs its test row in the same change; the test-first rule of
 `AGENTS.md` already requires that order.
 
@@ -36,7 +38,9 @@ comment line `# phuse-fixture: begin` and a comment line
 `# phuse-fixture: end`, are exempt: they hold deliberately fake anchors in
 test inputs. The same filter (`numbered_lines` in
 `scripts/spec_driven_profile.py`) feeds the `tests:` and `implements:` binding
-scans of `check_drift.py` and `report_coverage.py`. Marker text outside a comment line never opens a block. The
+scans of `check_drift.py` and `report_coverage.py`. Marker text outside a comment line never opens a block. Error
+messages carry POSIX path separators, so diagnostics stay identical on every
+platform. The
 `tests:` comment form is required by D-PHUSE-43. The citation form
 `implements: <anchors>` (code comment, D-PHUSE-44) binds code to requirements;
 this decision recognizes any anchor mention in code and does not require the
