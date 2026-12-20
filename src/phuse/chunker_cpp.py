@@ -268,7 +268,7 @@ class _FileChunker:
             n_lines = sum(p.count("\n") + 1 for p in part)
             self._append_chunk(Chunk(
                 path=self.path, line_start=line, line_end=line + n_lines - 1,
-                kind=f"function-part", symbol=f"{symbol}#{i}/{len(parts)}",
+                kind="function-part", symbol=f"{symbol}#{i}/{len(parts)}",
                 context=list(qual), signature=sig, doc_comment=doc if i == 1 else "", text=text,
             ))
             line += n_lines

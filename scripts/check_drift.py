@@ -5,6 +5,9 @@ Enforces cross-document consistency that the anchor check cannot see:
 - Every test-matrix row ID is a defined `REQ-<SLUG>-<NN>` anchor.
 - Every `REQ-<SLUG>-<NN>` definition in `docs/spec/` has a test-matrix row.
 - Every row's Section cell is the owning spec section of that row's requirement.
+- No row has status `todo` (D-PHUSE-40).
+- Every row's REQ range in the `docs/spec/Spec-Index.md` section table equals
+  the requirement count of the owning spec file (D-PHUSE-40).
 - Every row with status `done` names at least one test function that exists in
   `tests/`.
 - Every `S`/`REQ` definition uses its spec file's frontmatter slug, and every
@@ -142,6 +145,24 @@ def matrix_rows():
     return rows
 
 
+def check_spec_index_ranges(s_defs, req_defs, spec_index):
+    errors = []
+    for section, rel in s_defs.items():
+        count = sum(1 for req_id, owner in req_defs.items() if owner == rel)
+        row = re.search(rf"\| {section} \|[^|]*\(REQ-[A-Z][A-Z0-9]+-1 to (\d+)\)", spec_index)
+        if row is None:
+            if count:
+                errors.append(
+                    f"docs/spec/Spec-Index.md: row {section} has no 'REQ-<SLUG>-1 to {count}' range"
+                )
+        elif int(row.group(1)) != count:
+            errors.append(
+                f"docs/spec/Spec-Index.md: row {section} lists {row.group(1)} requirements, "
+                f"{rel} defines {count}"
+            )
+    return errors
+
+
 def check(req_defs, s_defs, owning_section, d_defs):
     errors = []
     rows = matrix_rows()
@@ -158,6 +179,8 @@ def check(req_defs, s_defs, owning_section, d_defs):
             )
         if section and section not in s_defs:
             errors.append(f"test-matrix row {req_id}: section {section} is not defined")
+        if status == "todo":
+            errors.append(f"test-matrix row {req_id}: status todo is not allowed")
         if status == "done":
             names = test_names(tests)
             if not names:
@@ -182,6 +205,8 @@ def check(req_defs, s_defs, owning_section, d_defs):
     for anchor in s_defs:
         if not re.search(rf"\| {anchor} \|", spec_index):
             errors.append(f"docs/spec/Spec-Index.md: section index misses {anchor}")
+
+    errors += check_spec_index_ranges(s_defs, req_defs, spec_index)
 
     for match in re.finditer(r"^\| \[[^]]+\]\([^)]+\) \| [^|]+ \| (S-[A-Z][A-Z0-9]+-\d+) \|", index, re.M):
         if match.group(1) not in s_defs:

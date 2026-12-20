@@ -55,7 +55,7 @@ def search(query: str, k: int = 10, kind: str | None = None,
 
 @mcp.tool(description=(
     "Look up a code or spec symbol by name, exact or fuzzy, including spec anchors like "
-    "REQ-XXX-1. score is rank-relative; sim is the absolute cosine similarity. "
+    "REQ-XXX-1. score is rank-relative; sim is the absolute cosine similarity. "  # phuse-fixture
     "No-hits means not found — check the spelling or use the search tool."
 ))
 def symbol(name: str, refresh: bool = True, repo: str | None = None) -> str:

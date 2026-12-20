@@ -52,6 +52,9 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-37 | GraphML-only file nodes derived from exported chunk paths; `chunk-of` edges obey the relation filter and never enter the store or query | REQ-GRAPHEXPORT-5, REQ-GRAPHEXPORT-13 to REQ-GRAPHEXPORT-16 |
 | D-PHUSE-38 | Export-only NumPy PCA projection with deterministic centroid and grid layout; no store or query changes | REQ-GRAPHEXPORT-17 to REQ-GRAPHEXPORT-30 |
 | D-PHUSE-39 | Anchor-heading prose sections always get their own chunk; the 200-character merge applies only to sections without an anchor in their heading | REQ-PROSE-2 |
+| D-PHUSE-40 | Drift gates: no `todo` matrix rows; Spec-Index requirement ranges equal the spec file count | REQ-SCOPE-2 |
+| D-PHUSE-41 | Anchor references in `src/`, `tests/`, `scripts/` resolve; `phuse-fixture` markers exempt fake anchors | REQ-SCOPE-2 |
+| D-PHUSE-42 | `ruff check` with rules E and F (E501 ignored) in CI | REQ-SCOPE-2 |
 
 ## Files
 

@@ -70,3 +70,13 @@ a one-time model download and CPU inference latency; a cloud reranker is
 usually priced per 1,000 documents. Parked until a small labeled query set can
 measure Recall@k, MRR, and latency for a local optional reranker over roughly
 20-50 fused candidates. This entry creates no requirement.
+
+## Parked: `implements:` and `tests:` citation syntax
+
+Code comments cite requirements and decisions as `implements: <anchors>`, test
+comments as `tests: <anchors>` (D-PHUSE-41 recognizes any anchor mention but
+requires neither form). Parked: require the forms, rewrite existing free-form
+citations in `src/` and `tests/`, bind each `done` test-matrix row to a test
+that cites its requirement, report requirements and decisions without a code
+citation, and extract the citations into `specified-by` edges (see the
+Code↔Spec cross-link entry above). Each is its own Spec -> Design -> Impl step.

@@ -2,6 +2,7 @@ import importlib.util
 import subprocess
 import sys
 from pathlib import Path
+# phuse-fixture: begin
 
 
 def _load_script():
@@ -111,3 +112,41 @@ def test_crlf_frontmatter_accepted(tmp_path, monkeypatch):
     anchors, errors = mod.collect_anchors(mod.scan_files())
     assert "S-ALPHA-1" in anchors
     assert not errors
+
+
+def _repo_with_anchor(tmp_path, monkeypatch, code):
+    mod = _load_script()
+    _write(tmp_path, "docs/spec/a.md", "---\nslug: ALPHA\n---\n\n## S-ALPHA-1: A\n\n### REQ-ALPHA-1: R\n")
+    _write(tmp_path, "src/m.py", code)
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    anchors, _ = mod.collect_anchors(mod.scan_files())
+    return mod, mod.collect_code_references(mod.code_files(), anchors)
+
+
+def test_code_reference_must_resolve(tmp_path, monkeypatch):
+    _, errors = _repo_with_anchor(
+        tmp_path, monkeypatch, "# implements: REQ-ALPHA-1\n# implements: REQ-NOSUCH-9\n"
+    )
+    assert [e for e in errors if "REQ-NOSUCH-9" in e and "src/m.py:2" in e]
+    assert not any("REQ-ALPHA-1" in e for e in errors)
+
+
+def test_fixture_markers_exempt_fake_anchors(tmp_path, monkeypatch):
+    code = (
+        "a = 'REQ-NOSUCH-1'  # phuse-fixture\n"
+        "# phuse-fixture: begin\n"
+        "b = 'REQ-NOSUCH-2'\n"
+        "# phuse-fixture: end\n"
+        "c = 'REQ-NOSUCH-3'\n"
+    )
+    _, errors = _repo_with_anchor(tmp_path, monkeypatch, code)
+    assert len(errors) == 1 and "REQ-NOSUCH-3" in errors[0]
+
+
+def test_marker_text_in_code_does_not_open_a_fixture_block(tmp_path, monkeypatch):
+    code = 'BEGIN = "phuse-fixture: begin"\nx = "REQ-NOSUCH-4"\n'
+    _, errors = _repo_with_anchor(tmp_path, monkeypatch, code)
+    assert len(errors) == 1 and "REQ-NOSUCH-4" in errors[0]
+
+
+# phuse-fixture: end

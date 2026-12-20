@@ -1,6 +1,6 @@
 # phuse — local-only semantic code search (Prototype)
 
-Semantic search over a C++ codebase, fully local: tree-sitter chunking,
+Semantic search over a C/C++ and Python codebase and its Markdown spec and design documents, fully local: tree-sitter chunking,
 optional ONNX embeddings, SQLite + FTS5 hybrid retrieval with graph expansion
 over class relationships. A CLI for indexing and queries, plus a library layer
 (`phuse.store`, `phuse.indexer`, `phuse.query`) with no network service.
