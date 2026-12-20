@@ -34,7 +34,9 @@ change needs its test row in the same change; the test-first rule of
 (REQ-SCOPE-2). A line carrying `phuse-fixture`, and the lines between a
 comment line `# phuse-fixture: begin` and a comment line
 `# phuse-fixture: end`, are exempt: they hold deliberately fake anchors in
-test inputs. Marker text outside a comment line never opens a block. The
+test inputs. The same filter (`numbered_lines` in
+`scripts/spec_driven_profile.py`) feeds the `tests:` and `implements:` binding
+scans of `check_drift.py` and `report_coverage.py`. Marker text outside a comment line never opens a block. The
 `tests:` comment form is required by D-PHUSE-43. The citation form
 `implements: <anchors>` (code comment, D-PHUSE-44) binds code to requirements;
 this decision recognizes any anchor mention in code and does not require the

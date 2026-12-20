@@ -18,7 +18,8 @@ public:
 CPP_CITED = b"""
 /// Stores chunks.
 // implements: REQ-DEMO-1
-""" b"// tests: REQ-DEMO-2\n" b"""class ChunkStore {
+// tests: REQ-DEMO-2
+class ChunkStore {
 public:
     void put(int c);
 };
@@ -39,10 +40,14 @@ def store_chunks(items):
     return items
 """
 
-PY_TEST = (
-    "# tests: REQ-DEMO-2\ndef test_store_chunks():\n    assert True\n\n"
-    "# tests: REQ-DEMO-1, REQ-DEMO-2\ndef test_both():\n    assert True\n"
-)
+PY_TEST = """# tests: REQ-DEMO-2
+def test_store_chunks():
+    assert True
+
+# tests: REQ-DEMO-1, REQ-DEMO-2
+def test_both():
+    assert True
+"""
 
 
 def _repo(tmp_path: Path, files: dict[str, bytes | str]) -> Path:
