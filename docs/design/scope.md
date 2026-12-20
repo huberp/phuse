@@ -85,9 +85,9 @@ bound. Which lines are definitions comes from the `code_definition` regex in
 function-like lines). A multi-line decorator between comment and definition
 breaks the binding; the comment then sits on a nearby definition.
 
-`scripts/report_coverage.py` scans `src/` and prints JSON: requirements
+`scripts/report_coverage.py` scans `src/` and `scripts/` and prints JSON: requirements
 without an `implements:` citation (matrix rows with status `n/t` excluded),
 decisions without one, and per definition each decision whose Design-Index
 requirements the same definition does not also cite. It always exits 0: the
 first version is a warning, and flipping it to a CI gate is a later change.
-CI runs it as a step. The scan covers `src/` and `scripts/` (tests keep their own form, D-PHUSE-43).
+CI runs it as a step. Tests keep their own form (D-PHUSE-43).

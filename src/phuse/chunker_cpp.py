@@ -113,7 +113,7 @@ class _FileChunker:
     def _text(self, node) -> str:
         return _node_text(node)
 
-    # implements: REQ-CHUNKING-13, D-PHUSE-45
+    # implements: REQ-CHUNKING-2, REQ-CHUNKING-13, D-PHUSE-4, D-PHUSE-45
     def _flush_docs(self) -> str:
         docs = "\n".join(
             part for part in (strip_citation_lines(d) for d in self._pending_docs) if part
