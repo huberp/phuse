@@ -990,3 +990,21 @@ def test_legacy_store_without_foreign_keys_is_rebuilt(tmp_path):
     s = Store(db)
     assert s.conn.execute("PRAGMA foreign_key_list(chunks)").fetchall()
     assert s.conn.execute("SELECT COUNT(*) FROM files").fetchone()[0] == 0
+
+
+# tests: REQ-RELATIONSHIPS-2
+def test_ambiguous_edge_target_keeps_raw_text(tmp_path: Path):
+    source = b"""
+namespace audio { class Lane {}; }
+namespace ui { class Lane {}; }
+namespace audio { class Mixer { Lane lane_; }; }
+"""
+    repo = tmp_path / "repo"
+    (repo / "src").mkdir(parents=True)
+    (repo / "src" / "m.cpp").write_bytes(source)
+    db = Store(tmp_path / "index.db")
+    index_repo(repo, db, HashEmbedder(), full=True)
+    edges = set(db.conn.execute("SELECT src, dst FROM edges WHERE rel = 'has-a'"))
+    assert ("audio::Mixer", "Lane") in edges
+    assert not any(dst in ("audio::Lane", "ui::Lane") for src, dst in edges
+                   if src == "audio::Mixer")

@@ -101,11 +101,8 @@ class Indexer:
                 if edge_rel in CITATION_RELS:
                     edges.append((src, dst, edge_rel))
                     continue
-                candidates = type_map.get(dst, [])[:2]
-                if candidates:
-                    edges.extend((src, c, edge_rel) for c in candidates)
-                else:
-                    edges.append((src, dst, edge_rel))
+                candidates = type_map.get(dst, [])
+                edges.append((src, candidates[0] if len(candidates) == 1 else dst, edge_rel))
 
             all_texts = [c.embed_text for c in result.chunks]
             vectors = (
