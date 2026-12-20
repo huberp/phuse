@@ -45,6 +45,7 @@ def cli(args: list[str], repo: Path, db: Path) -> int:
     return main([*args, "--db", str(db), "--repo", str(repo)])
 
 
+# tests: REQ-SCOPE-1
 def test_cli_commands_run_without_network(no_network, offline_repo, tmp_path):
     db = tmp_path / "idx.db"
     assert cli(["index"], offline_repo, db) == 0
@@ -79,6 +80,7 @@ class CountingEmbedder:
         return HashEmbedder().embed_batch(texts)
 
 
+# tests: REQ-INDEXING-2
 def test_full_reindex_rebuilds_every_file(offline_repo, tmp_path):
     db = tmp_path / "idx.db"
     store = Store(db)
@@ -103,6 +105,7 @@ def test_full_reindex_rebuilds_every_file(offline_repo, tmp_path):
         store.close()
 
 
+# tests: REQ-INDEXING-3
 def test_deleted_file_removed_from_index(offline_repo, tmp_path):
     db = tmp_path / "idx.db"
     store = Store(db)

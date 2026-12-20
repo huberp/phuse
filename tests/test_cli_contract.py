@@ -59,6 +59,7 @@ def cli_repo(tmp_path: Path):
     return repo, db, home
 
 
+# tests: REQ-QUERY-2
 def test_q_json_output_contract(cli_repo):
     repo, db, home = cli_repo
     r = run_cli(repo, ["q", "ChunkStore", "--json", "--db", str(db), "--repo", str(repo)], home)
@@ -72,6 +73,7 @@ def test_q_json_output_contract(cli_repo):
         assert len(hit["snippet"]) <= 400
 
 
+# tests: REQ-QUERY-2
 def test_q_human_output_format(cli_repo):
     repo, db, home = cli_repo
     r = run_cli(repo, ["q", "ChunkStore", "--no-correct", "--no-expand",
@@ -83,6 +85,7 @@ def test_q_human_output_format(cli_repo):
         assert HIT_LINE_RE.match(ln), ln
 
 
+# tests: REQ-QUERY-4
 def test_exit_code_hit(cli_repo):
     repo, db, home = cli_repo
     r = run_cli(repo, ["sym", "ChunkStore", "--db", str(db), "--repo", str(repo)], home)
@@ -105,6 +108,7 @@ def test_exit_code_error(cli_repo, tmp_path):
     assert "error:" in r.stderr
 
 
+# tests: REQ-QUERY-5
 def test_json_machine_readable_without_tty(cli_repo):
     repo, db, home = cli_repo
     r = run_cli(repo, ["q", "semantic index over a codebase", "--json",
@@ -117,6 +121,7 @@ def test_json_machine_readable_without_tty(cli_repo):
     json.loads(s.stdout)
 
 
+# tests: REQ-EMBEDDINGS-3
 def test_hash_fallback_warns(cli_repo):
     repo, db, home = cli_repo
     r = run_cli(repo, ["q", "ChunkStore", "--db", str(db), "--repo", str(repo)], home)
@@ -124,6 +129,7 @@ def test_hash_fallback_warns(cli_repo):
     assert r.returncode in (0, 1), r.stderr
 
 
+# tests: REQ-EMBEDDINGS-3
 def test_strict_aborts_without_model(cli_repo):
     repo, db, home = cli_repo
     r = run_cli(repo, ["q", "ChunkStore", "--strict", "--db", str(db), "--repo", str(repo)], home)
@@ -131,6 +137,7 @@ def test_strict_aborts_without_model(cli_repo):
     assert "error: model not downloaded" in r.stderr
 
 
+# tests: REQ-ROBUSTNESS-1
 def test_store_wal_allows_concurrent_reader(tmp_path):
     db = tmp_path / "idx.db"
     s = Store(db)
@@ -156,6 +163,7 @@ class BoomEmbedder:
         raise RuntimeError("boom")
 
 
+# tests: REQ-ROBUSTNESS-2
 def test_index_failure_keeps_prior_state(cli_repo):
     repo, db, home = cli_repo
     store = Store(db)
@@ -173,6 +181,7 @@ def test_index_failure_keeps_prior_state(cli_repo):
         store.close()
 
 
+# tests: REQ-QUERY-7
 def test_results_carry_raw_cosine_sim(cli_repo):
     # REQ-QUERY-7: every result carries the raw cosine sim in --json and human output
     repo, db, home = cli_repo
@@ -191,6 +200,7 @@ def test_results_carry_raw_cosine_sim(cli_repo):
     assert HIT_LINE_RE.search(r.stdout)
 
 
+# tests: REQ-QUERY-8
 def test_fts_hits_bypass_min_sim(cli_repo):
     # REQ-QUERY-8: an FTS-matched result survives even a threshold above its cosine
     repo, db, home = cli_repo
@@ -200,6 +210,7 @@ def test_fts_hits_bypass_min_sim(cli_repo):
     assert "ChunkStore" in r.stdout
 
 
+# tests: REQ-QUERY-9
 def test_min_sim_filters_noise(cli_repo):
     # REQ-QUERY-9: vector-only noise below the default threshold -> rc 1; --min-sim 0 restores
     repo, db, home = cli_repo
@@ -211,6 +222,7 @@ def test_min_sim_filters_noise(cli_repo):
     assert r.returncode == 0, r.stdout + r.stderr
 
 
+# tests: REQ-GRAPHEXPORT-17
 def test_graph_pca_layout_option(cli_repo, tmp_path):
     repo, db, home = cli_repo
     out = tmp_path / "pca.graphml"

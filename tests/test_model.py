@@ -15,6 +15,7 @@ from phuse.embedder import (
 )
 
 
+# tests: REQ-EMBEDDINGS-1
 def test_default_model_contract():
     assert MODEL_NAME == "all-MiniLM-L6-v2"
     assert EMBED_DIM == 384
@@ -31,6 +32,7 @@ def test_model_present_requires_both_files(tmp_path):
     assert model_present(tmp_path)
 
 
+# tests: REQ-EMBEDDINGS-2
 def test_setup_skips_existing_files(tmp_path, monkeypatch):
     tok = tmp_path / "tokenizer.json"
     model = tmp_path / "model_quantized.onnx"
@@ -47,6 +49,7 @@ def test_setup_skips_existing_files(tmp_path, monkeypatch):
     assert model.read_bytes() == b"existing-weights"
 
 
+# tests: REQ-EMBEDDINGS-2
 def test_setup_downloads_missing_files(tmp_path, monkeypatch):
     def fake_download(url, target):
         target.write_bytes(b"fake-" + Path(url).name.encode())
@@ -58,6 +61,7 @@ def test_setup_downloads_missing_files(tmp_path, monkeypatch):
     assert model_present(d)
 
 
+# tests: REQ-EMBEDDINGS-1
 def test_real_model_is_minilm_384_normalized():
     pytest.importorskip("onnxruntime")
     pytest.importorskip("tokenizers")
@@ -75,6 +79,7 @@ def _fake_download(url, target):
     target.write_bytes(b"fake-" + Path(url).name.encode())
 
 
+# tests: REQ-MODELSELECTION-1
 def test_model_registry_contains_defaults():
     # REQ-MODELSELECTION-1: registry maps name to files, dimension, query prefix
     reg = embedder.MODEL_REGISTRY
@@ -88,6 +93,7 @@ def test_model_registry_contains_defaults():
     assert not reg["all-MiniLM-L6-v2"]["query_prefix"]
 
 
+# tests: REQ-MODELSELECTION-2
 def test_default_model_unchanged(tmp_path, monkeypatch):
     # REQ-MODELSELECTION-2: no config -> default model, hash fallback, dim 384
     monkeypatch.setenv("HOME", str(tmp_path))
@@ -97,6 +103,7 @@ def test_default_model_unchanged(tmp_path, monkeypatch):
     assert emb.dim == 384
 
 
+# tests: REQ-MODELSELECTION-3
 def test_setup_model_by_name(tmp_path, monkeypatch, capsys):
     # REQ-MODELSELECTION-3: setup --model downloads under <name>/; unknown name -> rc 2 + names
     monkeypatch.setenv("HOME", str(tmp_path))
@@ -113,6 +120,7 @@ def test_setup_model_by_name(tmp_path, monkeypatch, capsys):
     assert "bge-small-en-v1.5" in err and "all-MiniLM-L6-v2" in err
 
 
+# tests: REQ-MODELSELECTION-4
 def test_selected_model_persists(tmp_path, monkeypatch):
     # REQ-MODELSELECTION-4: selection survives across invocations
     monkeypatch.setenv("HOME", str(tmp_path))
@@ -140,6 +148,7 @@ class _FakeEmb:
         return self.embed_batch(texts)
 
 
+# tests: REQ-MODELSELECTION-5
 def test_store_rejects_foreign_model_vectors(tmp_path, monkeypatch, capsys):
     # REQ-MODELSELECTION-5: mismatch -> rc 2 + rebuild instruction; --full rebinds
     import phuse.cli as cli

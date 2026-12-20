@@ -71,12 +71,23 @@ usually priced per 1,000 documents. Parked until a small labeled query set can
 measure Recall@k, MRR, and latency for a local optional reranker over roughly
 20-50 fused candidates. This entry creates no requirement.
 
-## Parked: `implements:` and `tests:` citation syntax
+## Parked: `implements:` citation syntax
 
-Code comments cite requirements and decisions as `implements: <anchors>`, test
-comments as `tests: <anchors>` (D-PHUSE-41 recognizes any anchor mention but
-requires neither form). Parked: require the forms, rewrite existing free-form
-citations in `src/` and `tests/`, bind each `done` test-matrix row to a test
-that cites its requirement, report requirements and decisions without a code
-citation, and extract the citations into `specified-by` edges (see the
+`tests:` comments shipped with D-PHUSE-43. Still parked: code comments cite
+requirements and decisions as `implements: <anchors>` (D-PHUSE-41 recognizes
+any anchor mention but requires no form). Parked: introduce the form together
+with a report of requirements and decisions without a code citation, rewrite
+the free-form citations in `src/`, attach preceding `#` comments to Python
+chunks (today only docstrings attach; REQ-CHUNKING-9) so the comments are
+indexed, and extract the citations into `specified-by` edges (see the
 Code↔Spec cross-link entry above). Each is its own Spec -> Design -> Impl step.
+
+## Parked: C++ test names in the test matrix
+
+D-PHUSE-43 binds `tests:` comments above GoogleTest macros (`Suite.Case`), but
+the test-matrix Test column and `check_drift.py` still extract Python
+identifiers (`test_names`), so the two-way matrix check covers Python tests
+only. Trigger: the first C++ test suite in a project using this tooling. Work:
+accept `Suite.Case` names in the matrix, resolve them against the
+`test_definition` bindings, and add a C++ fixture to the drift tests. Tracked
+in huberp/phuse#50.

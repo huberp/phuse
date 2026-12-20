@@ -35,13 +35,36 @@ change needs its test row in the same change; the test-first rule of
 comment line `# phuse-fixture: begin` and a comment line
 `# phuse-fixture: end`, are exempt: they hold deliberately fake anchors in
 test inputs. Marker text outside a comment line never opens a block. The
-citation forms `implements: <anchors>` (code comment) and `tests: <anchors>`
-(test comment) are the intended syntax for binding code and tests to
-requirements; this decision recognizes any mention and does not require the
-forms. Requiring them is parked in [FOR_LATER.md](../FOR_LATER.md).
+`tests:` comment form is required by D-PHUSE-43. The citation form
+`implements: <anchors>` (code comment) is the intended syntax for binding code
+to requirements; this decision recognizes any anchor mention in code and does
+not require the form. Requiring it is parked in
+[FOR_LATER.md](../FOR_LATER.md).
 
 ## D-PHUSE-42: Ruff lint in CI
 
 CI runs `ruff check .` with rule sets `E` and `F` and `E501` ignored
 (REQ-SCOPE-2). Line length is not enforced because the code base already holds
 long lines and a reflow would touch unrelated code. `ruff` is a `dev` extra.
+
+## D-PHUSE-43: `tests:` comments bind tests to requirements
+
+A test declares the requirements it covers in a comment directly above its
+definition: `tests: REQ-<SLUG>-<NN>, D-PHUSE-<NN>` after any comment opener
+(`#`, `//`, `/*`, `*`), with decorator lines allowed between comment and
+definition (REQ-SCOPE-2). The comment lists REQ and decision anchors,
+comma-separated; a section anchor, free text, or a comment not directly above
+a test definition fails `scripts/check_drift.py`. The check matches text; it
+does not use the chunkers, so the Python chunker's treatment of `#` comments
+(only docstrings attach) and the index stay unchanged. Which lines are test
+definitions comes from the `test_definition` regex in
+`.spec-driven/profile.yaml` (Python `def test_*`, GoogleTest `TEST`, `TEST_F`,
+`TEST_P`, `TYPED_TEST` named `Suite.Case`). The drift check ties comments and
+matrix both ways: every test a `done` row names carries a `tests:` comment
+naming the row's REQ, and every REQ in a `tests:` comment has that test in
+its `done` row. Decision anchors in `tests:` comments only have to resolve
+(D-PHUSE-41). Matrix test names are still extracted as Python identifiers, so
+the two-way check covers Python tests only until a C++ project needs matrix
+names of the form `Suite.Case`. Risk: a comment above a Python test is not
+indexed with the test chunk, so `phuse` queries do not yet see it; attaching
+it is parked for the `specified-by` edge step in [FOR_LATER.md](../FOR_LATER.md).
