@@ -81,3 +81,13 @@ the free-form citations in `src/`, attach preceding `#` comments to Python
 chunks (today only docstrings attach; REQ-CHUNKING-9) so the comments are
 indexed, and extract the citations into `specified-by` edges (see the
 Code↔Spec cross-link entry above). Each is its own Spec -> Design -> Impl step.
+
+## Parked: C++ test names in the test matrix
+
+D-PHUSE-43 binds `tests:` comments above GoogleTest macros (`Suite.Case`), but
+the test-matrix Test column and `check_drift.py` still extract Python
+identifiers (`test_names`), so the two-way matrix check covers Python tests
+only. Trigger: the first C++ test suite in a project using this tooling. Work:
+accept `Suite.Case` names in the matrix, resolve them against the
+`test_definition` bindings, and add a C++ fixture to the drift tests. Tracked
+in huberp/phuse#50.
