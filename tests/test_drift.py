@@ -108,3 +108,15 @@ def test_matrix_rows_and_bindings_must_agree_both_ways():
     extra = mod.check_test_bindings(rows, {**ok, "test_c": {"REQ-XY-1"}})
     assert len(extra) == 1 and "test_c" in extra[0]
 # phuse-fixture: end
+
+
+def test_markdown_scan_skips_the_science_directory(tmp_path, monkeypatch):
+    mod = _load_script()
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "broken.md").write_text("[x](missing.md)\n")
+    (tmp_path / "science").mkdir()
+    (tmp_path / "science" / "broken.md").write_text("[x](missing.md)\n")
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    errors = mod.check_markdown_links()
+    assert any("docs" in e and "broken.md" in e for e in errors)
+    assert not any("science" in e for e in errors)

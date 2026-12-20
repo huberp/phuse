@@ -24,8 +24,8 @@ requires the `REQ-<SLUG>-1 to N` range of each row in the Spec-Index section
 table to equal the number of requirements the owning spec file defines. A
 requirement without a test is `n/t` with a reason or a failing CI run; the
 range cannot go stale silently (REQ-SCOPE-2). The markdown-link scan reads
-repository files only: a dependency environment (`.venv`) inside the
-repository root is excluded from the scan. Risk: a requirement added in a
+repository files only: a dependency environment (`.venv`) and the exploratory
+`science/` directory are excluded from the scan. Risk: a requirement added in a
 change needs its test row in the same change; the test-first rule of
 `AGENTS.md` already requires that order.
 
