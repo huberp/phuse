@@ -27,7 +27,7 @@ from check_drift import (
     matrix_rows,
     read,
 )
-from spec_driven_profile import REPO
+from spec_driven_profile import REPO, numbered_lines
 
 CODE_ROOTS = ["src", "scripts"]
 CODE_DEFINITION_RE = re.compile(PROFILE["code_definition"])
@@ -75,7 +75,7 @@ def collect_implements(files):
     errors = []
     for path, text in files.items():
         pending = []
-        for lineno, line in enumerate(text.splitlines(), start=1):
+        for lineno, line in numbered_lines(text):
             marker = IMPLEMENTS_RE.match(line)
             if marker:
                 pending.append((lineno, marker.group(1)))

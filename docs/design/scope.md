@@ -34,7 +34,9 @@ change needs its test row in the same change; the test-first rule of
 (REQ-SCOPE-2). A line carrying `phuse-fixture`, and the lines between a
 comment line `# phuse-fixture: begin` and a comment line
 `# phuse-fixture: end`, are exempt: they hold deliberately fake anchors in
-test inputs. Marker text outside a comment line never opens a block. The
+test inputs. The same filter (`numbered_lines` in
+`scripts/spec_driven_profile.py`) feeds the `tests:` and `implements:` binding
+scans of `check_drift.py` and `report_coverage.py`. Marker text outside a comment line never opens a block. The
 `tests:` comment form is required by D-PHUSE-43. The citation form
 `implements: <anchors>` (code comment, D-PHUSE-44) binds code to requirements;
 this decision recognizes any anchor mention in code and does not require the
@@ -65,8 +67,8 @@ its `done` row. Decision anchors in `tests:` comments only have to resolve
 (D-PHUSE-41). Matrix test names are still extracted as Python identifiers, so
 the two-way check covers Python tests only until a C++ project needs matrix
 names of the form `Suite.Case`. Risk: a comment above a Python test is not
-indexed with the test chunk, so `phuse` queries do not yet see it; attaching
-it is parked for the `specified-by` edge step in [FOR_LATER.md](../FOR_LATER.md).
+indexed with the test chunk; its anchors reach queries as `tests` edges
+(D-PHUSE-45).
 
 ## D-PHUSE-44: `implements:` comments and a non-failing coverage report
 

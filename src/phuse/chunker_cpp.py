@@ -11,6 +11,7 @@ from .chunker import (
     _line_windows,
     _node_text,
 )
+from .citations import strip_citation_lines
 
 PARSER = None
 
@@ -112,9 +113,11 @@ class _FileChunker:
     def _text(self, node) -> str:
         return _node_text(node)
 
-    # implements: REQ-CHUNKING-2, D-PHUSE-4
+    # implements: REQ-CHUNKING-13, D-PHUSE-45
     def _flush_docs(self) -> str:
-        docs = "\n".join(self._pending_docs)
+        docs = "\n".join(
+            part for part in (strip_citation_lines(d) for d in self._pending_docs) if part
+        )
         self._pending_docs = []
         return docs
 
@@ -207,7 +210,7 @@ class _FileChunker:
                 break
         if base_clause is not None:
             for base in self._descendants_of_types(base_clause, {"type_identifier"}):
-                self.edges.append((symbol, self._text(base), "inherits"))
+                self.edges.append((symbol, self._type_name(base), "inherits"))
         if body is not None:
             for member in body.named_children:
                 mt = member.type
@@ -219,7 +222,7 @@ class _FileChunker:
                     self._emit(member, "enum", qual)
                 elif mt == "field_declaration":
                     for tid in self._descendants_of_types(member, {"type_identifier"}):
-                        self.edges.append((symbol, self._text(tid), "has-a"))
+                        self.edges.append((symbol, self._type_name(tid), "has-a"))
                 elif mt in ("access_specifier", "comment", "preproc_def", "preproc_function_def"):
                     self._walk(member, qual)
                 else:
@@ -301,6 +304,18 @@ class _FileChunker:
         first_line = self._text(node).splitlines()[0] if self._text(node) else ""
         return first_line[:200]
 
+    def _type_name(self, node) -> str:
+        """Text of a type identifier, widened to the qualified name it ends
+        (`audio::Lane`, leading `::` dropped), so the indexer can resolve it exactly."""
+        while True:
+            parent = node.parent
+            name = parent.child_by_field_name("name") if parent is not None else None
+            if parent is None or parent.type != "qualified_identifier" or name is None \
+                    or name.id != node.id:
+                break
+            node = parent
+        return self._text(node).removeprefix("::")
+
     def _descendants_of_types(self, node, types: set[str]):
         stack = [node]
         while stack:
@@ -315,7 +330,7 @@ class _FileChunker:
         while stack:
             n = stack.pop()
             if n.type == "type_identifier":
-                self.edges.append((symbol, self._text(n), "uses"))
+                self.edges.append((symbol, self._type_name(n), "uses"))
             elif n.type == "call_expression":
                 fn = n.child_by_field_name("function")
                 name = None

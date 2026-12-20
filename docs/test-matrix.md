@@ -55,10 +55,11 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
 | REQ-RELATIONSHIPS-1 | S-RELATIONSHIPS-1 | edge extraction: `inherits`, `has-a`, `uses`, `calls` | test_chunker_edges | `inherits` and `calls` edges from the AST | done |
-| REQ-RELATIONSHIPS-2 | S-RELATIONSHIPS-1 | edge target resolved to a known class, else raw text kept | test_edges_follow_file_changes, test_qualified_out_of_line_symbols | `phu::Rendezvous` resolved; raw `Base` kept | done |
+| REQ-RELATIONSHIPS-2 | S-RELATIONSHIPS-1 | edge target resolved to a known class, else raw text kept | test_edges_follow_file_changes, test_qualified_out_of_line_symbols, test_ambiguous_edge_target_keeps_raw_text | `phu::Rendezvous` resolved; raw `Base` kept; a name matching two classes keeps its raw text, no edge to either; a qualified name resolves exactly | done |
 | REQ-RELATIONSHIPS-3 | S-RELATIONSHIPS-1 | one-hop graph expansion with `via` and score factor 0.5 | test_graph_expansion_adds_related_class | expansion hit for `phu::ChunkStore` carries `via` | done |
 | REQ-RELATIONSHIPS-4 | S-RELATIONSHIPS-1 | `--no-expand` disables expansion | test_hybrid_search_finds_relevant_symbol | `expand=False` → no `via` hits | done |
 | REQ-RELATIONSHIPS-5 | S-RELATIONSHIPS-1 | `contains` edges on the heading hierarchy | test_contains_edges | parent section contains child section | done |
+| REQ-RELATIONSHIPS-7 | S-RELATIONSHIPS-1 | `implements`/`tests` edges from citation comments to anchors, expanded both ways | test_citation_comments_become_edges, test_citation_edges_expand_both_ways, test_citation_edges_follow_file_changes, test_citation_edges_export_without_external_nodes | cited anchor yields an edge; code hit pulls the spec chunk and the reverse; edge removed with the comment; GraphML has no external node | done |
 
 ## 5. Query
 
@@ -139,6 +140,7 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | REQ-CHUNKING-10 | S-CHUNKING-1 | module docstring + imports form the preamble chunk | tests/test_python_chunker.py::test_python_preamble | one `preamble` chunk per `.py` file containing the module docstring and import statements | done |
 | REQ-CHUNKING-11 | S-CHUNKING-1 | decorators in the signature, symbol unchanged | tests/test_python_chunker.py::test_python_decorators | `@staticmethod`-decorated method: decorator text in `signature`, symbol equals the undecorated form | done |
 | REQ-CHUNKING-12 | S-CHUNKING-1 | Python edges `inherits`, `calls`, `uses` | tests/test_python_chunker.py::test_python_edges | subclass edge `inherits`; method calling another class → `calls` edge; function referencing a class → `uses` edge | done |
+| REQ-CHUNKING-13 | S-CHUNKING-1 | C++ doc comments omit `implements:`/`tests:` lines | test_cpp_citation_lines_stay_out_of_embedded_text, test_cpp_citation_lines_stay_out_of_fts | embed text and doc comment equal with and without the citation lines | done |
 
 ## 10. Model selection
 

@@ -255,14 +255,19 @@ class Store:
             ).fetchall()
         return [self.get_chunk(r[0]) for r in rows]
 
-    # implements: REQ-RELATIONSHIPS-3
+    # implements: REQ-RELATIONSHIPS-3, REQ-RELATIONSHIPS-7
     def neighbors(self, symbol: str) -> list[tuple[str, str, bool]]:
         """Edges touching symbol as (other, rel, outgoing); outgoing marks a
         stored edge symbol -> other."""
         simple = symbol.split("::")[-1]
+        aliases = [r[0] for r in self.conn.execute(
+            "SELECT a.alias FROM chunk_aliases a JOIN chunks c ON c.id = a.chunk_id"
+            " WHERE c.symbol = ?", (symbol,))]
+        marks = ",".join("?" * len(aliases))
         rows = self.conn.execute(
-            "SELECT src, dst, rel FROM edges WHERE src = ? OR dst = ? OR dst = ? OR src = ?",
-            (symbol, symbol, simple, simple),
+            "SELECT src, dst, rel FROM edges WHERE src = ? OR dst = ? OR dst = ? OR src = ?"
+            + (f" OR (rel IN ('implements', 'tests') AND dst IN ({marks}))" if aliases else ""),
+            (symbol, symbol, simple, simple, *aliases),
         ).fetchall()
         out = []
         for src, dst, rel in rows:

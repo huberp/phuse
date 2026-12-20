@@ -60,6 +60,21 @@ def test_bindings_attach_comment_to_next_definition():
     assert bindings == {"test_a": {"REQ-XY-1", "D-PHUSE-1"}, "test_b": {"REQ-XY-2"}, "test_c": set()}
 
 
+def test_bindings_skip_fixture_lines():
+    mod = _load_script()
+    text = (
+        "# phuse-fixture: begin\n"
+        "# tests: not an anchor\n"
+        "# phuse-fixture: end\n"
+        "# tests: REQ-XY-1\n"
+        "def test_a():\n"
+        "    pass\n"
+    )
+    bindings, errors = mod.collect_test_bindings({"tests/test_x.py": text})
+    assert not errors
+    assert bindings == {"test_a": {"REQ-XY-1"}}
+
+
 def test_bindings_support_cpp_comment_syntax_and_gtest_names():
     mod = _load_script()
     text = "// tests: REQ-XY-3\nTEST(Suite, Case) {\n}\n/* tests: REQ-XY-4 */\nTEST_F(Fx, Other) {}\n"

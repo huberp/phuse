@@ -35,6 +35,7 @@ from spec_driven_profile import (
     decision_pattern,
     frontmatter_slug,
     load_profile,
+    numbered_lines,
 )
 
 PROFILE = load_profile()
@@ -172,7 +173,7 @@ def collect_test_bindings(files):
     errors = []
     for path, text in files.items():
         pending = []
-        for lineno, line in enumerate(text.splitlines(), start=1):
+        for lineno, line in numbered_lines(text):
             marker = TESTS_COMMENT_RE.match(line)
             if marker:
                 pending.append((lineno, marker.group(1)))

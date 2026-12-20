@@ -5,23 +5,6 @@ Nothing here is committed to a release, and entries impose no requirement.
 An entry moves out by becoming spec requirements (REQ-<SLUG>-<NN>) in its own
 spec → design → implementation step; it is then removed from this list.
 
-## Parked
-
-### Code↔Spec cross-link (parked 2025-12-13, decided in the spec/docs indexing interview)
-
-Code comments cite spec sections (`REQ-<SLUG>-3`, `D-<NAME>-14`, `sec. 20`); the prose index
-(D-PHUSE-17) already carries the anchor forms as chunk aliases. Parked idea:
-extract the citations from code chunks and store `specified-by` edges from the
-code chunk to the spec chunk, so queries like "which code implements REQ-<SLUG>-3"
-resolve over the graph. Expansion machinery, the `edges` table, and the alias
-lookup already exist; the new work is citation extraction (regex over code
-chunks) plus anchor normalization between the `REQ-<NAME>-<NN>` and `sec. n` spellings.
-
-Deferred because the first markdown step was already scope-worthy on its own;
-the cross-link adds ~30 % to spec/impl/tests for a feature that only pays off
-once prose chunks exist and have proven useful in practice. Prerequisite
-(shipped): markdown indexing, REQ-PROSE-1..3.
-
 ## Parked: edge symbols for function-part chunks
 
 Large functions are chunked as `function-part` chunks with symbols like
@@ -32,6 +15,19 @@ permanently resolves as external in the graph export (observed: 182 externals
 on this repo even with correct per-file edge replacement). A clean fix
 attributes edges per part or makes symbol resolution part-aware, and also
 affects query neighbor expansion — its own Spec -> Design -> Impl step.
+
+## Parked: scope-aware edge target resolution
+
+D-PHUSE-13 resolves an edge target by its simple name against known classes
+and keeps the raw text when two classes share the name (REQ-RELATIONSHIPS-2).
+Many of those raw edges are resolvable with more information: the namespace of
+the source symbol (`audio::Mixer` using `Lane` means `audio::Lane`), an exact
+qualified match winning over a simple-name match, `using` declarations, and
+partially qualified names (`audio::Lane` against `x::audio::Lane`). Fully
+qualified names already resolve exactly (D-PHUSE-13). Related and still open: `Store.neighbors`
+matches edges by simple name, which can link `A::put` to edges meant for
+`B::put`, and part-split functions carry their edges on the base symbol.
+Each is its own Spec -> Design -> Impl step.
 
 ## Parked: Porter stemming for the BM25 branch
 
@@ -76,13 +72,10 @@ measure Recall@k, MRR, and latency for a local optional reranker over roughly
 `implements:` comments and the coverage report shipped with D-PHUSE-44; the
 report only warns. Still parked: turn the report into a CI gate once the
 requirement and decision gaps it lists are closed or exempted (decisions have
-no exemption yet), and two gaps no code can close: REQ-AGENTTOOL-6 (client
-documentation) and D-PHUSE-42 (ruff configuration and CI step) have no
-definition to bind, so the gate needs an exemption mechanism first. Also parked:
-attach preceding `#` comments to Python chunks (today only
-docstrings attach; REQ-CHUNKING-9) so the comments are indexed, and extract the
-citations into `specified-by` edges (see the Code↔Spec cross-link entry
-above). Each is its own Spec -> Design -> Impl step.
+no exemption yet), attach preceding `#` comments to Python chunks (today only
+docstrings attach; REQ-CHUNKING-9) so the explanatory comments are indexed
+(citation lines stay out of the embedding, D-PHUSE-45). Each is its own
+Spec -> Design -> Impl step.
 
 ## Parked: C++ test names in the test matrix
 
