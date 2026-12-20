@@ -231,3 +231,21 @@ def test_graph_pca_layout_option(cli_repo, tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     assert 'attr.name="x"' in out.read_text()
     assert 'attr.name="y"' in out.read_text()
+
+
+# tests: REQ-GRAPHCLUSTERING-1
+def test_graph_clustering_layout_option(cli_repo, tmp_path):
+    repo, db, home = cli_repo
+    plain = tmp_path / "plain.graphml"
+    out = tmp_path / "clustering.graphml"
+    r = run_cli(repo, ["graph", "--out", str(plain),
+                       "--db", str(db), "--repo", str(repo)], home)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert 'attr.name="phuse_cluster"' not in plain.read_text()
+    r = run_cli(repo, ["graph", "--layout", "clustering", "--out", str(out),
+                       "--db", str(db), "--repo", str(repo)], home)
+    assert r.returncode == 0, r.stdout + r.stderr
+    text = out.read_text()
+    assert 'attr.name="phuse_cluster"' in text
+    assert 'attr.type="int"' in text
+    assert 'attr.name="x"' in text

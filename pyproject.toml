@@ -12,13 +12,14 @@ dependencies = [
     "tree-sitter-cpp>=0.23,<0.25",
     "tree-sitter-python>=0.23,<0.26",
     "numpy>=1.26",
+    "scipy>=1.11",
     "onnxruntime>=1.17",
     "tokenizers>=0.15,<1.0",
 ]
 
 [project.optional-dependencies]
 mcp = ["mcp>=2.3,<3"]
-dev = ["pytest>=8", "networkx>=3", "matplotlib>=3.8", "phuse[mcp]", "scipy>=1.11", "ruff>=0.5"]
+dev = ["pytest>=8", "networkx>=3", "matplotlib>=3.8", "phuse[mcp]", "ruff>=0.5"]
 
 [project.scripts]
 phuse = "phuse.cli:main"

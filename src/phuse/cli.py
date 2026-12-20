@@ -203,6 +203,7 @@ def cmd_setup(args) -> int:
     return EXIT_OK
 
 
+# implements: REQ-GRAPHEXPORT-1, REQ-GRAPHCLUSTERING-1, D-PHUSE-21, D-PHUSE-47
 def cmd_graph(args) -> int:
     from .graph import export_graphml
 
@@ -282,8 +283,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_graph.add_argument("--kind", choices=["code", "spec", "all"], default="all",
                          help="restrict exported nodes (default: all)")
     p_graph.add_argument("--rel", default=None, help="comma-separated relation filter, e.g. inherits,calls")
-    p_graph.add_argument("--layout", choices=["pca"], default=None,
-                         help="optional PCA coordinates for graph nodes")
+    p_graph.add_argument("--layout", choices=["pca", "clustering"], default=None,
+                         help="optional PCA coordinates, with phuse_cluster for clustering")
     p_graph.set_defaults(func=cmd_graph)
     return p
 

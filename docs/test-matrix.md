@@ -163,3 +163,22 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | REQ-AGENTTOOL-5 | S-AGENTTOOL-1 | tool descriptions state purpose, score vs. sim, no-hits semantics, consistent with the guide | tests/test_mcp_server.py::test_mcp_tool_descriptions | tools/list descriptions mention score/sim distinction and no-hits meaning | done |
 | REQ-AGENTTOOL-6 | S-AGENTTOOL-1 | client setup documented for Copilot, Claude Code, Mistral Studio in `docs/agent-tool.md`, linked from README | tests/test_mcp_server.py::test_agent_tool_docs_exist | all three client sections present; README links the file | done |
 | REQ-AGENTTOOL-7 | S-AGENTTOOL-1 | server behaves identically for every MCP client; no client detection or special-casing by any means | tests/test_mcp_server.py::test_mcp_server_client_neutral | server code carries no client references (source scan); identical responses for an anonymous client | done |
+
+## 12. Graph clustering
+
+| ID | Section | Rule | Test | Scenario | Status |
+|---|---|---|---|---|---|
+| REQ-GRAPHCLUSTERING-1 | S-GRAPHCLUSTERING-1 | clustering layout is opt-in through `--layout clustering` | test_graph_clustering_layout_option, test_graphml_clustering_layout_attributes | `phuse_cluster` and coordinates only when requested | done |
+| REQ-GRAPHCLUSTERING-2 | S-GRAPHCLUSTERING-1 | cluster fit uses all indexed embeddings regardless of filters | test_graphml_clustering_fit_ignores_kind_filter | fit set is independent of `--kind` and `--rel` | done |
+| REQ-GRAPHCLUSTERING-3 | S-GRAPHCLUSTERING-1 | fit uses exactly one cosine distance per pair `i < j` | test_graphml_clustering_distances_are_unique_pairs | condensed pair distances without diagonal or duplicates | done |
+| REQ-GRAPHCLUSTERING-4 | S-GRAPHCLUSTERING-1 | fit applies average linkage | test_graphml_clustering_average_linkage_cut | hierarchy from average linkage | done |
+| REQ-GRAPHCLUSTERING-5 | S-GRAPHCLUSTERING-1 | hierarchy is cut into at most 6 clusters | test_graphml_clustering_average_linkage_cut, test_graphml_clustering_layout_attributes | cluster count per export | done |
+| REQ-GRAPHCLUSTERING-6 | S-GRAPHCLUSTERING-1 | cluster ids are positive integers | test_graphml_clustering_layout_attributes | `phuse_cluster` values on chunk nodes | done |
+| REQ-GRAPHCLUSTERING-7 | S-GRAPHCLUSTERING-1 | chunk nodes carry `phuse_cluster` with their cluster id | test_graphml_clustering_layout_attributes | chunk node attribute assignment | done |
+| REQ-GRAPHCLUSTERING-8 | S-GRAPHCLUSTERING-1 | nodes without a cluster id carry `phuse_cluster` 0 | test_graphml_clustering_layout_attributes | file and external node sentinel | done |
+| REQ-GRAPHCLUSTERING-9 | S-GRAPHCLUSTERING-1 | document declares `phuse_cluster` with GraphML type `int` | test_graphml_clustering_layout_attributes | key declaration in the exported document | done |
+| REQ-GRAPHCLUSTERING-10 | S-GRAPHCLUSTERING-1 | every exported node carries `x` and `y` per the PCA layout rules | test_graphml_clustering_coordinates_match_pca | coordinates identical to `--layout pca` | done |
+| REQ-GRAPHCLUSTERING-11 | S-GRAPHCLUSTERING-1 | degenerate fit input leaves every chunk node at `phuse_cluster` 0 | test_graphml_clustering_degenerate_input | zero/one embedding row | done |
+| REQ-GRAPHCLUSTERING-12 | S-GRAPHCLUSTERING-1 | repeated exports produce identical `phuse_cluster` values | test_graphml_clustering_reproducible | reproducibility | done |
+| REQ-GRAPHCLUSTERING-13 | S-GRAPHCLUSTERING-1 | clustering layout is not persisted | test_graphml_clustering_no_side_effects | SQLite remains unchanged | done |
+| REQ-GRAPHCLUSTERING-14 | S-GRAPHCLUSTERING-1 | clustering layout does not change queries | test_graphml_clustering_no_side_effects | query results remain unchanged | done |

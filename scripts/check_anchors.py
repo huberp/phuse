@@ -92,7 +92,7 @@ def collect_anchors(files):
     anchors = {}
     errors = []
     for path in files:
-        if path.parts[0] != "docs" or str(path) in EXEMPT_FROM_REFERENCES:
+        if path.parts[0] != "docs" or path.as_posix() in EXEMPT_FROM_REFERENCES:
             continue
         text = (REPO / path).read_text(encoding="utf-8")
         slug = frontmatter_slug(path, text)
@@ -147,7 +147,7 @@ def collect_anchors(files):
 def collect_references(files, anchors):
     errors = []
     for path in files:
-        if str(path) in EXEMPT_FROM_REFERENCES:
+        if path.as_posix() in EXEMPT_FROM_REFERENCES:
             continue
         text = (REPO / path).read_text(encoding="utf-8")
         for lineno, line in enumerate(text.splitlines(), start=1):

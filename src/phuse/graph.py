@@ -16,6 +16,7 @@ NS = "http://graphml.graphdrawing.org/xmlns"
 NODE_KEYS = [("n_label", "label", "string"), ("n_kind", "kind", "string"),
              ("n_path", "path", "string"), ("n_line", "line_start", "int")]
 LAYOUT_NODE_KEYS = [("n_x", "x", "double"), ("n_y", "y", "double")]
+CLUSTER_NODE_KEY = ("n_cluster", "phuse_cluster", "int")
 EDGE_KEYS = [("e_rel", "rel", "string")]
 
 
@@ -47,6 +48,35 @@ def _pca_coordinates(store: Store) -> dict[int, tuple[float, float]]:
         chunk_id: (float(projected[index, 0]), float(projected[index, 1]))
         for index, (chunk_id, _) in enumerate(rows)
     }
+
+
+# implements: REQ-GRAPHCLUSTERING-2, D-PHUSE-46
+def _embedding_rows(store: Store) -> list:
+    return store.conn.execute(
+        "SELECT chunk_id, vec FROM embeddings ORDER BY chunk_id"
+    ).fetchall()
+
+
+# implements: REQ-GRAPHCLUSTERING-3, D-PHUSE-46
+def _condensed_cosine_distances(rows) -> np.ndarray:
+    from scipy.spatial.distance import pdist
+
+    matrix = np.vstack([
+        np.frombuffer(row[1], dtype=np.float32) for row in rows
+    ]).astype(np.float64)
+    return pdist(matrix, metric="cosine")
+
+
+# implements: REQ-GRAPHCLUSTERING-4, REQ-GRAPHCLUSTERING-5, REQ-GRAPHCLUSTERING-6, D-PHUSE-46
+def _cluster_ids(store: Store) -> dict[int, int]:
+    rows = _embedding_rows(store)
+    if len(rows) < 2:
+        return {}
+    from scipy.cluster.hierarchy import fcluster, linkage
+
+    hierarchy = linkage(_condensed_cosine_distances(rows), method="average")
+    labels = fcluster(hierarchy, t=6, criterion="maxclust")
+    return {row[0]: int(label) for row, label in zip(rows, labels)}
 
 
 def _grid_coordinates(node_ids: list[str],
@@ -122,13 +152,25 @@ def _apply_pca_layout(graph: ET.Element, store: Store,
             data.text = str(value)
 
 
-# implements: REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-30, REQ-RELATIONSHIPS-7, D-PHUSE-21, D-PHUSE-37, D-PHUSE-38
+# implements: REQ-GRAPHCLUSTERING-7, REQ-GRAPHCLUSTERING-8, REQ-GRAPHCLUSTERING-11, D-PHUSE-47
+def _apply_cluster_attribute(graph: ET.Element, store: Store):
+    clusters = _cluster_ids(store)
+    for node in graph.findall("node"):
+        node_id = node.get("id")
+        cluster = clusters.get(int(node_id), 0) if node_id.isdigit() else 0
+        data = ET.SubElement(node, "data", {"key": "n_cluster"})
+        data.text = str(cluster)
+
+
+# implements: REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-30, REQ-GRAPHCLUSTERING-1, REQ-GRAPHCLUSTERING-9, REQ-GRAPHCLUSTERING-10, REQ-GRAPHCLUSTERING-12, REQ-GRAPHCLUSTERING-13, REQ-GRAPHCLUSTERING-14, REQ-RELATIONSHIPS-7, D-PHUSE-21, D-PHUSE-37, D-PHUSE-38, D-PHUSE-47
 def export_graphml(store: Store, out_path: Path, kind: str = "all",
                    rels: list[str] | None = None, layout: str | None = None) -> dict:
-    if layout not in (None, "pca"):
+    if layout not in (None, "pca", "clustering"):
         raise ValueError(f"unknown layout '{layout}'")
     root = ET.Element("graphml", {"xmlns": NS})
-    node_keys = NODE_KEYS + (LAYOUT_NODE_KEYS if layout == "pca" else [])
+    node_keys = NODE_KEYS + (LAYOUT_NODE_KEYS if layout in ("pca", "clustering") else [])
+    if layout == "clustering":
+        node_keys = node_keys + [CLUSTER_NODE_KEY]
     for key_id, name, attr_type in node_keys + EDGE_KEYS:
         ET.SubElement(root, "key", {
             "id": key_id, "for": "node" if key_id.startswith("n_") else "edge",
@@ -231,8 +273,10 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
             data.text = "chunk-of"
             edge_count += 1
 
-    if layout == "pca":
+    if layout in ("pca", "clustering"):
         _apply_pca_layout(graph, store, exported_chunk_paths, file_paths, edge_rows)
+    if layout == "clustering":
+        _apply_cluster_attribute(graph, store)
 
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     ET.ElementTree(root).write(str(out_path), encoding="utf-8", xml_declaration=True)
