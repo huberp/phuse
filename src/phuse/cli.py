@@ -40,9 +40,10 @@ def _load_embedder(strict: bool):
     return emb
 
 
+# implements: D-PHUSE-30, D-PHUSE-31
 def _check_embedder_match(store, emb, full: bool = False) -> bool:
-    # D-PHUSE-31: no vector read or write before the store's embedder matches the
-    # selected one; missing marker on a non-empty store predates D-PHUSE-30 and
+    # no vector read or write before the store's embedder matches the
+    # selected one; missing marker on a non-empty store predates the marker and
     # only MiniLM ever wrote it
     if full:
         store.conn.execute("DELETE FROM meta WHERE key = 'embedder'")
@@ -62,6 +63,7 @@ def _check_embedder_match(store, emb, full: bool = False) -> bool:
     return False
 
 
+# implements: D-PHUSE-28
 def cmd_index(args) -> int:
     from .indexer import index_repo
 
@@ -72,7 +74,7 @@ def cmd_index(args) -> int:
             return EXIT_ERROR
         if args.full:
             # children before parents: chunks references files, embeddings and
-            # chunk_aliases reference chunks (D-PHUSE-28)
+            # chunk_aliases reference chunks
             for table in ("chunks_fts", "chunk_aliases", "embeddings", "chunks", "edges", "files"):
                 store.conn.execute(f"DELETE FROM {table}")
             store.conn.commit()
@@ -92,6 +94,7 @@ def cmd_index(args) -> int:
         store.close()
 
 
+# implements: REQ-AGENTTOOL-3, REQ-INDEXING-1, D-PHUSE-35
 def cmd_query(args) -> int:
     from .indexer import index_repo, staleness_count
     from .query import search
@@ -102,9 +105,9 @@ def cmd_query(args) -> int:
         if not _check_embedder_match(store, emb):
             return EXIT_ERROR
         if not args.no_refresh:
-            # REQ-AGENTTOOL-3: index-on-read; unchanged files are not re-embedded (REQ-INDEXING-1)
+            # index-on-read; unchanged files are not re-embedded
             index_repo(repo, store, emb)
-        # D-PHUSE-35: hash-only walk, also reported alongside no-refresh results
+        # hash-only walk, also reported alongside no-refresh results
         staleness = staleness_count(repo, store)
         results, corrections = search(store, emb, args.query, k=args.k,
                                       expand=not args.no_expand, correct=not args.no_correct,
@@ -124,13 +127,14 @@ def cmd_query(args) -> int:
         store.close()
 
 
+# implements: REQ-AGENTTOOL-3, D-PHUSE-31
 def cmd_sym(args) -> int:
     from .indexer import staleness_count
 
     store, repo = _open_store(args)
     try:
         if not args.no_refresh:
-            # REQ-AGENTTOOL-3: refresh before answering; the guard covers the vector write (D-PHUSE-31)
+            # refresh before answering; the guard covers the vector write
             from .indexer import index_repo
 
             emb = _load_embedder(args.strict)
@@ -158,6 +162,7 @@ def cmd_sym(args) -> int:
         store.close()
 
 
+# implements: REQ-AGENTTOOL-3, D-PHUSE-35
 def cmd_status(args) -> int:
     from .indexer import staleness_count
 
@@ -166,7 +171,7 @@ def cmd_status(args) -> int:
         stats = store.counts()
         stats["db"] = str(store.db_path)
         stats["repo"] = str(repo)
-        # REQ-AGENTTOOL-3: status never embeds; the count is a hash-only walk (D-PHUSE-35)
+        # status never embeds; the count is a hash-only walk
         stats["staleness"] = staleness_count(repo, store)
         if args.json:
             print(json.dumps(stats, indent=2))
@@ -214,8 +219,9 @@ def cmd_graph(args) -> int:
         store.close()
 
 
+# implements: REQ-AGENTTOOL-1, D-PHUSE-36
 def cmd_mcp(args) -> int:
-    # REQ-AGENTTOOL-1: the SDK lives behind the extra; a core install never imports it (D-PHUSE-36)
+    # the SDK lives behind the extra; a core install never imports it
     try:
         from .mcp_server import serve
     except ImportError:

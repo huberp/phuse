@@ -1,4 +1,4 @@
-"""GraphML export of the stored graph (REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-30)."""
+"""GraphML export of the stored graph."""
 
 from __future__ import annotations
 
@@ -121,6 +121,7 @@ def _apply_pca_layout(graph: ET.Element, store: Store,
             data.text = str(value)
 
 
+# implements: REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-30
 def export_graphml(store: Store, out_path: Path, kind: str = "all",
                    rels: list[str] | None = None, layout: str | None = None) -> dict:
     if layout not in (None, "pca"):

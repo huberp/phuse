@@ -36,10 +36,9 @@ comment line `# phuse-fixture: begin` and a comment line
 `# phuse-fixture: end`, are exempt: they hold deliberately fake anchors in
 test inputs. Marker text outside a comment line never opens a block. The
 `tests:` comment form is required by D-PHUSE-43. The citation form
-`implements: <anchors>` (code comment) is the intended syntax for binding code
-to requirements; this decision recognizes any anchor mention in code and does
-not require the form. Requiring it is parked in
-[FOR_LATER.md](../FOR_LATER.md).
+`implements: <anchors>` (code comment, D-PHUSE-44) binds code to requirements;
+this decision recognizes any anchor mention in code and does not require the
+form. Requiring it is parked in [FOR_LATER.md](../FOR_LATER.md).
 
 ## D-PHUSE-42: Ruff lint in CI
 
@@ -68,3 +67,26 @@ the two-way check covers Python tests only until a C++ project needs matrix
 names of the form `Suite.Case`. Risk: a comment above a Python test is not
 indexed with the test chunk, so `phuse` queries do not yet see it; attaching
 it is parked for the `specified-by` edge step in [FOR_LATER.md](../FOR_LATER.md).
+
+## D-PHUSE-44: `implements:` comments and a non-failing coverage report
+
+Code declares the requirements and decisions it realizes in a comment directly
+above a definition: `implements: REQ-<SLUG>-<NN>, D-PHUSE-<NN>` after any
+comment opener (`#`, `//`, `/*`, `*`), decorator lines allowed between comment
+and definition (REQ-SCOPE-2). An item may be a range
+`REQ-<SLUG>-<A> to REQ-<SLUG>-<B>`. A citation inside a body, a module
+docstring, or a constant moves to the comment above the enclosing definition;
+the explanation stays as plain text. Citations inside the SQL schema strings of
+`store.py` stay free-form: they are specific to SQLite and Python and are not
+bound. Which lines are definitions comes from the `code_definition` regex in
+`.spec-driven/profile.yaml` (Python `def`/`class`, C++ `struct`/`class` and
+function-like lines). A multi-line decorator between comment and definition
+breaks the binding; the comment then sits on a nearby definition.
+
+`scripts/report_coverage.py` scans `src/` and prints JSON: requirements
+without an `implements:` citation (matrix rows with status `n/t` excluded),
+decisions without one, and per definition each decision whose Design-Index
+requirements the same definition does not also cite. It always exits 0: the
+first version is a warning, and flipping it to a CI gate is a later change.
+CI runs it as a step. The scan covers `src/` only; scripts and tests keep their
+own forms (D-PHUSE-43).
