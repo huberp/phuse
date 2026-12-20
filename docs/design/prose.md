@@ -14,12 +14,13 @@ never renumbered or reused. The decision index lives in
 `spec/` and `docs/` Markdown is chunked at `##` and `###` headings; `#` starts
 the document root chunk; text before the first heading forms its own chunk;
 deeper levels stay in the body. Sections below 200 characters merge into their
-parent chunk — the prose analog of the code preamble chunk; children of a
-merged section re-attach to the nearest emitted ancestor, so `contains` edges
-always point at real chunks. The chunk symbol is the heading path joined with
-` :: `; the context carries the document title first; the embedding text
-follows the same context-first order as code (D-PHUSE-3). No tree-sitter, no
-fallback path — Markdown cannot fail to parse (REQ-PROSE-1, REQ-PROSE-2).
+parent chunk unless their heading carries an anchor (D-PHUSE-39) — the prose
+analog of the code preamble chunk; children of a merged section re-attach to
+the nearest emitted ancestor, so `contains` edges always point at real
+chunks. The chunk symbol is the heading path joined with ` :: `; the context
+carries the document title first; the embedding text follows the same
+context-first order as code (D-PHUSE-3). No tree-sitter, no fallback path —
+Markdown cannot fail to parse (REQ-PROSE-1, REQ-PROSE-2).
 
 ## D-PHUSE-18: Anchors as aliases
 
@@ -35,3 +36,13 @@ repositories need no configuration (REQ-PROSE-3). The grammar over-approximates:
 `D-HTML-5` in ordinary text also become aliases; the extra aliases cost table
 size and a broader `phuse sym` hit surface, not correctness. The legacy short
 form `D-<NN>` no longer produces an alias (REQ-PROSE-3).
+
+## D-PHUSE-39: Anchor-heading sections stand alone
+
+A prose section whose heading contains an anchor is always emitted as its own
+chunk; the 200-character merge applies only to sections without an anchor in
+their heading (REQ-PROSE-2). Risk addressed: anchor identity depended on
+section length, so sibling requirements were addressable as chunk symbols or
+not by an arbitrary cutoff. Context-first embedding text (D-PHUSE-3) already
+carries the full ancestor path into a short standalone chunk, so standing
+alone removes no embedding context.

@@ -51,6 +51,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-36 | `phuse[mcp]` pins the SDK line for specification 2026-07-28 | REQ-AGENTTOOL-1, REQ-AGENTTOOL-7 |
 | D-PHUSE-37 | GraphML-only file nodes derived from exported chunk paths; `chunk-of` edges obey the relation filter and never enter the store or query | REQ-GRAPHEXPORT-5, REQ-GRAPHEXPORT-13 to REQ-GRAPHEXPORT-16 |
 | D-PHUSE-38 | Export-only NumPy PCA projection with deterministic centroid and grid layout; no store or query changes | REQ-GRAPHEXPORT-17 to REQ-GRAPHEXPORT-30 |
+| D-PHUSE-39 | Anchor-heading prose sections always get their own chunk; the 200-character merge applies only to sections without an anchor in their heading | REQ-PROSE-2 |
 
 ## Files
 
