@@ -93,3 +93,9 @@ def test_design_index_rows_expand_requirement_ranges():
         "D-PHUSE-14": {"REQ-XY-2"},
     }
 # phuse-fixture: end
+
+
+def test_code_files_cover_src_and_scripts():
+    mod = _load_script()
+    roots = {path.split("/")[0] for path in mod.code_files()}
+    assert roots == {"src", "scripts"}

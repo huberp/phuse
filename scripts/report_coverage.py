@@ -29,7 +29,7 @@ from check_drift import (
 )
 from spec_driven_profile import REPO
 
-CODE_ROOT = "src"
+CODE_ROOTS = ["src", "scripts"]
 CODE_DEFINITION_RE = re.compile(PROFILE["code_definition"])
 IMPLEMENTS_RE = re.compile(r"^\s*(?:#|//|/\*|\*)\s*implements:\s*(.*?)\s*(?:\*/)?\s*$")
 ANCHOR_RE = re.compile(rf"(REQ-[A-Z][A-Z0-9]+)-(\d+)|({DECISION_PATTERN})")
@@ -68,6 +68,7 @@ def parse_items(content):
     return anchors, None
 
 
+# implements: REQ-SCOPE-2, D-PHUSE-44
 def collect_implements(files):
     """List each definition with the anchors of the `implements:` comments above it."""
     definitions = []
@@ -145,13 +146,14 @@ def build_report(definitions, req_ids, not_testable, decision_reqs):
 
 def code_files():
     files = {}
-    for path in sorted((REPO / CODE_ROOT).rglob("*")):
-        if not path.is_file() or "__pycache__" in path.parts:
-            continue
-        try:
-            files[str(path.relative_to(REPO))] = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            continue
+    for root in CODE_ROOTS:
+        for path in sorted((REPO / root).rglob("*")):
+            if not path.is_file() or "__pycache__" in path.parts:
+                continue
+            try:
+                files[str(path.relative_to(REPO))] = path.read_text(encoding="utf-8")
+            except UnicodeDecodeError:
+                continue
     return files
 
 

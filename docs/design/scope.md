@@ -88,5 +88,4 @@ without an `implements:` citation (matrix rows with status `n/t` excluded),
 decisions without one, and per definition each decision whose Design-Index
 requirements the same definition does not also cite. It always exits 0: the
 first version is a warning, and flipping it to a CI gate is a later change.
-CI runs it as a step. The scan covers `src/` only; scripts and tests keep their
-own forms (D-PHUSE-43).
+CI runs it as a step. The scan covers `src/` and `scripts/` (tests keep their own form, D-PHUSE-43).

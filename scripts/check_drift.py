@@ -165,6 +165,7 @@ def test_files():
     return files
 
 
+# implements: REQ-SCOPE-2, D-PHUSE-43
 def collect_test_bindings(files):
     """Map each test definition to the anchors of the `tests:` comment above it."""
     bindings = {}
@@ -224,6 +225,7 @@ def check_test_bindings(rows, bindings):
     return errors
 
 
+# implements: REQ-SCOPE-2, D-PHUSE-40
 def check_spec_index_ranges(s_defs, req_defs, spec_index):
     errors = []
     for section, rel in s_defs.items():

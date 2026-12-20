@@ -76,7 +76,10 @@ measure Recall@k, MRR, and latency for a local optional reranker over roughly
 `implements:` comments and the coverage report shipped with D-PHUSE-44; the
 report only warns. Still parked: turn the report into a CI gate once the
 requirement and decision gaps it lists are closed or exempted (decisions have
-no exemption yet), attach preceding `#` comments to Python chunks (today only
+no exemption yet), and two gaps no code can close: REQ-AGENTTOOL-6 (client
+documentation) and D-PHUSE-42 (ruff configuration and CI step) have no
+definition to bind, so the gate needs an exemption mechanism first. Also parked:
+attach preceding `#` comments to Python chunks (today only
 docstrings attach; REQ-CHUNKING-9) so the comments are indexed, and extract the
 citations into `specified-by` edges (see the Code↔Spec cross-link entry
 above). Each is its own Spec -> Design -> Impl step.

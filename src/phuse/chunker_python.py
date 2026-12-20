@@ -46,6 +46,7 @@ def _string_content(node) -> str:
     return text
 
 
+# implements: REQ-CHUNKING-9
 def _docstring_of(block) -> str:
     for child in block.named_children:
         if child.type == "comment":
@@ -62,6 +63,7 @@ def _file_symbol(path: str) -> str:
     return path[: -len(".py")].replace("/", "::") if path.lower().endswith(".py") else path.replace("/", "::")
 
 
+# implements: REQ-CHUNKING-8, D-PHUSE-26
 def chunk_python_source(path: str, source: bytes) -> FileResult:
     """Parse one Python source file into symbol chunks plus relationship edges."""
     fc = _PyFileChunker(path, source)
@@ -85,6 +87,7 @@ class _PyFileChunker:
         self.small: list[tuple[int, int, Chunk]] = []
         self.fallback_windows: list[Chunk] | None = None
 
+    # implements: REQ-CHUNKING-10
     def _walk_module(self, root):
         for child in root.named_children:
             t = child.type
@@ -101,6 +104,7 @@ class _PyFileChunker:
                     context=[], signature="", doc_comment="", text=_node_text(child),
                 ))
 
+    # implements: REQ-CHUNKING-11
     def _handle_decorated(self, node, ctx: list[str]):
         decorators = [c for c in node.named_children if c.type == "decorator"]
         for child in node.named_children:
@@ -178,6 +182,7 @@ class _PyFileChunker:
         if body is not None:
             self._scan_edges(body, symbol)
 
+    # implements: REQ-CHUNKING-4, D-PHUSE-5
     def _emit_function_parts(self, node, body, symbol, qual, sig, doc, line_start):
         parts: list[list[str]] = []
         cur: list[str] = []
@@ -216,6 +221,7 @@ class _PyFileChunker:
             stack.extend(n.named_children)
         return names
 
+    # implements: REQ-CHUNKING-12, REQ-RELATIONSHIPS-1
     def _scan_edges(self, body, symbol: str):
         stack = [body]
         while stack:

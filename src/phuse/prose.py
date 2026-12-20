@@ -29,7 +29,7 @@ def _unique(items: list[str]) -> list[str]:
     return out
 
 
-# implements: REQ-PROSE-1 to REQ-PROSE-3
+# implements: REQ-PROSE-1 to REQ-PROSE-3, REQ-RELATIONSHIPS-5, D-PHUSE-17, D-PHUSE-18, D-PHUSE-20, D-PHUSE-39
 def chunk_markdown(path: str, source: str) -> FileResult:
     source = FRONTMATTER_RE.sub("", source)
     lines = source.splitlines()

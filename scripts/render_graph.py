@@ -23,6 +23,7 @@ REL_COLORS = {
 }
 
 
+# implements: REQ-GRAPHEXPORT-1, D-PHUSE-27
 def render(graphml_path, png_path):
     g = nx.read_graphml(graphml_path)
     pos = nx.spring_layout(g, seed=42)

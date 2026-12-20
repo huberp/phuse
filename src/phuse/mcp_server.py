@@ -97,7 +97,7 @@ def graph(out: str, kind: str | None = None, repo: str | None = None) -> str:
     return json.dumps(_run_cli(argv, repo))
 
 
-# implements: REQ-AGENTTOOL-1, D-PHUSE-36
+# implements: REQ-AGENTTOOL-1, REQ-AGENTTOOL-5, REQ-AGENTTOOL-7, D-PHUSE-36
 def serve() -> int:
     # stdio transport of MCP spec 2026-07-28 via the pinned SDK
     mcp.run(transport="stdio")

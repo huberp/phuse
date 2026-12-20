@@ -75,6 +75,7 @@ def code_files():
     return files
 
 
+# implements: REQ-SCOPE-2, D-PHUSE-41
 def collect_code_references(files, anchors):
     errors = []
     for path in files:

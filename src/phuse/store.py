@@ -87,7 +87,8 @@ def _vocab_tokens(text: str) -> set[str]:
 
 
 class Store:
-    # implements: REQ-ROBUSTNESS-2, D-PHUSE-22, D-PHUSE-28
+    # implements: REQ-INDEXING-5, REQ-ROBUSTNESS-1, REQ-ROBUSTNESS-2, REQ-RELATIONSHIPS-6
+    # implements: D-PHUSE-9, D-PHUSE-11, D-PHUSE-22, D-PHUSE-28
     def __init__(self, db_path: Path | str):
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -139,7 +140,7 @@ class Store:
                 mapping.setdefault(simple, []).append(symbol)
         return mapping
 
-    # implements: D-PHUSE-28, D-PHUSE-30
+    # implements: REQ-ROBUSTNESS-2, REQ-MODELSELECTION-5, D-PHUSE-28, D-PHUSE-30
     def replace_file(self, path: str, sha256: str, indexed_at: str, chunks, vectors, edges, embedder_id: str | None = None):
         cur = self.conn.cursor()
         cur.execute("BEGIN")
@@ -220,6 +221,7 @@ class Store:
             return []
         return [(rowid, -rank) for rowid, rank in rows]
 
+    # implements: REQ-QUERY-1, D-PHUSE-10
     def load_vectors(self) -> tuple[np.ndarray, list[int]]:
         rows = self.conn.execute("SELECT chunk_id, vec FROM embeddings").fetchall()
         if not rows:
@@ -241,6 +243,7 @@ class Store:
             "kind": row[4], "symbol": row[5], "context": json.loads(row[6]), "text": row[7],
         }
 
+    # implements: REQ-QUERY-3, REQ-PROSE-3, D-PHUSE-18
     def chunks_for_symbol(self, symbol: str, limit: int = 1) -> list[dict]:
         rows = self.conn.execute(
             "SELECT id FROM chunks WHERE symbol = ? ORDER BY id LIMIT ?", (symbol, limit)

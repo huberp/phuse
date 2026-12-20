@@ -37,6 +37,7 @@ def is_prose_file(rel_path: str) -> bool:
     return len(parts) >= 2 and parts[0] in PROSE_TOP_DIRS and Path(rel_path).suffix.lower() == ".md"
 
 
+# implements: REQ-INDEXING-4, REQ-INDEXING-6, D-PHUSE-24
 def collect_files(repo: Path) -> list[Path]:
     gitignore = _read_gitignore_excludes(repo)
     files = []
@@ -60,6 +61,7 @@ class Indexer:
         self.store = store
         self.embedder = embedder
 
+    # implements: REQ-INDEXING-2, REQ-INDEXING-3, REQ-RELATIONSHIPS-2, REQ-RELATIONSHIPS-6, D-PHUSE-24
     def index(self, repo: Path, full: bool = False, progress=None) -> dict:
         repo = repo.resolve()
         files = collect_files(repo)
