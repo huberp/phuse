@@ -69,7 +69,7 @@ def correct_token(token: str, vocab_words: list[tuple[str, set[str]]], vocab_set
     return best[2] if best else None
 
 
-# implements: REQ-CORRECTION-1 to REQ-CORRECTION-4
+# implements: REQ-CORRECTION-1 to REQ-CORRECTION-4, D-PHUSE-16
 def detect_corrections(query: str, vocab: set[str]) -> dict[str, str]:
     vocab_set = {w.lower() for w in vocab}
     vocab_words = [(w, _trigrams(w)) for w in vocab_set if len(w) >= MIN_CORRECT_TOKEN_LEN]
@@ -90,6 +90,7 @@ def _apply_corrections(query: str, corrections: dict[str, str]) -> str:
     return _WORD_RE.sub(repl, query)
 
 
+# implements: REQ-QUERY-6, D-PHUSE-19
 def _kind_match(chunk_kind: str, kind: str) -> bool:
     if kind == "all":
         return True
@@ -105,6 +106,7 @@ def _cosine_scores(query_vec: np.ndarray, mat: np.ndarray, ids: list[int]) -> di
     return dict(zip(ids, sims.tolist()))
 
 
+# implements: REQ-QUERY-1, D-PHUSE-12
 def _rrl_fuse(rankings: list[list[int]]) -> dict[int, float]:
     scores: dict[int, float] = {}
     for ranking in rankings:
@@ -113,8 +115,8 @@ def _rrl_fuse(rankings: list[list[int]]) -> dict[int, float]:
     return scores
 
 
-# implements: REQ-QUERY-1, REQ-QUERY-8, REQ-QUERY-9, REQ-RELATIONSHIPS-3
-# implements: D-PHUSE-13, D-PHUSE-32, D-PHUSE-33
+# implements: REQ-QUERY-1, REQ-QUERY-7, REQ-QUERY-8, REQ-QUERY-9, REQ-RELATIONSHIPS-3
+# implements: REQ-RELATIONSHIPS-4, REQ-CORRECTION-5, D-PHUSE-13, D-PHUSE-32, D-PHUSE-33
 class Searcher:
     def __init__(self, store: Store, embedder):
         self.store = store

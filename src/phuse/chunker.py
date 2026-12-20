@@ -36,6 +36,7 @@ def _node_text(node) -> str:
     return node.text.decode("utf-8", errors="replace")
 
 
+# implements: REQ-CHUNKING-6, D-PHUSE-6
 def _line_windows(path: str, source: bytes, window: int = 80) -> list[Chunk]:
     lines = source.decode("utf-8", errors="replace").splitlines()
     chunks = []
@@ -59,6 +60,7 @@ def _line_windows(path: str, source: bytes, window: int = 80) -> list[Chunk]:
     return chunks
 
 
+# implements: REQ-CHUNKING-3, D-PHUSE-3
 def _embed_text(chunk: Chunk) -> str:
     context_str = " :: ".join(chunk.context)
     parts = []
@@ -74,7 +76,7 @@ def _embed_text(chunk: Chunk) -> str:
     return "\n".join(parts)
 
 
-# implements: D-PHUSE-25
+# implements: REQ-CHUNKING-8, REQ-INDEXING-6, D-PHUSE-25
 def chunk_source(path: str, source: bytes) -> FileResult:
     """Parse one source file into symbol chunks plus relationship edges."""
     if path.lower().endswith(".py"):

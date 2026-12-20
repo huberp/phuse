@@ -40,7 +40,7 @@ def _load_embedder(strict: bool):
     return emb
 
 
-# implements: D-PHUSE-30, D-PHUSE-31
+# implements: REQ-MODELSELECTION-5, D-PHUSE-30, D-PHUSE-31
 def _check_embedder_match(store, emb, full: bool = False) -> bool:
     # no vector read or write before the store's embedder matches the
     # selected one; missing marker on a non-empty store predates the marker and
@@ -63,7 +63,7 @@ def _check_embedder_match(store, emb, full: bool = False) -> bool:
     return False
 
 
-# implements: D-PHUSE-28
+# implements: REQ-ROBUSTNESS-2, D-PHUSE-28
 def cmd_index(args) -> int:
     from .indexer import index_repo
 
@@ -94,7 +94,8 @@ def cmd_index(args) -> int:
         store.close()
 
 
-# implements: REQ-AGENTTOOL-3, REQ-INDEXING-1, D-PHUSE-35
+# implements: REQ-AGENTTOOL-3, REQ-INDEXING-1, REQ-QUERY-2, REQ-QUERY-6, REQ-QUERY-7
+# implements: REQ-RELATIONSHIPS-4, REQ-CORRECTION-5, D-PHUSE-19, D-PHUSE-35
 def cmd_query(args) -> int:
     from .indexer import index_repo, staleness_count
     from .query import search
@@ -127,7 +128,7 @@ def cmd_query(args) -> int:
         store.close()
 
 
-# implements: REQ-AGENTTOOL-3, D-PHUSE-31
+# implements: REQ-AGENTTOOL-3, REQ-QUERY-3, REQ-MODELSELECTION-5, D-PHUSE-31
 def cmd_sym(args) -> int:
     from .indexer import staleness_count
 
@@ -183,6 +184,7 @@ def cmd_status(args) -> int:
         store.close()
 
 
+# implements: REQ-EMBEDDINGS-2, REQ-MODELSELECTION-3, D-PHUSE-7
 def cmd_setup(args) -> int:
     from . import embedder
 
@@ -231,6 +233,7 @@ def cmd_mcp(args) -> int:
     return serve()
 
 
+# implements: REQ-QUERY-5, D-PHUSE-14
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--repo", default=".", help="repository root (default: cwd)")
@@ -285,6 +288,7 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+# implements: REQ-QUERY-4, REQ-SCOPE-1, REQ-SCOPE-3, D-PHUSE-1, D-PHUSE-14
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     try:

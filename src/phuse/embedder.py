@@ -47,12 +47,13 @@ EMBED_DIM = 384
 BATCH = 32
 
 
-# implements: D-PHUSE-30
+# implements: REQ-MODELSELECTION-4, D-PHUSE-30
 def config_path() -> Path:
     # the selected model is global intent, one selection for all repos
     return Path.home() / ".cache" / "phuse" / "config.json"
 
 
+# implements: REQ-MODELSELECTION-2
 def selected_model() -> str:
     p = config_path()
     if not p.exists():
@@ -66,6 +67,7 @@ def selected_model() -> str:
     return name
 
 
+# implements: REQ-MODELSELECTION-4
 def write_selected_model(name: str) -> None:
     if name not in MODEL_REGISTRY:
         raise ValueError(f"unknown model '{name}'; known models: {', '.join(sorted(MODEL_REGISTRY))}")
@@ -83,6 +85,7 @@ def model_present(model_dir: Path | None = None) -> bool:
     return (d / "tokenizer.json").exists() and (d / "model_quantized.onnx").exists()
 
 
+# implements: REQ-EMBEDDINGS-2, REQ-MODELSELECTION-3, D-PHUSE-7
 def download_model(model_dir: Path | None = None, name: str | None = None) -> Path:
     spec = MODEL_REGISTRY[name or DEFAULT_MODEL]
     d = model_dir or models_dir(name)
@@ -97,7 +100,7 @@ def download_model(model_dir: Path | None = None, name: str | None = None) -> Pa
     return d
 
 
-# implements: D-PHUSE-33
+# implements: REQ-EMBEDDINGS-3, REQ-QUERY-8, REQ-QUERY-9, D-PHUSE-8, D-PHUSE-33
 class HashEmbedder:
     """Deterministic feature-hashing embedder. Not semantic; used for tests and degraded mode."""
 
@@ -124,7 +127,8 @@ class HashEmbedder:
         return self.embed_batch(texts)
 
 
-# implements: D-PHUSE-29, D-PHUSE-33
+# implements: REQ-EMBEDDINGS-1, REQ-MODELSELECTION-1, REQ-MODELSELECTION-3, REQ-QUERY-8, REQ-QUERY-9
+# implements: D-PHUSE-7, D-PHUSE-29, D-PHUSE-33
 class OnnxEmbedder:
     """Registry-backed ONNX embedder, mean pooling, L2-normalized."""
 

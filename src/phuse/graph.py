@@ -122,7 +122,7 @@ def _apply_pca_layout(graph: ET.Element, store: Store,
             data.text = str(value)
 
 
-# implements: REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-30, REQ-RELATIONSHIPS-7
+# implements: REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-30, REQ-RELATIONSHIPS-7, D-PHUSE-21, D-PHUSE-37, D-PHUSE-38
 def export_graphml(store: Store, out_path: Path, kind: str = "all",
                    rels: list[str] | None = None, layout: str | None = None) -> dict:
     if layout not in (None, "pca"):

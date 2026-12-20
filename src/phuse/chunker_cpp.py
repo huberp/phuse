@@ -70,6 +70,7 @@ def _qualified_parts(node, out: list[str]):
             _qualified_parts(child, out)
 
 
+# implements: REQ-CHUNKING-7, D-PHUSE-23
 def _declarator_name_path(declarator) -> list[str]:
     node = declarator
     while node is not None:
@@ -84,6 +85,7 @@ def _declarator_name_path(declarator) -> list[str]:
     return []
 
 
+# implements: REQ-CHUNKING-1, REQ-CHUNKING-6, D-PHUSE-2, D-PHUSE-6
 def chunk_cpp_source(path: str, source: bytes) -> FileResult:
     """Parse one C/C++ source file into symbol chunks plus relationship edges."""
     fc = _FileChunker(path, source)
@@ -123,6 +125,7 @@ class _FileChunker:
         for child in node.named_children:
             self._walk(child, ctx)
 
+    # implements: REQ-CHUNKING-1, D-PHUSE-15
     def _walk(self, node, ctx: list[str]):
         t = node.type
         if t == "comment":
@@ -252,6 +255,7 @@ class _FileChunker:
         if body is not None:
             self._scan_edges(body, symbol)
 
+    # implements: REQ-CHUNKING-4, D-PHUSE-5
     def _emit_function_parts(self, node, body, symbol, qual, sig, doc, line_start):
         parts: list[list[str]] = []
         cur: list[str] = []
@@ -287,6 +291,7 @@ class _FileChunker:
             signature=self._signature_of(node), doc_comment=self._flush_docs(), text=self._text(node),
         ))
 
+    # implements: REQ-CHUNKING-5, D-PHUSE-5
     def _emit_small(self, node, kind: str, ctx: list[str]):
         self._pending_small = getattr(self, "_pending_small", [])
         self._append_small(Chunk(
@@ -319,6 +324,7 @@ class _FileChunker:
                 yield n
             stack.extend(n.named_children)
 
+    # implements: REQ-RELATIONSHIPS-1
     def _scan_edges(self, body, symbol: str):
         stack = [body]
         while stack:
