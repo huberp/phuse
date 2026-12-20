@@ -40,12 +40,23 @@ phuse q  "InputRendezvous" --json -k 5           # real symbol of this repo
 phuse sym REQ-<SLUG>-3                           # spec anchors via aliases: S|REQ|D-<NAME>-<NN>
 phuse graph --out phuse.graphml                  # full graph as GraphML (Gephi, yEd, Cytoscape, NetworkX)
 phuse graph --kind code --rel inherits,calls     # filtered subgraph
+phuse graph --layout pca                         # PCA coordinates (`x`, `y`) on every node
+phuse graph --layout clustering                  # PCA coordinates plus `phuse_cluster` node attribute
 phuse status
 ```
 
 Exit codes: `0` hits/ok, `1` no hits, `2` error. `--json` returns
 machine-readable references (`path`, `line_start`, `symbol`, `score`, `via`,
 `snippet`).
+
+Two optional layouts enrich the export with coordinates computed from the
+stored embeddings: `--layout pca` adds numeric `x`/`y` from a PCA projection
+of all indexed embeddings, `--layout clustering` adds the same coordinates
+plus an integer `phuse_cluster` attribute from average-linkage clustering
+over cosine distances (at most 6 clusters; `0` marks file and external
+nodes) — map it to a partition/color in Gephi. Behavior:
+[docs/spec/graph-export.md](docs/spec/graph-export.md),
+[docs/spec/graph-clustering.md](docs/spec/graph-clustering.md).
 
 ## Architecture in one sentence
 

@@ -84,7 +84,7 @@ def collect_code_references(files, anchors):
         for lineno, line in numbered_lines(text):
             for token in TOKEN_RE.findall(line):
                 if token not in anchors:
-                    errors.append(f"{path}:{lineno}: dangling reference {token}")
+                    errors.append(f"{path.as_posix()}:{lineno}: dangling reference {token}")
     return errors
 
 
@@ -104,40 +104,40 @@ def collect_anchors(files):
             defined = DEFINITION_RE.match(anchor_text)
             if not defined:
                 if MALFORMED_RE.match(anchor_text):
-                    errors.append(f"{path}:{lineno}: malformed heading anchor: {anchor_text}")
+                    errors.append(f"{path.as_posix()}:{lineno}: malformed heading anchor: {anchor_text}")
                 continue
             if PADDED_RE.match(anchor_text):
-                errors.append(f"{path}:{lineno}: malformed heading anchor: {anchor_text}")
+                errors.append(f"{path.as_posix()}:{lineno}: malformed heading anchor: {anchor_text}")
                 continue
             anchor = defined.group(1)
             kind = anchor.split("-", 1)[0]
             if kind in ("S", "REQ"):
                 if path.parts[:2] != ("docs", "spec"):
                     errors.append(
-                        f"{path}:{lineno}: {kind} definition outside docs/spec/: {anchor}"
+                        f"{path.as_posix()}:{lineno}: {kind} definition outside docs/spec/: {anchor}"
                     )
                     continue
                 if slug is None:
                     errors.append(
-                        f"{path}:{lineno}: missing frontmatter slug for definition {anchor}"
+                        f"{path.as_posix()}:{lineno}: missing frontmatter slug for definition {anchor}"
                     )
                     continue
                 if not anchor.startswith(f"{kind}-{slug}-"):
                     errors.append(
-                        f"{path}:{lineno}: definition {anchor} does not use "
+                        f"{path.as_posix()}:{lineno}: definition {anchor} does not use "
                         f"frontmatter slug {slug}"
                     )
                     continue
             elif kind == "D" and path.parts[:2] == ("docs", "design") and slug is None:
                 errors.append(
-                    f"{path}:{lineno}: missing frontmatter slug for definition {anchor}"
+                    f"{path.as_posix()}:{lineno}: missing frontmatter slug for definition {anchor}"
                 )
                 continue
             if anchor in anchors:
                 first = anchors[anchor]
                 errors.append(
-                    f"{path}:{lineno}: duplicate anchor {anchor} "
-                    f"(first defined at {first[0]}:{first[1]})"
+                    f"{path.as_posix()}:{lineno}: duplicate anchor {anchor} "
+                    f"(first defined at {first[0].as_posix()}:{first[1]})"
                 )
             else:
                 anchors[anchor] = (path, lineno)
@@ -155,7 +155,7 @@ def collect_references(files, anchors):
                 continue
             for token in TOKEN_RE.findall(line):
                 if token not in anchors:
-                    errors.append(f"{path}:{lineno}: dangling reference {token}")
+                    errors.append(f"{path.as_posix()}:{lineno}: dangling reference {token}")
     return errors
 
 

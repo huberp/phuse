@@ -38,7 +38,9 @@ comment line `# phuse-fixture: begin` and a comment line
 `# phuse-fixture: end`, are exempt: they hold deliberately fake anchors in
 test inputs. The same filter (`numbered_lines` in
 `scripts/spec_driven_profile.py`) feeds the `tests:` and `implements:` binding
-scans of `check_drift.py` and `report_coverage.py`. Marker text outside a comment line never opens a block. The
+scans of `check_drift.py` and `report_coverage.py`. Marker text outside a comment line never opens a block. Error
+messages carry POSIX path separators, so diagnostics stay identical on every
+platform. The
 `tests:` comment form is required by D-PHUSE-43. The citation form
 `implements: <anchors>` (code comment, D-PHUSE-44) binds code to requirements;
 this decision recognizes any anchor mention in code and does not require the
