@@ -55,7 +55,7 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
 | REQ-RELATIONSHIPS-1 | S-RELATIONSHIPS-1 | edge extraction: `inherits`, `has-a`, `uses`, `calls` | test_chunker_edges | `inherits` and `calls` edges from the AST | done |
-| REQ-RELATIONSHIPS-2 | S-RELATIONSHIPS-1 | edge target resolved to a known class, else raw text kept | test_edges_follow_file_changes, test_qualified_out_of_line_symbols, test_ambiguous_edge_target_keeps_raw_text | `phu::Rendezvous` resolved; raw `Base` kept; a name matching two classes keeps its raw text, no edge to either | done |
+| REQ-RELATIONSHIPS-2 | S-RELATIONSHIPS-1 | edge target resolved to a known class, else raw text kept | test_edges_follow_file_changes, test_qualified_out_of_line_symbols, test_ambiguous_edge_target_keeps_raw_text | `phu::Rendezvous` resolved; raw `Base` kept; a name matching two classes keeps its raw text, no edge to either; a qualified name resolves exactly | done |
 | REQ-RELATIONSHIPS-3 | S-RELATIONSHIPS-1 | one-hop graph expansion with `via` and score factor 0.5 | test_graph_expansion_adds_related_class | expansion hit for `phu::ChunkStore` carries `via` | done |
 | REQ-RELATIONSHIPS-4 | S-RELATIONSHIPS-1 | `--no-expand` disables expansion | test_hybrid_search_finds_relevant_symbol | `expand=False` → no `via` hits | done |
 | REQ-RELATIONSHIPS-5 | S-RELATIONSHIPS-1 | `contains` edges on the heading hierarchy | test_contains_edges | parent section contains child section | done |

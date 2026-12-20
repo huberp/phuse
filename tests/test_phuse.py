@@ -998,6 +998,8 @@ def test_ambiguous_edge_target_keeps_raw_text(tmp_path: Path):
 namespace audio { class Lane {}; }
 namespace ui { class Lane {}; }
 namespace audio { class Mixer { Lane lane_; }; }
+class Solo { audio::Lane lane_; };
+class Cold { ::ui::Lane lane_; };
 """
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
@@ -1008,3 +1010,6 @@ namespace audio { class Mixer { Lane lane_; }; }
     assert ("audio::Mixer", "Lane") in edges
     assert not any(dst in ("audio::Lane", "ui::Lane") for src, dst in edges
                    if src == "audio::Mixer")
+    assert ("Solo", "audio::Lane") in edges
+    assert ("Solo", "ui::Lane") not in edges
+    assert ("Cold", "ui::Lane") in edges

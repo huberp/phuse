@@ -22,9 +22,9 @@ D-PHUSE-13 resolves an edge target by its simple name against known classes
 and keeps the raw text when two classes share the name (REQ-RELATIONSHIPS-2).
 Many of those raw edges are resolvable with more information: the namespace of
 the source symbol (`audio::Mixer` using `Lane` means `audio::Lane`), an exact
-qualified match winning over a simple-name match, `using` declarations,
-and qualified type names in the source (the chunker currently records only the
-last identifier of `audio::Lane`). Related and still open: `Store.neighbors`
+qualified match winning over a simple-name match, `using` declarations, and
+partially qualified names (`audio::Lane` against `x::audio::Lane`). Fully
+qualified names already resolve exactly (D-PHUSE-13). Related and still open: `Store.neighbors`
 matches edges by simple name, which can link `A::put` to edges meant for
 `B::put`, and part-split functions carry their edges on the base symbol.
 Each is its own Spec -> Design -> Impl step.
