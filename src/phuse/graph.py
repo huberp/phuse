@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .citations import CITATION_RELS
 from .query import _kind_match
 from .store import Store
 
@@ -142,6 +143,13 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
     for cid, symbol, ckind, path, line_start in rows:
         sym_info.setdefault(symbol, (cid, ckind))
 
+    alias_info: dict[str, tuple[int, str]] = {}
+    chunk_kinds = {cid: ckind for cid, _, ckind, _, _ in rows}
+    for cid, alias in store.conn.execute(
+        "SELECT chunk_id, alias FROM chunk_aliases ORDER BY chunk_id"
+    ):
+        alias_info.setdefault(alias, (cid, chunk_kinds[cid]))
+
     exported = 0
     exported_chunk_paths: list[tuple[int, str]] = []
     file_paths: set[str] = set()
@@ -183,7 +191,11 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
         if rels is not None and rel not in rels:
             continue
         sres = resolve(src)
-        dres = resolve(dst)
+        if rel in CITATION_RELS:
+            info = alias_info.get(dst)
+            dres = (("chunk", str(info[0])) if info and _kind_match(info[1], kind) else None)
+        else:
+            dres = resolve(dst)
         if sres is None or dres is None:
             continue
         if rel == "calls" and (sres[0] == "external" or dres[0] == "external"):

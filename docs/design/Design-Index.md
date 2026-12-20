@@ -32,7 +32,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-17 | Heading-based prose chunker for `spec/` + `docs/` Markdown | REQ-PROSE-1, REQ-PROSE-2 |
 | D-PHUSE-18 | Spec anchors (`S\|REQ\|D-<NAME>-<NN>`, any identifier) as chunk aliases findable via `phuse sym` | REQ-PROSE-3 |
 | D-PHUSE-19 | One unified ranking with a post-fusion `--kind` filter | REQ-QUERY-6 |
-| D-PHUSE-20 | Heading hierarchy as `contains` edges; code↔spec cross-link deferred | REQ-RELATIONSHIPS-5 |
+| D-PHUSE-20 | Heading hierarchy as `contains` edges | REQ-RELATIONSHIPS-5 |
 | D-PHUSE-21 | GraphML export via stdlib `xml.etree`; chunk node ids use chunk ids; unresolved endpoints become external nodes in unfiltered exports, cause edge drops under a kind filter | REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-12 |
 | D-PHUSE-22 | Edges carry their source file; per-file replacement on re-index | REQ-RELATIONSHIPS-6 |
 | D-PHUSE-23 | Symbols from the full declarator path: qualified identifiers keep every `Class::` segment | REQ-CHUNKING-7 |
@@ -57,6 +57,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-42 | `ruff check` with rules E and F (E501 ignored) in CI | REQ-SCOPE-2 |
 | D-PHUSE-43 | `tests:` comments above test definitions bind tests to REQ/D anchors; the drift check ties them to matrix rows both ways | REQ-SCOPE-2 |
 | D-PHUSE-44 | `implements:` comments above code definitions bind code to REQ/D anchors; `scripts/report_coverage.py` reports gaps without failing | REQ-SCOPE-2 |
+| D-PHUSE-45 | Citation comments become `implements`/`tests` edges to anchors; never embedded | REQ-RELATIONSHIPS-7, REQ-CHUNKING-13 |
 
 ## Files
 

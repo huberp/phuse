@@ -11,6 +11,7 @@ from .chunker import (
     _line_windows,
     _node_text,
 )
+from .citations import strip_citation_lines
 
 PARSER = None
 
@@ -111,7 +112,9 @@ class _FileChunker:
         return _node_text(node)
 
     def _flush_docs(self) -> str:
-        docs = "\n".join(self._pending_docs)
+        docs = "\n".join(
+            part for part in (strip_citation_lines(d) for d in self._pending_docs) if part
+        )
         self._pending_docs = []
         return docs
 

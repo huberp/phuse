@@ -65,8 +65,8 @@ its `done` row. Decision anchors in `tests:` comments only have to resolve
 (D-PHUSE-41). Matrix test names are still extracted as Python identifiers, so
 the two-way check covers Python tests only until a C++ project needs matrix
 names of the form `Suite.Case`. Risk: a comment above a Python test is not
-indexed with the test chunk, so `phuse` queries do not yet see it; attaching
-it is parked for the `specified-by` edge step in [FOR_LATER.md](../FOR_LATER.md).
+indexed with the test chunk; its anchors reach queries as `tests` edges
+(D-PHUSE-45).
 
 ## D-PHUSE-44: `implements:` comments and a non-failing coverage report
 

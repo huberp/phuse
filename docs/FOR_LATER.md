@@ -5,23 +5,6 @@ Nothing here is committed to a release, and entries impose no requirement.
 An entry moves out by becoming spec requirements (REQ-<SLUG>-<NN>) in its own
 spec → design → implementation step; it is then removed from this list.
 
-## Parked
-
-### Code↔Spec cross-link (parked 2025-12-13, decided in the spec/docs indexing interview)
-
-Code comments cite spec sections (`REQ-<SLUG>-3`, `D-<NAME>-14`, `sec. 20`); the prose index
-(D-PHUSE-17) already carries the anchor forms as chunk aliases. Parked idea:
-extract the citations from code chunks and store `specified-by` edges from the
-code chunk to the spec chunk, so queries like "which code implements REQ-<SLUG>-3"
-resolve over the graph. Expansion machinery, the `edges` table, and the alias
-lookup already exist; the new work is citation extraction (regex over code
-chunks) plus anchor normalization between the `REQ-<NAME>-<NN>` and `sec. n` spellings.
-
-Deferred because the first markdown step was already scope-worthy on its own;
-the cross-link adds ~30 % to spec/impl/tests for a feature that only pays off
-once prose chunks exist and have proven useful in practice. Prerequisite
-(shipped): markdown indexing, REQ-PROSE-1..3.
-
 ## Parked: edge symbols for function-part chunks
 
 Large functions are chunked as `function-part` chunks with symbols like
@@ -77,9 +60,9 @@ measure Recall@k, MRR, and latency for a local optional reranker over roughly
 report only warns. Still parked: turn the report into a CI gate once the
 requirement and decision gaps it lists are closed or exempted (decisions have
 no exemption yet), attach preceding `#` comments to Python chunks (today only
-docstrings attach; REQ-CHUNKING-9) so the comments are indexed, and extract the
-citations into `specified-by` edges (see the Code↔Spec cross-link entry
-above). Each is its own Spec -> Design -> Impl step.
+docstrings attach; REQ-CHUNKING-9) so the explanatory comments are indexed
+(citation lines stay out of the embedding, D-PHUSE-45). Each is its own
+Spec -> Design -> Impl step.
 
 ## Parked: C++ test names in the test matrix
 
