@@ -69,6 +69,7 @@ def repo(tmp_path: Path) -> Path:
     return tmp_path
 
 
+# phuse-fixture: begin
 SPEC_MD = """# Lane State Management
 
 Top intro text with the REQ-LANES-03 anchor and the scope anchor S-LANES-01.
@@ -238,6 +239,7 @@ def test_prose_chunking():
         assert len(chunk.context) == len(set(chunk.context)), chunk.symbol
 
 
+# phuse-fixture: begin
 def test_anchor_heading_sections_stand_alone():
     result = chunk_markdown("docs/guide.md", ANCHOR_MD)
     symbols = {c.symbol for c in result.chunks}
@@ -281,6 +283,9 @@ def test_prose_aliases_exclude_emitted_child_sections():
     assert "REQ-LANES-09" not in root.aliases
     assert "D-LANES-14" not in root.aliases
     assert {"REQ-LANES-09", "D-LANES-14"} <= set(ser.aliases)
+
+
+# phuse-fixture: end
 
 
 def test_contains_edges(store: Store):
@@ -564,6 +569,75 @@ def test_graphml_external_nodes(tmp_path: Path, store: Store):
         if d["n_kind"] == "external":
             labels.add(d["n_label"])
     assert "put" not in labels
+
+
+def _graphml_edges(path: Path) -> set[tuple[str, str, str]]:
+    import xml.etree.ElementTree as ET
+
+    root = ET.parse(path).getroot()
+    return {
+        (e.get("source"), e.get("target"),
+         next(d.text for d in e.findall(f"{GRAPHML_NS}data") if d.get("key") == "e_rel"))
+        for e in root.findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}edge")
+    }
+
+
+@pytest.fixture()
+def resolution_store(tmp_path: Path) -> Store:
+    store = Store(tmp_path / "resolution.db")
+    _insert_layout_chunk(store, 1, "dup", "a.cpp", None)
+    _insert_layout_chunk(store, 2, "dup", "b.cpp", None)
+    _insert_layout_chunk(store, 3, "user", "a.cpp", None)
+    _insert_layout_chunk(store, 4, "Spec", "s.md", None, kind="section")
+    store.conn.executemany(
+        "INSERT INTO edges(src, dst, rel, path) VALUES (?, ?, ?, ?)",
+        [
+            ("user", "dup", "uses", "a.cpp"),
+            ("user", "Spec", "uses", "a.cpp"),
+            ("user", "Orphan", "uses", "a.cpp"),
+            ("Unused", "Unused2", "has-a", "a.cpp"),
+        ],
+    )
+    store.conn.commit()
+    return store
+
+
+def test_graphml_endpoint_resolution_lowest_id(tmp_path: Path, resolution_store: Store):
+    from phuse.graph import export_graphml
+
+    out = tmp_path / "r.graphml"
+    export_graphml(resolution_store, out)
+    edges = _graphml_edges(out)
+    assert ("3", "1", "uses") in edges
+    assert ("3", "2", "uses") not in edges
+
+
+def test_graphml_kind_filter_drops_excluded_chunk_edges(tmp_path: Path, resolution_store: Store):
+    from phuse.graph import export_graphml
+
+    out = tmp_path / "k.graphml"
+    export_graphml(resolution_store, out, kind="code")
+    assert ("3", "4", "uses") not in _graphml_edges(out)
+    assert "4" not in _graphml_nodes(out)
+    export_graphml(resolution_store, out, kind="all")
+    assert ("3", "4", "uses") in _graphml_edges(out)
+
+
+def test_graphml_external_node_attributes_and_references(tmp_path: Path, resolution_store: Store):
+    from phuse.graph import export_graphml
+
+    out = tmp_path / "e.graphml"
+    export_graphml(resolution_store, out)
+    nodes = _graphml_nodes(out)
+    external = nodes["ext::Orphan"]
+    assert (external["n_label"], external["n_kind"], external["n_path"] or "", external["n_line"]) == (
+        "Orphan", "external", "", "0")
+    export_graphml(resolution_store, out, rels=["calls"])
+    assert not [n for n in _graphml_nodes(out) if n.startswith("ext::")]
+    export_graphml(resolution_store, out, rels=["has-a"])
+    assert {n for n in _graphml_nodes(out) if n.startswith("ext::")} == {"ext::Unused", "ext::Unused2"}
+    export_graphml(resolution_store, out, rels=["uses"])
+    assert "ext::Unused" not in _graphml_nodes(out)
 
 
 def test_graphml_spec_kind_has_no_externals(tmp_path: Path, store: Store):

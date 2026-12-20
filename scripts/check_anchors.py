@@ -18,6 +18,10 @@ Checks:
 - G1.6/G6.1: an anchor is defined at most once.
 - G6.5: every anchor reference in the scanned documents resolves to a
   defined anchor.
+- D-PHUSE-41: the same holds for every anchor mentioned in a text file under
+  `src/`, `tests/`, and `scripts/`. A line carrying `phuse-fixture`, and the
+  lines between `phuse-fixture: begin` and `phuse-fixture: end`, are exempt;
+  they hold deliberately fake anchors.
 
 Exit codes: 0 ok, 2 errors.
 """
@@ -37,6 +41,11 @@ DECISION_PATTERN = decision_pattern(PROFILE)
 
 SCAN_GLOBS = ["docs/*.md", "docs/spec/*.md", "docs/design/*.md", "docs/architecture/*.md", "README.md", "AGENTS.md", ".github/copilot-instructions.md"]
 
+CODE_ROOTS = ["src", "tests", "scripts"]
+FIXTURE_MARK = "phuse-fixture"
+FIXTURE_BEGIN = "phuse-fixture: begin"
+FIXTURE_END = "phuse-fixture: end"
+
 EXEMPT_FROM_REFERENCES = {"docs/anchor-migration-map.md"}
 
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
@@ -52,6 +61,42 @@ def scan_files():
     for pattern in SCAN_GLOBS:
         files.extend(sorted(REPO.glob(pattern)))
     return [f.relative_to(REPO) for f in files if f.is_file()]
+
+
+def code_files():
+    files = []
+    for root in CODE_ROOTS:
+        base = REPO / root
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*")):
+            if path.is_file() and "__pycache__" not in path.parts and ".egg-info" not in str(path):
+                files.append(path.relative_to(REPO))
+    return files
+
+
+def collect_code_references(files, anchors):
+    errors = []
+    for path in files:
+        try:
+            text = (REPO / path).read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        in_fixture = False
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            comment = line.strip().startswith("#")
+            if comment and FIXTURE_BEGIN in line:
+                in_fixture = True
+                continue
+            if comment and FIXTURE_END in line:
+                in_fixture = False
+                continue
+            if in_fixture or FIXTURE_MARK in line:
+                continue
+            for token in TOKEN_RE.findall(line):
+                if token not in anchors:
+                    errors.append(f"{path}:{lineno}: dangling reference {token}")
+    return errors
 
 
 def collect_anchors(files):
@@ -131,6 +176,7 @@ def main():
     if not anchors:
         errors.append("no anchors found under docs/")
     errors += collect_references(files, anchors)
+    errors += collect_code_references(code_files(), anchors)
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     print(f"{len(anchors)} anchors, {len(errors)} errors")

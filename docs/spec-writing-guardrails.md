@@ -124,4 +124,4 @@ G6.8: `S` and `REQ` definitions exist only in `docs/spec/*.md`. Other documents 
 
 Human review only: G1.1, G1.2, G1.5, G2.4, G2.5, G2.7, G3.4, G3.5, G3.10, G4.1, G4.3, G6.1, G6.2, G6.6, and all of G5.
 
-The anchor check `scripts/check_anchors.py` runs in CI and enforces G6.3 (anchor format), G1.6/G6.1 (uniqueness), G6.5 (reference resolution), G6.7 (frontmatter slug binding), and G6.8 (definition file restriction) for the `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`, and `D-PHUSE-<NN>` anchors. The remaining lintable rules have no linter yet.
+The anchor check `scripts/check_anchors.py` runs in CI and enforces G6.3 (anchor format), G1.6/G6.1 (uniqueness), G6.5 (reference resolution, also for anchors cited in `src/`, `tests/`, and `scripts/`, D-PHUSE-41), G6.7 (frontmatter slug binding), and G6.8 (definition file restriction) for the `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`, and `D-PHUSE-<NN>` anchors. The remaining lintable rules have no linter yet.
