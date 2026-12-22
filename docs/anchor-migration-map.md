@@ -2,12 +2,12 @@
 
 One-time mapping from the legacy `<KIND>-PHUSE-<NN>` grammar to grammar v2
 (`S|REQ-<SLUG>-<NN>` with the spec file's frontmatter slug, `D-PHUSE-<NN>` with the
-project identifier). Serial numbers are assigned once in document order (G6.3);
+project identifier). Serial numbers are assigned once in document order (WG25);
 they are never a function of position afterwards.
 
 This document is the legacy resolution: anchors quoted in git history and older
 pull requests stay valid only through this table. The anchor check exempts this
-file from G6.5 because it quotes legacy anchors by design.
+file from WG27 because it quotes legacy anchors by design.
 
 ## Section and requirement anchors
 

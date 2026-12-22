@@ -108,3 +108,11 @@ a requirement that no design text references (ranges such as
 word or Latin abbreviation in a decision that has a `Serves:` line. Risk:
 the roughly 40 existing decisions have no `Serves:` line; opt-in by that line
 keeps them out of the field check until they are edited.
+
+## D-PHUSE-49: Guardrail rule identifiers are file-scoped and gapless
+
+Serves: REQ-SCOPE-2
+Decision: Each guardrail file numbers its rules `WG<NN>`, `SWG<NN>`, or `DWG<NN>` from 1 without gap, one rule per line, and `scripts/check_anchors.py` enforces it and resolves every cited rule identifier.
+Risk: a rule identifier that means different rules in different files, or a citation that no longer resolves, lets the guardrails drift unnoticed.
+Constraint: an identifier is never renumbered or reused; a new rule takes the next unused number in its file; the number order does not follow the heading order after the first addition.
+Alternatives: keep `G<module>.<n>` identifiers (rejected: the shared and spec files would share one numbering space and leave gaps); prefix per file with module dots (rejected: more text to keep consistent).
