@@ -5,6 +5,7 @@
 This guardrail applies to the design documents `docs/design/*.md`.
 Its rules apply to new and edited design text. Existing text does not require a retroactive rewrite.
 The specification owns behavior. The design document owns architecture.
+The shared rules for identity, language, structure, and references are in [writing-guardrails.md](writing-guardrails.md) (G1, G2.3, G2.4, G3, G6); this document adds the design-specific rules and does not restate them.
 
 ## Purpose
 
@@ -86,7 +87,7 @@ DWG8.6: `Status:` is `draft`, `active`, or `superseded`; a `superseded` decision
 
 ## Module DWG9: Language
 
-DWG9.1: New and edited design text follows G3.3, G3.6, G3.10, G3.11, G3.13, and G3.14 of [spec-writing-guardrails.md](spec-writing-guardrails.md); this document does not restate them.
+DWG9.1: New and edited design text follows G3.3, G3.6, G3.10, G3.11, G3.13, and G3.14 of [writing-guardrails.md](writing-guardrails.md).
 DWG9.2: A design constraint uses one uppercase RFC 2119 keyword (`MUST`, `MUST NOT`, `SHOULD`, `MAY`); explanation outside a constraint uses none.
 DWG9.3: Rationale is marked with "Rationale:" and an example with "Example:"; an example uses no RFC 2119 keyword (G3.5, G3.12).
 DWG9.4: A design uses one name for each component or concept and does not use a synonym for it (G1.3).
