@@ -82,6 +82,13 @@ DWG8.4: `Risk:` names the risk the decision removes (DWG1.2); `Constraint:` stat
 DWG8.5: `Alternatives:` lists rejected options with one reason each, or states `none considered`.
 DWG8.6: `Status:` is `draft`, `active`, or `superseded`; a `superseded` decision names its successor anchor. An absent `Status:` means `active`.
 
+## Module DWG9: Language
+
+DWG9.1: New and edited design text follows G3.3, G3.6, G3.10, G3.11, G3.13, and G3.14 of [spec-writing-guardrails.md](spec-writing-guardrails.md); this document does not restate them.
+DWG9.2: A design constraint uses one uppercase RFC 2119 keyword (`MUST`, `MUST NOT`, `SHOULD`, `MAY`); explanation outside a constraint uses none.
+DWG9.3: Rationale is marked with "Rationale:" and an example with "Example:"; an example uses no RFC 2119 keyword (G3.5, G3.12).
+DWG9.4: A design uses one name for each component or concept and does not use a synonym for it (G1.3).
+
 ## Enforcement
 
 Design-writing rules require review (DWG8 field presence is not yet linted); no design-specific linter exists.
