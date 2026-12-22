@@ -95,3 +95,16 @@ decisions without one, and per definition each decision whose Design-Index
 requirements the same definition does not also cite. It always exits 0: the
 first version is a warning, and flipping it to a CI gate is a later change.
 CI runs it as a step. Tests keep their own form (D-PHUSE-43).
+
+## D-PHUSE-48: Design guardrail lint in the anchor check
+
+`scripts/check_anchors.py` also enforces the Appendix A rules of
+`docs/design-writing-guardrail.md` (REQ-SCOPE-2). Errors: a design file
+slug without a spec file of the same slug; in a decision that has a
+`Serves:` line, a missing or misordered field, a `Serves:` anchor that does
+not resolve to a requirement, or an invalid `Status:`. Warnings (exit code 0):
+a requirement that no design text references (ranges such as
+`REQ-X-1 to REQ-X-4` count), a design file over 200 lines, and a banned
+word or Latin abbreviation in a decision that has a `Serves:` line. Risk:
+the roughly 40 existing decisions have no `Serves:` line; opt-in by that line
+keeps them out of the field check until they are edited.

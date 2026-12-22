@@ -151,4 +151,68 @@ def test_marker_text_in_code_does_not_open_a_fixture_block(tmp_path, monkeypatch
     assert len(errors) == 1 and "REQ-NOSUCH-4" in errors[0]
 
 
+def _design_repo(tmp_path, monkeypatch, decision, design_slug="ALPHA", extra=""):
+    mod = _load_script()
+    _write(tmp_path, "docs/spec/a.md", "---\nslug: ALPHA\n---\n\n## S-ALPHA-1: A\n\n### REQ-ALPHA-1: R\n\n### REQ-ALPHA-2: R2\n")
+    _write(tmp_path, "docs/design/a.md", f"---\nslug: {design_slug}\n---\n\n{decision}{extra}")
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    anchors, errors = mod.collect_anchors(mod.scan_files())
+    assert not errors
+    return mod.check_design(anchors)
+
+
+GOOD = (
+    "## D-PHUSE-1: T\n\nServes: REQ-ALPHA-1 to REQ-ALPHA-2\nDecision: Use X.\n"
+    "Risk: none\nConstraint: none\nAlternatives: none considered\n"
+)
+
+
+def test_decision_with_all_fields_passes(tmp_path, monkeypatch):
+    errors, warnings = _design_repo(tmp_path, monkeypatch, GOOD)
+    assert not errors and not warnings
+
+
+def test_decision_missing_or_misordered_field_is_rejected(tmp_path, monkeypatch):
+    bad = GOOD.replace("Risk: none\n", "")
+    errors, _ = _design_repo(tmp_path, monkeypatch, bad)
+    assert any("Risk" in e for e in errors)
+    swapped = GOOD.replace("Decision: Use X.\nRisk: none\n", "Risk: none\nDecision: Use X.\n")
+    errors, _ = _design_repo(tmp_path, monkeypatch, swapped)
+    assert any("order" in e for e in errors)
+
+
+def test_decision_without_serves_line_is_not_linted(tmp_path, monkeypatch):
+    errors, _ = _design_repo(tmp_path, monkeypatch, "## D-PHUSE-1: T\n\nOld prose.\n")
+    assert not errors
+
+
+def test_serves_must_name_a_requirement_and_status_must_be_valid(tmp_path, monkeypatch):
+    errors, _ = _design_repo(tmp_path, monkeypatch, GOOD.replace("REQ-ALPHA-1 to REQ-ALPHA-2", "S-ALPHA-1"))
+    assert any("Serves" in e for e in errors)
+    errors, _ = _design_repo(tmp_path, monkeypatch, GOOD + "Status: retired\n")
+    assert any("Status" in e for e in errors)
+    errors, _ = _design_repo(tmp_path, monkeypatch, GOOD + "Status: superseded\n")
+    assert any("successor" in e for e in errors)
+
+
+def test_design_slug_needs_a_spec_slug(tmp_path, monkeypatch):
+    errors, _ = _design_repo(tmp_path, monkeypatch, "", design_slug="BETA")
+    assert any("BETA" in e for e in errors)
+
+
+def test_unreferenced_requirement_and_long_file_warn(tmp_path, monkeypatch):
+    long = "x\n" * 205
+    errors, warnings = _design_repo(
+        tmp_path, monkeypatch, GOOD.replace("REQ-ALPHA-1 to REQ-ALPHA-2", "REQ-ALPHA-1"), extra=long
+    )
+    assert not errors
+    assert any("REQ-ALPHA-2" in w for w in warnings)
+    assert any("lines" in w for w in warnings)
+
+
+def test_banned_word_in_linted_decision_warns(tmp_path, monkeypatch):
+    _, warnings = _design_repo(tmp_path, monkeypatch, GOOD.replace("Use X.", "Maybe use X, e.g. Y."))
+    assert len([w for w in warnings if "banned" in w]) == 2
+
+
 # phuse-fixture: end
