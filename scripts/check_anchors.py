@@ -23,7 +23,14 @@ Checks:
   lines between `phuse-fixture: begin` and `phuse-fixture: end`, are exempt;
   they hold deliberately fake anchors.
 
-Exit codes: 0 ok, 2 errors.
+- D-PHUSE-48: design guardrail rules of `docs/design-writing-guardrail.md`
+  Appendix A. Errors: a design file slug without a spec file of that slug; in
+  a decision with a `Serves:` line, a missing or misordered field, a `Serves:`
+  anchor that is not a requirement, an invalid `Status:`. Warnings: a
+  requirement no design text references, a design file over 200 lines, a
+  banned word or Latin abbreviation in such a decision.
+
+Exit codes: 0 ok, 2 errors. Warnings do not change the exit code.
 """
 
 import re
@@ -159,6 +166,95 @@ def collect_references(files, anchors):
     return errors
 
 
+DECISION_HEADING_RE = re.compile(rf"^#{{1,6}} ({DECISION_PATTERN}): ")
+FIELD_RE = re.compile(r"^(Serves|Decision|Risk|Constraint|Alternatives|Status):")
+FIELDS = ["Serves", "Decision", "Risk", "Constraint", "Alternatives"]
+BANNED_RE = re.compile(
+    r"\b(?:might|maybe|probably|somehow|thing|stuff)\b|\betc\.|\be\.g\.|\bi\.e\.|\bvs\.",
+    re.IGNORECASE,
+)
+RANGE_RE = re.compile(r"(REQ-([A-Z][A-Z0-9]+)-(\d+)) to REQ-\2-(\d+)")
+REQ_TOKEN_RE = re.compile(r"REQ-[A-Z][A-Z0-9]+-\d+")
+DESIGN_MAX_LINES = 200
+
+
+def decision_sections(text):
+    """(anchor, [(lineno, line)]) per decision heading; the body runs to the next heading."""
+    sections = []
+    for lineno, line in enumerate(text.splitlines(), start=1):
+        heading = DECISION_HEADING_RE.match(line)
+        if heading:
+            sections.append((heading.group(1), []))
+        elif HEADING_RE.match(line):
+            sections.append((None, []))
+        elif sections:
+            sections[-1][1].append((lineno, line))
+    return [(a, body) for a, body in sections if a]
+
+
+def check_decision(rel, anchor, body, anchors):
+    errors, warnings = [], []
+    fields = [(m.group(1), n, ln) for n, ln in body if (m := FIELD_RE.match(ln))]
+    if not any(name == "Serves" for name, _, _ in fields):
+        return errors, warnings
+    where = f"{rel}:{fields[0][1]}: {anchor}"
+    names = [name for name, _, _ in fields]
+    present = [name for name in names if name != "Status"]
+    for name in FIELDS:
+        if name not in names:
+            errors.append(f"{where}: missing field {name}:")
+    if present != [f for f in FIELDS if f in names]:
+        errors.append(f"{where}: fields out of order")
+    for name, lineno, line in ((f[0], f[1], dict(body)[f[1]]) for f in fields):
+        value = line.split(":", 1)[1].strip()
+        if name == "Serves":
+            tokens = REQ_TOKEN_RE.findall(value)
+            if not tokens or any(t not in anchors for t in tokens):
+                errors.append(f"{rel}:{lineno}: {anchor} Serves: must list resolving REQ anchors")
+        if name == "Status":
+            kind, _, rest = value.partition(" ")
+            if kind not in ("draft", "active", "superseded"):
+                errors.append(f"{rel}:{lineno}: {anchor} invalid Status: {value}")
+            elif kind == "superseded" and not re.search(DECISION_PATTERN, rest):
+                errors.append(f"{rel}:{lineno}: {anchor} superseded Status: must name a successor")
+    for lineno, line in body:
+        for match in BANNED_RE.finditer(line):
+            warnings.append(f"{rel}:{lineno}: banned word '{match.group(0)}' in {anchor}")
+    return errors, warnings
+
+
+# implements: REQ-SCOPE-2, D-PHUSE-48
+def check_design(anchors):
+    errors, warnings = [], []
+    spec_slugs = set()
+    for path in sorted((REPO / "docs" / "spec").glob("*.md")):
+        slug = frontmatter_slug(path.relative_to(REPO), path.read_text(encoding="utf-8"))
+        if slug:
+            spec_slugs.add(slug)
+    referenced = set()
+    for path in sorted((REPO / "docs" / "design").glob("*.md")):
+        rel = path.relative_to(REPO).as_posix()
+        text = path.read_text(encoding="utf-8")
+        slug = frontmatter_slug(path.relative_to(REPO), text)
+        if path.name != "Design-Index.md" and slug not in spec_slugs:
+            errors.append(f"{rel}: design slug {slug} has no spec file with that slug")
+        lines = text.count("\n")
+        if lines > DESIGN_MAX_LINES:
+            warnings.append(f"{rel}: {lines} lines exceed {DESIGN_MAX_LINES}")
+        referenced.update(REQ_TOKEN_RE.findall(text))
+        for match in RANGE_RE.finditer(text):
+            first, name, low, high = match.groups()
+            referenced.update(f"REQ-{name}-{n}" for n in range(int(low), int(high) + 1))
+        for anchor, body in decision_sections(text):
+            found = check_decision(rel, anchor, body, anchors)
+            errors += found[0]
+            warnings += found[1]
+    for anchor in sorted(a for a in anchors if a.startswith("REQ-")):
+        if anchor not in referenced:
+            warnings.append(f"{anchor} has no design reference")
+    return errors, warnings
+
+
 def main():
     files = scan_files()
     anchors, errors = collect_anchors(files)
@@ -166,9 +262,13 @@ def main():
         errors.append("no anchors found under docs/")
     errors += collect_references(files, anchors)
     errors += collect_code_references(code_files(), anchors)
+    design_errors, warnings = check_design(anchors)
+    errors += design_errors
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
-    print(f"{len(anchors)} anchors, {len(errors)} errors")
+    for warning in warnings:
+        print(f"warning: {warning}", file=sys.stderr)
+    print(f"{len(anchors)} anchors, {len(errors)} errors, {len(warnings)} warnings")
     return 2 if errors else 0
 
 

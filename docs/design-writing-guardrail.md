@@ -77,7 +77,7 @@ DWG7.3: The change that introduces or bumps a pinned dependency states the evide
 
 ## Module DWG8: Decisions
 
-DWG8.1: A new or edited `D-PHUSE-NN` decision body has the labelled fields `Serves:`, `Decision:`, `Risk:`, `Constraint:`, `Alternatives:`, and `Status:`, each on its own line in that order.
+DWG8.1: A new or edited `D-PHUSE-NN` decision body has the labelled fields `Serves:`, `Decision:`, `Risk:`, `Constraint:`, `Alternatives:`, and, when the status is not `active`, `Status:`, each on its own line in that order.
 DWG8.2: `Serves:` lists the `REQ-<SLUG>-<NN>` anchors the decision realizes; each anchor resolves and matches the Design-Index row.
 DWG8.3: `Decision:` states the chosen approach in one sentence.
 DWG8.4: `Risk:` names the risk the decision removes (DWG1.2); `Constraint:` states the invariant that addresses it (DWG1.3). A decision without a named risk states `Risk: none` and needs no `Constraint:` value.
