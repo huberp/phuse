@@ -18,7 +18,7 @@ model load per call (~0.3–1 s); agent tool calls tolerate this latency.
 Risk: a handler that computes a result itself instead of shelling out
 reintroduces semantic duplication. Handlers MUST only build argv, run the
 subprocess, and map the outcome; any other logic in a handler is a design
-violation (DWG1.3). Handlers hold no client context beyond the call
+violation (DWG3). Handlers hold no client context beyond the call
 arguments; client neutrality (REQ-AGENTTOOL-7) is a structural property of
 this shape, not an added check. The server module imports the `mcp` SDK only; the CLI
 path imports neither the server nor the SDK. Exit mapping per
@@ -26,7 +26,7 @@ REQ-AGENTTOOL-4: exit 0 returns the parsed `--json` body as a successful
 result; exit 1 returns the parsed `--json` body (empty results) as a
 successful result marked as no-hits; exit 2 returns a tool error carrying
 the CLI's stderr text. Tool-to-argv mapping (implementation latitude on
-flag spellings, DWG1.5):
+flag spellings, DWG5):
 
 | Tool | argv shape |
 | --- | --- |
@@ -55,7 +55,7 @@ that walk entirely; the answer is then computed against the index as it
 stands. Risk: an agent reads stale results after an opt-out without
 knowing. Mitigation: the no-refresh result carries the staleness count
 alongside the results, so the caller can judge freshness itself
-(implementation latitude on the exact field name, DWG1.5).
+(implementation latitude on the exact field name, DWG5).
 
 ## D-PHUSE-36: `phuse[mcp]` pins the SDK line for specification 2026-07-28
 

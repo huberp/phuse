@@ -1,6 +1,6 @@
 """Heading-based chunking of Markdown prose.
 
-Frontmatter (G6.7 slug declaration) is stripped before chunking, so it never
+Frontmatter (WG29 slug declaration) is stripped before chunking, so it never
 becomes chunk text or alias material.
 """
 

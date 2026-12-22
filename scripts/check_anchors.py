@@ -1,4 +1,4 @@
-"""Check spec and design anchors (guardrails G6.3, G6.5, G6.7, G6.8).
+"""Check spec and design anchors (guardrails WG25, WG27, WG29, WG30).
 
 Anchors are heading prefixes in `docs/spec/*.md` and `docs/design/*.md`:
 `## S-<SLUG>-<NN>: Title`, `### REQ-<SLUG>-<NN>: Title`, and the decision
@@ -7,16 +7,16 @@ anchor heading from `.spec-driven/profile.yaml`.
 identifier from the profile. All anchors share the `<KIND>-<NAME>-<NN>` grammar.
 
 Checks:
-- G6.3: a heading anchor uses the format `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`,
+- WG25: a heading anchor uses the format `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`,
   or the profile's decision-anchor format; `<NAME>` matches `[A-Z][A-Z0-9]+`;
   `<NN>` is unpadded.
-- G6.7: a spec file defining `S` or `REQ` anchors and a design file defining
+- WG29: a spec file defining `S` or `REQ` anchors and a design file defining
   `D` anchors declare their slug as frontmatter (`slug: <SLUG>`);
   `S`/`REQ` definitions use that slug, `D` definitions use the profile's
   project identifier.
-- G6.8: `S` and `REQ` definitions exist only in `docs/spec/*.md`.
-- G1.6/G6.1: an anchor is defined at most once.
-- G6.5: every anchor reference in the scanned documents resolves to a
+- WG30: `S` and `REQ` definitions exist only in `docs/spec/*.md`.
+- WG6/WG23: an anchor is defined at most once.
+- WG27: every anchor reference in the scanned documents resolves to a
   defined anchor.
 - D-PHUSE-41: the same holds for every anchor mentioned in a text file under
   `src/`, `tests/`, and `scripts/`. A line carrying `phuse-fixture`, and the
@@ -29,6 +29,10 @@ Checks:
   anchor that is not a requirement, an invalid `Status:`. Warnings: a
   requirement no design text references, a design file over 200 lines, a
   banned word or Latin abbreviation in such a decision.
+- D-PHUSE-49: in the three guardrail files, a rule is a line `WG<NN>: `,
+  `SWG<NN>: `, or `DWG<NN>: ` (one prefix per file) that stands on its own
+  line; numbers run from 1 without gap or duplicate; every rule identifier
+  cited anywhere resolves.
 
 Exit codes: 0 ok, 2 errors. Warnings do not change the exit code.
 """
@@ -56,7 +60,15 @@ EXEMPT_FROM_REFERENCES = {"docs/anchor-migration-map.md"}
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
 
 DEFINITION_RE = re.compile(rf"^((?:S|REQ)-[A-Z][A-Z0-9]+-\d+|{DECISION_PATTERN}): ")
-TOKEN_RE = re.compile(rf"\b(?:S-[A-Z][A-Z0-9]+-\d+|REQ-[A-Z][A-Z0-9]+-\d+|{DECISION_PATTERN})\b")
+RULE_FILES = {
+    "docs/writing-guardrails.md": "WG",
+    "docs/spec-writing-guardrails.md": "SWG",
+    "docs/design-writing-guardrail.md": "DWG",
+}
+RULE_DEFINITION_RE = re.compile(r"^((?:WG|SWG|DWG)(\d+)): ")
+TOKEN_RE = re.compile(
+    rf"\b(?:S-[A-Z][A-Z0-9]+-\d+|REQ-[A-Z][A-Z0-9]+-\d+|{DECISION_PATTERN}|(?:WG|SWG|DWG)\d+)\b"
+)
 MALFORMED_RE = re.compile(r"^(?:S|REQ|D)-[A-Za-z][A-Za-z0-9]*-\d+")
 PADDED_RE = re.compile(r"^(?:S|REQ|D)-[A-Z][A-Z0-9]+-0\d")
 
@@ -95,6 +107,36 @@ def collect_code_references(files, anchors):
     return errors
 
 
+# implements: REQ-SCOPE-2, D-PHUSE-49
+def collect_rules(path, text, prefix, anchors):
+    """Register the rule identifiers of a guardrail file; one rule per line, numbers 1..N."""
+    errors = []
+    lines = text.splitlines()
+    numbers = []
+    for index, line in enumerate(lines):
+        defined = RULE_DEFINITION_RE.match(line)
+        if not defined:
+            continue
+        rule, number = defined.group(1), int(defined.group(2))
+        where = f"{path.as_posix()}:{index + 1}"
+        if not rule.startswith(prefix) or rule[len(prefix):].lstrip("0") != str(number):
+            errors.append(f"{where}: rule {rule} has the wrong prefix; expected {prefix}<NN>")
+            continue
+        before = lines[index - 1] if index else ""
+        after = lines[index + 1] if index + 1 < len(lines) else ""
+        if (before.strip() and not before.startswith("#")) or after.strip():
+            errors.append(f"{where}: rule {rule} must stand on its own line")
+        if rule in anchors:
+            errors.append(f"{where}: duplicate rule {rule}")
+            continue
+        anchors[rule] = (path, index + 1)
+        numbers.append(number)
+    missing = sorted(set(range(1, max(numbers, default=0) + 1)) - set(numbers))
+    if missing:
+        errors.append(f"{path.as_posix()}: rule number gap, missing {prefix}{missing[0]}")
+    return errors
+
+
 def collect_anchors(files):
     anchors = {}
     errors = []
@@ -103,6 +145,8 @@ def collect_anchors(files):
             continue
         text = (REPO / path).read_text(encoding="utf-8")
         slug = frontmatter_slug(path, text)
+        if path.as_posix() in RULE_FILES:
+            errors += collect_rules(path, text, RULE_FILES[path.as_posix()], anchors)
         for lineno, line in enumerate(text.splitlines(), start=1):
             heading = HEADING_RE.match(line)
             if not heading:

@@ -215,4 +215,40 @@ def test_banned_word_in_linted_decision_warns(tmp_path, monkeypatch):
     assert len([w for w in warnings if "banned" in w]) == 2
 
 
+def _rules_repo(tmp_path, monkeypatch, body, extra_ref=""):
+    mod = _load_script()
+    _write(tmp_path, "docs/writing-guardrails.md", body)
+    _write(tmp_path, "docs/design-writing-guardrail.md", "DWG1: A rule.\n\n" + extra_ref)
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    return mod.collect_anchors(mod.scan_files())
+
+
+def test_rule_ids_are_registered_per_file(tmp_path, monkeypatch):
+    anchors, errors = _rules_repo(tmp_path, monkeypatch, "## Identity\n\nWG1: One.\n\nWG2: Two.\n")
+    assert not errors and {"WG1", "WG2", "DWG1"} <= set(anchors)
+
+
+def test_rule_id_gap_duplicate_and_wrong_prefix_are_rejected(tmp_path, monkeypatch):
+    _, errors = _rules_repo(tmp_path, monkeypatch, "WG1: One.\n\nWG3: Three.\n")
+    assert any("gap" in e for e in errors)
+    _, errors = _rules_repo(tmp_path, monkeypatch, "WG1: One.\n\nWG1: Again.\n")
+    assert any("duplicate" in e for e in errors)
+    _, errors = _rules_repo(tmp_path, monkeypatch, "WG1: One.\n\nDWG2: Wrong.\n")
+    assert any("prefix" in e for e in errors)
+
+
+def test_rule_must_start_and_end_on_its_own_line(tmp_path, monkeypatch):
+    _, errors = _rules_repo(tmp_path, monkeypatch, "WG1: One.\nWG2: Two.\n")
+    assert any("own line" in e for e in errors)
+
+
+def test_dangling_rule_reference_is_rejected(tmp_path, monkeypatch):
+    mod = _load_script()
+    anchors, errors = _rules_repo(tmp_path, monkeypatch, "WG1: One.\n", extra_ref="See WG9.\n")
+    assert not errors
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    errors = mod.collect_references(mod.scan_files(), anchors)
+    assert len(errors) == 1 and "WG9" in errors[0]
+
+
 # phuse-fixture: end

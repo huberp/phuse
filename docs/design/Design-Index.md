@@ -1,7 +1,7 @@
 ---
 managed: convention
 desc: "Index of design decisions and their owning aspect files"
-see: "docs/design-writing-guardrail.md#module-dwg5-maintenance-and-review"
+see: "docs/design-writing-guardrail.md#maintenance-and-review"
 ---
 
 # phuse — Design (Prototype)
@@ -61,6 +61,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-46 | Cluster hierarchy via scipy as a base dependency: condensed cosine `pdist`, average `linkage`, `maxclust` cut into at most 6 clusters | REQ-GRAPHCLUSTERING-2 to REQ-GRAPHCLUSTERING-6, REQ-GRAPHCLUSTERING-12 |
 | D-PHUSE-47 | Clustering layout reuses the PCA coordinate machinery and adds the `phuse_cluster` int node key with sentinel 0 | REQ-GRAPHCLUSTERING-1, REQ-GRAPHCLUSTERING-7 to REQ-GRAPHCLUSTERING-14 |
 | D-PHUSE-48 | Design guardrail lint (field order, `Serves:` resolution, status, traceability warning) in the anchor check | REQ-SCOPE-2 |
+| D-PHUSE-49 | Guardrail rule identifiers `WG`/`SWG`/`DWG` are file-scoped, gapless, one per line, and resolve | REQ-SCOPE-2 |
 
 ## Files
 

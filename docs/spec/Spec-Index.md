@@ -1,14 +1,14 @@
 ---
 managed: convention
 desc: "Index of specification sections and their requirements"
-see: "docs/spec-writing-guardrails.md#module-g5-process"
+see: "docs/spec-writing-guardrails.md#process"
 ---
 
 # phuse — Specification (Prototype)
 
 Requirements for the local-only semantic code search prototype. Every requirement
 carries a stable anchor (`REQ-<SLUG>-<NN>`, with the owning file's frontmatter
-slug per G6.7) as its own heading; sections carry `S-<SLUG>-<NN>` anchors.
+slug per WG29) as its own heading; sections carry `S-<SLUG>-<NN>` anchors.
 Anchors are never renumbered or reused. The spec is split by aspect: one file
 owns one `S-<SLUG>-<NN>` section.
 
@@ -34,6 +34,6 @@ owns one `S-<SLUG>-<NN>` section.
 
 - This directory is the source of truth for behavior. It wins over every other document.
 - A requirement lives in exactly one file. The owning section anchor names the file.
-- Each file declares its slug in frontmatter (G6.7). New requirements take the next free `REQ-<SLUG>-<NN>` number in the file. Anchors are never renumbered or reused.
+- Each file declares its slug in frontmatter (WG29). New requirements take the next free `REQ-<SLUG>-<NN>` number in the file. Anchors are never renumbered or reused.
 - Write spec text per [docs/writing-guardrails.md](../writing-guardrails.md) and [docs/spec-writing-guardrails.md](../spec-writing-guardrails.md).
 - Design decisions live in [docs/design/](../design/Design-Index.md); each decision names the requirements it serves.

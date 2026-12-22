@@ -23,7 +23,7 @@ its query prefix. The prefix prepends to the query embedding only; chunk
 embeddings stay unprefixed (asymmetric retrieval, REQ-MODELSELECTION-5).
 Risk: a model paired with the wrong prefix degrades ranking silently. The
 registry is the single place that pairs a model with its prefix; no call
-site hardcodes a prefix (DWG1.3).
+site hardcodes a prefix (DWG3).
 
 ## D-PHUSE-30: Global selection config; the store records its model
 
@@ -37,7 +37,7 @@ REQ-MODELSELECTION-5). Risk: vectors from different embedders in one store
 corrupt cosine ranking silently. No command writes vectors before the guard
 passes. The schema map gains its `meta` row together with the DDL in the
 implementation PR. Implementation latitude: config parsing details and key
-names (DWG1.5).
+names (DWG5).
 
 ## D-PHUSE-31: Missing marker reads as MiniLM; mismatch aborts with a rebuild instruction
 
