@@ -73,7 +73,16 @@ DWG7.1: A dependency selection conforms to the specification and the design cons
 DWG7.2: A dependency version whose behavior contradicts the specification of record or a design decision is drift; the contradiction may come from version, configuration, or API shape.
 DWG7.3: The change that introduces or bumps a pinned dependency states the evidence that the selected version implements the required behavior.
 
+## Module DWG8: Decisions
+
+DWG8.1: A new or edited `D-PHUSE-NN` decision body has the labelled fields `Serves:`, `Decision:`, `Risk:`, `Constraint:`, `Alternatives:`, and `Status:`, each on its own line in that order.
+DWG8.2: `Serves:` lists the `REQ-<SLUG>-<NN>` anchors the decision realizes; each anchor resolves and matches the Design-Index row.
+DWG8.3: `Decision:` states the chosen approach in one sentence.
+DWG8.4: `Risk:` names the risk the decision removes (DWG1.2); `Constraint:` states the invariant that addresses it (DWG1.3). A decision without a named risk states `Risk: none` and needs no `Constraint:` value.
+DWG8.5: `Alternatives:` lists rejected options with one reason each, or states `none considered`.
+DWG8.6: `Status:` is `draft`, `active`, or `superseded`; a `superseded` decision names its successor anchor. An absent `Status:` means `active`.
+
 ## Enforcement
 
-Design-writing rules require review; no design-specific linter exists.
+Design-writing rules require review (DWG8 field presence is not yet linted); no design-specific linter exists.
 The anchor check (`scripts/check_anchors.py`) enforces anchor format and reference resolution (DWG2.4, DWG2.6) in CI.
