@@ -74,3 +74,8 @@ syntax carries: `inherits` (base classes), `calls` (callee names), `uses`
 The C++ chunker MUST omit comment lines that carry an `implements:` or `tests:`
 marker from a chunk's doc comment. Other lines of the same comment block MUST
 stay attached (REQ-CHUNKING-2).
+
+### REQ-CHUNKING-14: Chunking time budget
+The chunker MUST chunk a C++ file or a Python file of at most 1 MB (1,048,576
+bytes) in at most 1 s. The time is the median wall-clock duration of 3 calls
+on the CI runner.

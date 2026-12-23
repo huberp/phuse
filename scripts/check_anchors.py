@@ -34,6 +34,11 @@ Checks:
   line; numbers run from 1 without gap or duplicate; every rule identifier
   cited anywhere resolves.
 
+- D-PHUSE-52: in such a decision, an optional `Contract:` field sits between
+  `Constraint:` and `Alternatives:` and starts with `pre:`, `post:` or `inv:`.
+- D-PHUSE-51: `docs/spec/Glossary.md` rows have unique terms in alphabetical
+  order, and each row cites a defined anchor.
+
 Exit codes: 0 ok, 2 errors. Warnings do not change the exit code.
 """
 
@@ -211,8 +216,9 @@ def collect_references(files, anchors):
 
 
 DECISION_HEADING_RE = re.compile(rf"^#{{1,6}} ({DECISION_PATTERN}): ")
-FIELD_RE = re.compile(r"^(Serves|Decision|Risk|Constraint|Alternatives|Status):")
-FIELDS = ["Serves", "Decision", "Risk", "Constraint", "Alternatives"]
+FIELD_RE = re.compile(r"^(Serves|Decision|Risk|Constraint|Contract|Alternatives|Status):")
+FIELDS = ["Serves", "Decision", "Risk", "Constraint", "Contract", "Alternatives"]
+OPTIONAL_FIELDS = {"Contract"}
 BANNED_RE = re.compile(
     r"\b(?:might|maybe|probably|somehow|thing|stuff)\b|\betc\.|\be\.g\.|\bi\.e\.|\bvs\.",
     re.IGNORECASE,
@@ -245,7 +251,7 @@ def check_decision(rel, anchor, body, anchors):
     names = [name for name, _, _ in fields]
     present = [name for name in names if name != "Status"]
     for name in FIELDS:
-        if name not in names:
+        if name not in names and name not in OPTIONAL_FIELDS:
             errors.append(f"{where}: missing field {name}:")
     if present != [f for f in FIELDS if f in names]:
         errors.append(f"{where}: fields out of order")
@@ -255,6 +261,8 @@ def check_decision(rel, anchor, body, anchors):
             tokens = REQ_TOKEN_RE.findall(value)
             if not tokens or any(t not in anchors for t in tokens):
                 errors.append(f"{rel}:{lineno}: {anchor} Serves: must list resolving REQ anchors")
+        if name == "Contract" and not re.match(r"(pre|post|inv):", value):
+            errors.append(f"{rel}:{lineno}: {anchor} Contract: must start with pre:, post: or inv:")
         if name == "Status":
             kind, _, rest = value.partition(" ")
             if kind not in ("draft", "active", "superseded"):
@@ -265,6 +273,29 @@ def check_decision(rel, anchor, body, anchors):
         for match in BANNED_RE.finditer(line):
             warnings.append(f"{rel}:{lineno}: banned word '{match.group(0)}' in {anchor}")
     return errors, warnings
+
+
+# implements: REQ-SCOPE-2, D-PHUSE-51
+def check_glossary(anchors):
+    """Glossary rows: unique terms in alphabetical order, each citing a defined anchor."""
+    path = REPO / "docs" / "spec" / "Glossary.md"
+    if not path.is_file():
+        return []
+    errors, terms = [], []
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if not line.startswith("|") or len(cells) != 3 or cells[0] in ("Term", "---"):
+            continue
+        where = f"docs/spec/Glossary.md:{lineno}"
+        term = cells[0].lower()
+        if term in terms:
+            errors.append(f"{where}: duplicate term {cells[0]}")
+        elif terms and term < terms[-1]:
+            errors.append(f"{where}: term {cells[0]} breaks alphabetical order")
+        terms.append(term)
+        if not any(t in anchors for t in TOKEN_RE.findall(cells[2])):
+            errors.append(f"{where}: term {cells[0]} lacks a defining anchor")
+    return errors
 
 
 # implements: REQ-SCOPE-2, D-PHUSE-48
@@ -307,7 +338,7 @@ def main():
     errors += collect_references(files, anchors)
     errors += collect_code_references(code_files(), anchors)
     design_errors, warnings = check_design(anchors)
-    errors += design_errors
+    errors += design_errors + check_glossary(anchors)
     for error in errors:
         print(f"error: {error}", file=sys.stderr)
     for warning in warnings:

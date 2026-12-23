@@ -116,3 +116,27 @@ Decision: Each guardrail file numbers its rules `WG<NN>`, `SWG<NN>`, or `DWG<NN>
 Risk: a rule identifier that means different rules in different files, or a citation that no longer resolves, lets the guardrails drift unnoticed.
 Constraint: an identifier is never renumbered or reused; a new rule takes the next unused number in its file; the number order does not follow the heading order after the first addition.
 Alternatives: keep `G<module>.<n>` identifiers (rejected: the shared and spec files would share one numbering space and leave gaps); prefix per file with module dots (rejected: more text to keep consistent).
+
+## D-PHUSE-50: Time budgets are verified by benchmark tests
+
+Serves: REQ-CHUNKING-14, REQ-QUERY-10
+Decision: `tests/test_performance.py` measures each time budget as the median of 3 calls and fails when the median exceeds the bound.
+Risk: a timing test that depends on the machine fails without a defect, or a budget that nobody measures erodes unnoticed.
+Constraint: the chunking workload is a generated file of 0.9 MB to 1 MB made by repeating one C++ or Python unit; the query workload is 50,000 generated chunks in one store with random unit vectors; the query test uses the deterministic hash embedder, so the embedder load and the model inference are outside the measured call; the bounds are at least 3 times the measured median on the development machine.
+Alternatives: best of 3 calls (rejected: hides a slow typical call); an opt-in benchmark marker outside CI (rejected: the budget would not gate changes); the ONNX embedder in the query test (rejected: CI has no model download, REQ-SCOPE-1).
+
+## D-PHUSE-51: Glossary lint in the anchor check
+
+Serves: REQ-SCOPE-2
+Decision: `scripts/check_anchors.py` rejects a `docs/spec/Glossary.md` row with a duplicate term, a term out of alphabetical order, or a `Defined in` cell without a defined anchor.
+Risk: a glossary that lists a term twice or points at a removed anchor misleads readers and lets the ubiquitous language drift from the spec.
+Constraint: the check reads table rows of three cells; the existing reference check already resolves every anchor token in the file, so a renamed or removed anchor fails there.
+Alternatives: no check, review only (rejected: the glossary changes with every new term); a check that every term occurs in the spec text (rejected: terms appear in inflected forms, so it needs a stemmer).
+
+## D-PHUSE-52: Optional contract field in decisions
+
+Serves: REQ-SCOPE-2
+Decision: A decision that defines a component boundary MAY carry a `Contract:` field of `pre:`, `post:` and `inv:` clauses, and `scripts/check_anchors.py` checks its position and its clause prefix.
+Risk: a boundary guarantee that stays implicit in prose is read differently by caller and callee, and the two drift apart without a failing check.
+Constraint: `Contract:` sits between `Constraint:` and `Alternatives:` and starts with `pre:`, `post:` or `inv:`; the check does not judge clause content, and review does (DWG51).
+Alternatives: a mandatory field on every decision (rejected: most decisions have no boundary); a separate contracts file (rejected: it would restate the decision and split one fact across two files).

@@ -9,7 +9,7 @@ The spec ([docs/spec/](spec/Spec-Index.md)) stays the source of truth. These gua
 | Rule group | Adoption |
 | --- | --- |
 | SWG1 | **Not required.** The spec keeps the existing section layout (`## S-<SLUG>-<NN>: Title`, `### REQ-<SLUG>-<NN>: Title`). |
-| SWG9, SWG10 | **Partially adopted**: no glossary exists; [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the section index. |
+| SWG9, SWG10, SWG16 | **Adopted**: [docs/spec/Glossary.md](spec/Glossary.md) is the glossary and [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the section index. |
 | SWG8 | **Adopted**: link the verifying test in [docs/test-matrix.md](test-matrix.md). |
 
 Everything below is the rule text. The shared rules WG1–WG30 live in [writing-guardrails.md](writing-guardrails.md) and apply to every spec. Where a rule conflicts with the table above, the table wins.
@@ -54,9 +54,11 @@ SWG7: A requirement MUST NOT be compound. A sentence with two RFC 2119 keywords 
 
 SWG8: A requirement SHOULD be verifiable by a test, a lint rule, or a named reviewer check. Link the verifying test in `docs/test-matrix.md`.
 
+SWG15: A non-functional requirement MUST state the workload, the bound as a number with a unit, and the measurement (statistic, number of runs, and environment). A test or benchmark verifies the bound; the design records how.
+
 ## Process
 
-SWG9: A spec change that adds or renames a named thing MUST update the glossary (if present) in the same change.
+SWG9: A spec change that adds or renames a named thing MUST update the glossary in the same change.
 
 SWG10: `spec/Spec-Index.md` MUST list every spec file.
 
@@ -68,11 +70,14 @@ SWG13: This document SHOULD be revised after every ten new specs. The revision r
 
 SWG14: A requirement or value stated in the spec MUST NOT be restated in another document. Other documents reference its anchor.
 
+SWG16: The glossary `docs/spec/Glossary.md` lists each domain term once, in alphabetical order, as `Term | Gloss | Defined in`. The `Defined in` cell names the defining anchor, and the gloss restates no requirement.
+
 ## Appendix A: Lintable Rules
 
 | Rule | Check | Severity |
 | --- | --- | --- |
 | SWG7 | More than one RFC 2119 keyword per sentence | warning |
+| SWG16 | Unique terms in alphabetical order, each citing a defined anchor | error |
 
-Human review only: SWG3, SWG5, SWG6, SWG8, and SWG9–SWG14.
+Human review only: SWG3, SWG5, SWG6, SWG8, SWG9, SWG11–SWG15.
 The shared lintable rules are in [writing-guardrails.md](writing-guardrails.md).

@@ -48,3 +48,8 @@ MUST be configurable per invocation via `--min-sim` and MUST be active by
 default; the default value MUST be greater than 0 and MUST be documented with
 its empirical basis in the design. If no result remains, `phuse q` MUST
 report no hits with exit code 1.
+
+### REQ-QUERY-10: Query time budget
+A top-10 query against an index of 50,000 chunks MUST return in at most
+500 ms. The time is the median wall-clock duration of 3 calls and excludes the
+embedder load.

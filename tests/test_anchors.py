@@ -181,6 +181,21 @@ def test_decision_missing_or_misordered_field_is_rejected(tmp_path, monkeypatch)
     assert any("order" in e for e in errors)
 
 
+def test_contract_field_passes_between_constraint_and_alternatives(tmp_path, monkeypatch):
+    ok = GOOD.replace("Alternatives:", "Contract: pre: x is set; post: y is stored; inv: z is unique.\nAlternatives:")
+    errors, warnings = _design_repo(tmp_path, monkeypatch, ok)
+    assert not errors and not warnings
+
+
+def test_contract_without_clause_or_out_of_order_is_rejected(tmp_path, monkeypatch):
+    plain = GOOD.replace("Alternatives:", "Contract: it works well.\nAlternatives:")
+    errors, _ = _design_repo(tmp_path, monkeypatch, plain)
+    assert any("Contract" in e and "pre:" in e for e in errors)
+    late = GOOD + "Contract: pre: x is set.\n"
+    errors, _ = _design_repo(tmp_path, monkeypatch, late)
+    assert any("order" in e for e in errors)
+
+
 def test_decision_without_serves_line_is_not_linted(tmp_path, monkeypatch):
     errors, _ = _design_repo(tmp_path, monkeypatch, "## D-PHUSE-1: T\n\nOld prose.\n")
     assert not errors
@@ -249,6 +264,30 @@ def test_dangling_rule_reference_is_rejected(tmp_path, monkeypatch):
     monkeypatch.setattr(mod, "REPO", tmp_path)
     errors = mod.collect_references(mod.scan_files(), anchors)
     assert len(errors) == 1 and "WG9" in errors[0]
+
+
+def _glossary_repo(tmp_path, monkeypatch, rows):
+    mod = _load_script()
+    _write(tmp_path, "docs/spec/a.md", "---\nslug: ALPHA\n---\n\n## S-ALPHA-1: A\n\n### REQ-ALPHA-1: R\n")
+    head = "# Glossary\n\n| Term | Gloss | Defined in |\n| --- | --- | --- |\n"
+    _write(tmp_path, "docs/spec/Glossary.md", head + rows)
+    monkeypatch.setattr(mod, "REPO", tmp_path)
+    anchors, errors = mod.collect_anchors(mod.scan_files())
+    assert not errors
+    return mod.check_glossary(anchors)
+
+
+def test_glossary_rows_with_defining_anchor_pass(tmp_path, monkeypatch):
+    assert _glossary_repo(tmp_path, monkeypatch, "| Alpha | the first | REQ-ALPHA-1 |\n| Beta | second | S-ALPHA-1 |\n") == []
+
+
+def test_glossary_duplicate_term_and_missing_anchor_are_rejected(tmp_path, monkeypatch):
+    errors = _glossary_repo(tmp_path, monkeypatch, "| Alpha | a | REQ-ALPHA-1 |\n| alpha | b | REQ-ALPHA-1 |\n")
+    assert any("duplicate term" in e for e in errors)
+    errors = _glossary_repo(tmp_path, monkeypatch, "| Alpha | a | nowhere |\n")
+    assert any("defining anchor" in e for e in errors)
+    errors = _glossary_repo(tmp_path, monkeypatch, "| Zed | a | REQ-ALPHA-1 |\n| Alpha | a | REQ-ALPHA-1 |\n")
+    assert any("alphabetical" in e for e in errors)
 
 
 # phuse-fixture: end
