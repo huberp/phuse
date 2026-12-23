@@ -69,3 +69,12 @@ comment travels only inside the DDL text.
 | `vocab` | D-PHUSE-16 | rebuilt from stored chunks only — no embedding recomputation (REQ-CORRECTION-4) |
 | `chunk_aliases` | D-PHUSE-18 | the alias fallback fires only when the exact symbol lookup misses (REQ-QUERY-3); `chunk_id` references `chunks(id)` (D-PHUSE-28) |
 | `meta` | D-PHUSE-30 | the `embedder` marker names the embedder that produced the stored vectors; a missing marker on a non-empty store reads as `all-MiniLM-L6-v2` (D-PHUSE-31); commands write no vectors before the embedder guard passes (REQ-MODELSELECTION-5) |
+
+## D-PHUSE-53: Store.replace_file contract
+
+Serves: REQ-INDEXING-1, REQ-INDEXING-2, REQ-INDEXING-3
+Decision: `Store.replace_file` replaces all rows of one file in one transaction.
+Risk: a failure between the delete and the insert leaves a file with no chunks or with chunks and no vectors, and incremental indexing skips it because its hash is current.
+Constraint: the indexer MUST treat the call as the only way to write a file's rows.
+Contract: pre: `chunks` and `vectors` have equal length and each vector has the embedder dimension; post: the rows of `path` (files, chunks, FTS entries, embeddings, aliases, edges) all come from this call; inv: on any exception the transaction rolls back and the old rows of `path` stay unchanged, and the `embedder` meta key is written at most once.
+Alternatives: per-table writes without a transaction (rejected: a crash leaves partial rows); `ON DELETE CASCADE` (rejected, see D-PHUSE-28).

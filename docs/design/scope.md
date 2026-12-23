@@ -132,3 +132,11 @@ Decision: `scripts/check_anchors.py` rejects a `docs/spec/Glossary.md` row with 
 Risk: a glossary that lists a term twice or points at a removed anchor misleads readers and lets the ubiquitous language drift from the spec.
 Constraint: the check reads table rows of three cells; the existing reference check already resolves every anchor token in the file, so a renamed or removed anchor fails there.
 Alternatives: no check, review only (rejected: the glossary changes with every new term); a check that every term occurs in the spec text (rejected: terms appear in inflected forms, so it needs a stemmer).
+
+## D-PHUSE-52: Optional contract field in decisions
+
+Serves: REQ-SCOPE-2
+Decision: A decision that defines a component boundary MAY carry a `Contract:` field of `pre:`, `post:` and `inv:` clauses, and `scripts/check_anchors.py` checks its position and its clause prefix.
+Risk: a boundary guarantee that stays implicit in prose is read differently by caller and callee, and the two drift apart without a failing check.
+Constraint: `Contract:` sits between `Constraint:` and `Alternatives:` and starts with `pre:`, `post:` or `inv:`; the check does not judge clause content, and review does (DWG51).
+Alternatives: a mandatory field on every decision (rejected: most decisions have no boundary); a separate contracts file (rejected: it would restate the decision and split one fact across two files).

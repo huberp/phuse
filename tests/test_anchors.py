@@ -181,6 +181,21 @@ def test_decision_missing_or_misordered_field_is_rejected(tmp_path, monkeypatch)
     assert any("order" in e for e in errors)
 
 
+def test_contract_field_passes_between_constraint_and_alternatives(tmp_path, monkeypatch):
+    ok = GOOD.replace("Alternatives:", "Contract: pre: x is set; post: y is stored; inv: z is unique.\nAlternatives:")
+    errors, warnings = _design_repo(tmp_path, monkeypatch, ok)
+    assert not errors and not warnings
+
+
+def test_contract_without_clause_or_out_of_order_is_rejected(tmp_path, monkeypatch):
+    plain = GOOD.replace("Alternatives:", "Contract: it works well.\nAlternatives:")
+    errors, _ = _design_repo(tmp_path, monkeypatch, plain)
+    assert any("Contract" in e and "pre:" in e for e in errors)
+    late = GOOD + "Contract: pre: x is set.\n"
+    errors, _ = _design_repo(tmp_path, monkeypatch, late)
+    assert any("order" in e for e in errors)
+
+
 def test_decision_without_serves_line_is_not_linted(tmp_path, monkeypatch):
     errors, _ = _design_repo(tmp_path, monkeypatch, "## D-PHUSE-1: T\n\nOld prose.\n")
     assert not errors

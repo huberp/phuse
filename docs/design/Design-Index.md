@@ -64,6 +64,10 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-49 | Guardrail rule identifiers `WG`/`SWG`/`DWG` are file-scoped, gapless, one per line, and resolve | REQ-SCOPE-2 |
 | D-PHUSE-50 | Time budgets are verified by benchmark tests (median of 3 calls) | REQ-CHUNKING-14, REQ-QUERY-10 |
 | D-PHUSE-51 | Glossary lint: unique alphabetical terms, each citing a defined anchor | REQ-SCOPE-2 |
+| D-PHUSE-52 | Optional `Contract:` field in decisions, checked for position and clause prefix | REQ-SCOPE-2 |
+| D-PHUSE-53 | Store.replace_file contract: all-or-nothing file replacement | REQ-INDEXING-1, REQ-INDEXING-2, REQ-INDEXING-3 |
+| D-PHUSE-54 | chunk_source contract: one result per file, dispatch by extension | REQ-CHUNKING-1, REQ-CHUNKING-6, REQ-CHUNKING-8 |
+| D-PHUSE-55 | Embedder contract: 384-dimension unit vectors, one vector per text | REQ-EMBEDDINGS-1, REQ-EMBEDDINGS-3 |
 
 ## Files
 

@@ -34,6 +34,8 @@ Checks:
   line; numbers run from 1 without gap or duplicate; every rule identifier
   cited anywhere resolves.
 
+- D-PHUSE-52: in such a decision, an optional `Contract:` field sits between
+  `Constraint:` and `Alternatives:` and starts with `pre:`, `post:` or `inv:`.
 - D-PHUSE-51: `docs/spec/Glossary.md` rows have unique terms in alphabetical
   order, and each row cites a defined anchor.
 
@@ -214,8 +216,9 @@ def collect_references(files, anchors):
 
 
 DECISION_HEADING_RE = re.compile(rf"^#{{1,6}} ({DECISION_PATTERN}): ")
-FIELD_RE = re.compile(r"^(Serves|Decision|Risk|Constraint|Alternatives|Status):")
-FIELDS = ["Serves", "Decision", "Risk", "Constraint", "Alternatives"]
+FIELD_RE = re.compile(r"^(Serves|Decision|Risk|Constraint|Contract|Alternatives|Status):")
+FIELDS = ["Serves", "Decision", "Risk", "Constraint", "Contract", "Alternatives"]
+OPTIONAL_FIELDS = {"Contract"}
 BANNED_RE = re.compile(
     r"\b(?:might|maybe|probably|somehow|thing|stuff)\b|\betc\.|\be\.g\.|\bi\.e\.|\bvs\.",
     re.IGNORECASE,
@@ -248,7 +251,7 @@ def check_decision(rel, anchor, body, anchors):
     names = [name for name, _, _ in fields]
     present = [name for name in names if name != "Status"]
     for name in FIELDS:
-        if name not in names:
+        if name not in names and name not in OPTIONAL_FIELDS:
             errors.append(f"{where}: missing field {name}:")
     if present != [f for f in FIELDS if f in names]:
         errors.append(f"{where}: fields out of order")
@@ -258,6 +261,8 @@ def check_decision(rel, anchor, body, anchors):
             tokens = REQ_TOKEN_RE.findall(value)
             if not tokens or any(t not in anchors for t in tokens):
                 errors.append(f"{rel}:{lineno}: {anchor} Serves: must list resolving REQ anchors")
+        if name == "Contract" and not re.match(r"(pre|post|inv):", value):
+            errors.append(f"{rel}:{lineno}: {anchor} Contract: must start with pre:, post: or inv:")
         if name == "Status":
             kind, _, rest = value.partition(" ")
             if kind not in ("draft", "active", "superseded"):

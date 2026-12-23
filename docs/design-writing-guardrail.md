@@ -107,7 +107,7 @@ DWG36: The change that introduces or bumps a pinned dependency states the eviden
 
 ## Decisions
 
-DWG37: A new or edited `D-PHUSE-NN` decision body has the labelled fields `Serves:`, `Decision:`, `Risk:`, `Constraint:`, `Alternatives:`, and, when the status is not `active`, `Status:`, each on its own line in that order.
+DWG37: A new or edited `D-PHUSE-NN` decision body has the labelled fields `Serves:`, `Decision:`, `Risk:`, `Constraint:`, the optional `Contract:`, `Alternatives:`, and, when the status is not `active`, `Status:`, each on its own line in that order.
 
 DWG38: `Serves:` lists the `REQ-<SLUG>-<NN>` anchors the decision realizes; each anchor resolves and matches the Design-Index row.
 
@@ -137,6 +137,10 @@ DWG48: A design fact is stated once, in its owning decision; other design text r
 
 DWG49: A superseded decision keeps its anchor and its heading, and its `Status:` names the successor (DWG42; WG28).
 
+DWG50: `Contract:` appears only on a decision that defines a boundary between components, where one component calls another. It states the caller obligations as `pre:`, the callee guarantees as `post:`, and the state that holds before and after each call as `inv:`, in one line.
+
+DWG51: Each `Contract:` clause is a checkable statement about inputs, outputs, or stored state. A clause names the failure behavior, for example a rollback or an exception, and does not use "should work" or "handles errors".
+
 ## Appendix A: Lintable Rules
 
 | Rule | Check | Severity |
@@ -145,6 +149,7 @@ DWG49: A superseded decision keeps its anchor and its heading, and its `Status:`
 | DWG13 | Design file slug equals a spec file slug | error |
 | DWG14 | Requirement without a design reference | warning |
 | DWG37 | Field presence and order, in a decision that has a `Serves:` line | error |
+| DWG50 | `Contract:` position, and its value starts with `pre:`, `post:` or `inv:` | error |
 | DWG38 | Every `Serves:` anchor resolves to a requirement | error |
 | DWG42 | `Status:` value; a `superseded` value names a decision anchor | error |
 | DWG43 | Banned words (WG14) and Latin abbreviations (WG19), in a decision that has a `Serves:` line | warning |
