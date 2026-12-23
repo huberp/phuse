@@ -74,6 +74,7 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | REQ-QUERY-7 | S-QUERY-1 | every result carries raw cosine `sim` in human output and `--json`, in [-1, 1] | tests/test_cli_contract.py::test_results_carry_raw_cosine_sim | `q` hit line contains `sim=`; `--json` results carry `sim` within bounds | done |
 | REQ-QUERY-8 | S-QUERY-1 | full-text-matched results bypass the similarity threshold | tests/test_cli_contract.py::test_fts_hits_bypass_min_sim | exact symbol query with `--min-sim 0.99` still returns the FTS-matched chunk | done |
 | REQ-QUERY-9 | S-QUERY-1 | vector-only results below `--min-sim` dropped; default active; none left → rc 1 | tests/test_cli_contract.py::test_min_sim_filters_noise | gibberish query → rc 1 with default threshold; `--min-sim 0` restores hits | done |
+| REQ-QUERY-10 | S-QUERY-1 | top-10 query over 50,000 chunks returns in at most 500 ms (median of 3 calls, embedder load excluded) | tests/test_performance.py::test_top_ten_query_over_fifty_thousand_chunks_is_within_the_budget | 50,000-chunk store → median query time ≤ 500 ms | done |
 | REQ-CORRECTION-1 | S-CORRECTION-1 | query correction against the index vocabulary, length ≥ 4 | test_query_correction_fixes_typo, test_no_correction_for_known_token, test_natural_word_not_corrected | typo corrected to vocabulary word; known tokens untouched | done |
 | REQ-CORRECTION-2 | S-CORRECTION-1 | candidate trigram overlap and Damerau-Levenshtein limits, tie-break | test_correction_respects_distance_limit | token beyond the distance limit not corrected | done |
 | REQ-CORRECTION-3 | S-CORRECTION-1 | corrected-only ranking, `corrections` field | test_query_correction_fixes_typo | every result carries the applied corrections | done |
@@ -141,6 +142,7 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | REQ-CHUNKING-11 | S-CHUNKING-1 | decorators in the signature, symbol unchanged | tests/test_python_chunker.py::test_python_decorators | `@staticmethod`-decorated method: decorator text in `signature`, symbol equals the undecorated form | done |
 | REQ-CHUNKING-12 | S-CHUNKING-1 | Python edges `inherits`, `calls`, `uses` | tests/test_python_chunker.py::test_python_edges | subclass edge `inherits`; method calling another class → `calls` edge; function referencing a class → `uses` edge | done |
 | REQ-CHUNKING-13 | S-CHUNKING-1 | C++ doc comments omit `implements:`/`tests:` lines | test_cpp_citation_lines_stay_out_of_embedded_text, test_cpp_citation_lines_stay_out_of_fts | embed text and doc comment equal with and without the citation lines | done |
+| REQ-CHUNKING-14 | S-CHUNKING-1 | a C++ or Python file of at most 1 MB is chunked in at most 1 s (median of 3 calls) | tests/test_performance.py::test_one_megabyte_file_is_chunked_within_the_budget | 1 MB generated C++ and Python files → median chunking time ≤ 1 s | done |
 
 ## 10. Model selection
 

@@ -62,6 +62,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-47 | Clustering layout reuses the PCA coordinate machinery and adds the `phuse_cluster` int node key with sentinel 0 | REQ-GRAPHCLUSTERING-1, REQ-GRAPHCLUSTERING-7 to REQ-GRAPHCLUSTERING-14 |
 | D-PHUSE-48 | Design guardrail lint (field order, `Serves:` resolution, status, traceability warning) in the anchor check | REQ-SCOPE-2 |
 | D-PHUSE-49 | Guardrail rule identifiers `WG`/`SWG`/`DWG` are file-scoped, gapless, one per line, and resolve | REQ-SCOPE-2 |
+| D-PHUSE-50 | Time budgets are verified by benchmark tests (median of 3 calls) | REQ-CHUNKING-14, REQ-QUERY-10 |
 
 ## Files
 

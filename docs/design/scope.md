@@ -116,3 +116,12 @@ Decision: Each guardrail file numbers its rules `WG<NN>`, `SWG<NN>`, or `DWG<NN>
 Risk: a rule identifier that means different rules in different files, or a citation that no longer resolves, lets the guardrails drift unnoticed.
 Constraint: an identifier is never renumbered or reused; a new rule takes the next unused number in its file; the number order does not follow the heading order after the first addition.
 Alternatives: keep `G<module>.<n>` identifiers (rejected: the shared and spec files would share one numbering space and leave gaps); prefix per file with module dots (rejected: more text to keep consistent).
+
+## D-PHUSE-50: Time budgets are verified by benchmark tests
+
+Serves: REQ-CHUNKING-14, REQ-QUERY-10
+Decision: `tests/test_performance.py` measures each time budget as the median of 3 calls and fails when the median exceeds the bound.
+Risk: a timing test that depends on the machine fails without a defect, or a budget that nobody measures erodes unnoticed.
+Constraint: the chunking workload is a generated file of 0.9 MB to 1 MB made by repeating one C++ or Python unit; the query workload is 50,000 generated chunks in one store with random unit vectors; the query test uses the deterministic hash embedder, so the embedder load and the model inference are outside the measured call; the bounds are at least 3 times the measured median on the development machine.
+Alternatives: best of 3 calls (rejected: hides a slow typical call); an opt-in benchmark marker outside CI (rejected: the budget would not gate changes); the ONNX embedder in the query test (rejected: CI has no model download, REQ-SCOPE-1).
+

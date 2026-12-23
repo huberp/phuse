@@ -54,6 +54,8 @@ SWG7: A requirement MUST NOT be compound. A sentence with two RFC 2119 keywords 
 
 SWG8: A requirement SHOULD be verifiable by a test, a lint rule, or a named reviewer check. Link the verifying test in `docs/test-matrix.md`.
 
+SWG15: A non-functional requirement MUST state the workload, the bound as a number with a unit, and the measurement (statistic, number of runs, and environment). A test or benchmark verifies the bound; the design records how.
+
 ## Process
 
 SWG9: A spec change that adds or renames a named thing MUST update the glossary (if present) in the same change.
