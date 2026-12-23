@@ -33,6 +33,7 @@ With `--layout clustering`, each exported chunk node MUST carry the attribute
 
 ### REQ-GRAPHCLUSTERING-8: Unclustered node attribute
 Each exported node without a cluster id MUST carry `phuse_cluster` set to 0.
+This is given that the clustering algorithm sets cluster ids greater or equal to 1.
 
 ### REQ-GRAPHCLUSTERING-9: Cluster attribute type
 With `--layout clustering`, the document MUST declare `phuse_cluster` with

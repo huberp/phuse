@@ -11,18 +11,47 @@ def test_drift():
     assert result.returncode == 0, result.stderr
 
 
-def _load_script():
+def _load_script(name="check_drift"):
     import importlib.util
 
-    script = Path(__file__).resolve().parent.parent / "scripts" / "check_drift.py"
+    script = Path(__file__).resolve().parent.parent / "scripts" / f"{name}.py"
     sys.path.insert(0, str(script.parent))
     try:
-        spec = importlib.util.spec_from_file_location("check_drift", script)
+        spec = importlib.util.spec_from_file_location(name, script)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module
     finally:
         sys.path.pop(0)
+
+
+# tests: REQ-SCOPE-2, D-PHUSE-57
+def test_checks_share_spec_and_design_directories(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parent.parent / "scripts"))
+    import spec_driven_common as common
+
+    monkeypatch.setattr(common, "REPO", tmp_path)
+    monkeypatch.setattr(common, "SPEC_DIR", "docs/requirements")
+    monkeypatch.setattr(common, "DESIGN_DIR", "docs/decisions")
+    spec = Path(common.SPEC_DIR) / "scope.md"
+    design = Path(common.DESIGN_DIR) / "scope.md"
+    for path in (spec, design):
+        (tmp_path / path).parent.mkdir(parents=True)
+    (tmp_path / spec).write_text(
+        "---\nslug: SCOPE\n---\n## S-SCOPE-1: Scope\n### REQ-SCOPE-2: Artifacts\n"
+    )
+    (tmp_path / design).write_text(
+        "---\nslug: SCOPE\n---\n## D-PHUSE-57: Shared settings\n\nSee REQ-SCOPE-2.\n"
+    )
+
+    checker = _load_script("check_anchors")
+    anchors, errors = checker.collect_anchors(checker.scan_files())
+    assert not errors
+    assert checker.check_design(anchors) == ([], [])
+    reqs, sections, _, decisions, errors = _load_script().collect()
+    assert not errors
+    assert set(anchors) == {*reqs, *sections, *decisions} == {"REQ-SCOPE-2", "S-SCOPE-1", "D-PHUSE-57"}
+    assert _load_script("check_store").decision_defs() == set(decisions)
 
 
 # phuse-fixture: begin

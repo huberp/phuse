@@ -95,7 +95,8 @@ def test_design_index_rows_expand_requirement_ranges():
 # phuse-fixture: end
 
 
+# tests: REQ-SCOPE-2, D-PHUSE-44, D-PHUSE-57
 def test_code_files_cover_src_and_scripts():
     mod = _load_script()
-    roots = {path.split("/")[0] for path in mod.code_files()}
+    roots = {Path(path).parts[0] for path in mod.code_files()}
     assert roots == {"src", "scripts"}

@@ -20,7 +20,7 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
 | REQ-SCOPE-1 | S-SCOPE-1 | `phuse setup` is the only command that accesses the network | tests/test_offline_contract.py::test_cli_commands_run_without_network (socket + urllib blocked) | run every other command with network access blocked | done |
-| REQ-SCOPE-2 | S-SCOPE-1 | this repository contains all phuse artifacts | test_repository_contains_all_artifacts | repository layout: `docs/spec/` (one file per section), `docs/design/` (one file per aspect), `src/phuse/`, `tests/` present | done |
+| REQ-SCOPE-2 | S-SCOPE-1 | this repository contains all phuse artifacts | test_repository_contains_all_artifacts, test_checks_share_spec_and_design_directories, test_code_files_cover_src_and_scripts | repository layout: `docs/spec/` (one file per section), `docs/design/` (one file per aspect), `src/phuse/`, `tests/` present; anchor, drift and store checks follow shared directories; coverage scans `src/` and `scripts/` only | done |
 | REQ-SCOPE-3 | S-SCOPE-1 | library modules provide the full functionality; CLI is a thin layer | test_library_modules_import_without_cli | import `phuse.store`, `phuse.indexer`, `phuse.query`, `phuse.chunker`, `phuse.embedder`, `phuse.prose`, `phuse.graph` without the CLI | done |
 | REQ-SCOPE-4 | S-SCOPE-1 | no network service | — | — | n/t: no service exists by design (D-PHUSE-1) |
 

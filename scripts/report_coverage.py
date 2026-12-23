@@ -19,22 +19,23 @@ import json
 import re
 import sys
 
-from check_drift import (
+from check_drift import collect, matrix_rows, read
+from spec_driven_common import (
     COMMENT_START_RE,
-    DECISION_PATTERN,
-    PROFILE,
-    collect,
-    matrix_rows,
-    read,
+    COVERAGE_CODE_ROOTS,
+    DESIGN_INDEX,
+    PYTHON_CACHE_DIR,
+    REPO,
+    REQ_PREFIX_PATTERN,
+    REQ_TOKEN_RE,
+    binding_comment_re,
 )
-from spec_driven_profile import REPO, numbered_lines
+from spec_driven_profile import BINDING_ANCHOR_RE, DECISION_PATTERN, PROFILE, numbered_lines
 
-CODE_ROOTS = ["src", "scripts"]
 CODE_DEFINITION_RE = re.compile(PROFILE["code_definition"])
-IMPLEMENTS_RE = re.compile(r"^\s*(?:#|//|/\*|\*)\s*implements:\s*(.*?)\s*(?:\*/)?\s*$")
-ANCHOR_RE = re.compile(rf"(REQ-[A-Z][A-Z0-9]+)-(\d+)|({DECISION_PATTERN})")
-ITEM_RE = re.compile(rf"(?:REQ-[A-Z][A-Z0-9]+-\d+|{DECISION_PATTERN})")
-RANGE_RE = re.compile(r"(REQ-[A-Z][A-Z0-9]+)-(\d+) to (REQ-[A-Z][A-Z0-9]+)-(\d+)")
+IMPLEMENTS_RE = binding_comment_re("implements")
+ANCHOR_RE = re.compile(rf"({REQ_PREFIX_PATTERN})-(\d+)|({DECISION_PATTERN})")
+RANGE_RE = re.compile(rf"({REQ_PREFIX_PATTERN})-(\d+) to ({REQ_PREFIX_PATTERN})-(\d+)")
 INDEX_ROW_RE = re.compile(rf"^\| ({DECISION_PATTERN}) \|.*\| ([^|]*) \|$", re.M)
 
 
@@ -44,8 +45,7 @@ def expand_requirements(text):
     for prefix, start, other, end in RANGE_RE.findall(text):
         if prefix == other:
             found.update(f"{prefix}-{n}" for n in range(int(start), int(end) + 1))
-    for match in re.finditer(r"REQ-[A-Z][A-Z0-9]+-\d+", text):
-        found.add(match.group(0))
+    found.update(REQ_TOKEN_RE.findall(text))
     return found
 
 
@@ -59,7 +59,7 @@ def parse_items(content):
     """Anchors of one `implements:` comment, or the offending item."""
     anchors = set()
     for item in (part.strip() for part in content.split(",")):
-        if ITEM_RE.fullmatch(item):
+        if BINDING_ANCHOR_RE.fullmatch(item):
             anchors.add(item)
         elif RANGE_RE.fullmatch(item) and expand_requirements(item):
             anchors |= expand_requirements(item)
@@ -146,9 +146,9 @@ def build_report(definitions, req_ids, not_testable, decision_reqs):
 
 def code_files():
     files = {}
-    for root in CODE_ROOTS:
+    for root in COVERAGE_CODE_ROOTS:
         for path in sorted((REPO / root).rglob("*")):
-            if not path.is_file() or "__pycache__" in path.parts:
+            if not path.is_file() or PYTHON_CACHE_DIR in path.parts:
                 continue
             try:
                 files[str(path.relative_to(REPO))] = path.read_text(encoding="utf-8")
@@ -161,7 +161,7 @@ def main():
     req_defs, _s_defs, _owning, d_defs, _errors = collect()
     definitions, errors = collect_implements(code_files())
     not_testable = {row[0] for row in matrix_rows() if row[5].startswith("n/t")}
-    decision_reqs = design_index_requirements(read("docs/design/Design-Index.md"))
+    decision_reqs = design_index_requirements(read(DESIGN_INDEX))
     decision_reqs = {d: decision_reqs.get(d, set()) for d in d_defs}
     report = build_report(definitions, set(req_defs), not_testable, decision_reqs)
     report["errors"] = errors

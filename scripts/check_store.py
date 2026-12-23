@@ -9,17 +9,14 @@ Exit codes: 0 ok, 2 errors.
 import re
 import sys
 
-from spec_driven_profile import REPO, decision_pattern, load_profile
+from spec_driven_common import DESIGN_DIR, DESIGN_INDEX_NAME, MARKDOWN_GLOB, REPO, SRC_DIR
+from spec_driven_profile import D_DEF_RE, DECISION_PATTERN
 
-PROFILE = load_profile()
-DECISION_PATTERN = decision_pattern(PROFILE)
-STORE_PATH = "src/phuse/store.py"
-SCHEMA_MAP = "docs/design/indexing.md"
-DESIGN_DIR = "docs/design"
+STORE_PATH = f"{SRC_DIR}/phuse/store.py"
+SCHEMA_MAP = f"{DESIGN_DIR}/indexing.md"
 
 SCHEMA_TABLE_RE = re.compile(r"CREATE (?:VIRTUAL )?TABLE IF NOT EXISTS (\w+)")
 SCHEMA_MAP_ROW_RE = re.compile(rf"^\| `(\w+)` \| ({DECISION_PATTERN}) \|")
-D_DEF_RE = re.compile(rf"^## ({DECISION_PATTERN}): ", re.M)
 
 
 def read(rel):
@@ -28,8 +25,8 @@ def read(rel):
 
 def decision_defs():
     anchors = set()
-    for path in sorted((REPO / DESIGN_DIR).glob("*.md")):
-        if path.name == "Design-Index.md":
+    for path in sorted((REPO / DESIGN_DIR).glob(MARKDOWN_GLOB)):
+        if path.name == DESIGN_INDEX_NAME:
             continue
         anchors.update(
             match.group(1)

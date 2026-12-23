@@ -1,14 +1,10 @@
 import re
-from pathlib import Path
 
-REPO = Path(__file__).resolve().parent.parent
-PROFILE_PATH = REPO / ".spec-driven" / "profile.yaml"
-FRONTMATTER_RE = re.compile(r"\A---\nslug: ([A-Z][A-Z0-9]*)\n---\n")
-
+import spec_driven_common as common
 
 FIXTURE_MARK = "phuse-fixture"
-FIXTURE_BEGIN = "phuse-fixture: begin"
-FIXTURE_END = "phuse-fixture: end"
+FIXTURE_BEGIN = f"{FIXTURE_MARK}: begin"
+FIXTURE_END = f"{FIXTURE_MARK}: end"
 
 
 def numbered_lines(text):
@@ -27,7 +23,7 @@ def numbered_lines(text):
 
 def load_profile():
     profile = {}
-    for line in PROFILE_PATH.read_text(encoding="utf-8").splitlines():
+    for line in common.PROFILE_PATH.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
@@ -36,10 +32,11 @@ def load_profile():
     return profile
 
 
+# implements: REQ-SCOPE-2, D-PHUSE-57
 def frontmatter_slug(path, text):
-    if path.parts[:2] not in (("docs", "spec"), ("docs", "design")) or len(path.parts) != 3:
+    if path.parent.as_posix() not in (common.SPEC_DIR, common.DESIGN_DIR):
         return None
-    match = FRONTMATTER_RE.match(text)
+    match = common.FRONTMATTER_RE.match(text)
     return match.group(1) if match else None
 
 
@@ -49,3 +46,9 @@ def decision_prefix(profile):
 
 def decision_pattern(profile):
     return rf"{decision_prefix(profile)}-\d+"
+
+
+PROFILE = load_profile()
+DECISION_PATTERN = decision_pattern(PROFILE)
+D_DEF_RE = re.compile(rf"^## ({DECISION_PATTERN}): ", re.M)
+BINDING_ANCHOR_RE = re.compile(rf"{common.REQ_PATTERN}|{DECISION_PATTERN}")

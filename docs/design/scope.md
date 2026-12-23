@@ -140,3 +140,11 @@ Decision: A decision that defines a component boundary MAY carry a `Contract:` f
 Risk: a boundary guarantee that stays implicit in prose is read differently by caller and callee, and the two drift apart without a failing check.
 Constraint: `Contract:` sits between `Constraint:` and `Alternatives:` and starts with `pre:`, `post:` or `inv:`; the check does not judge clause content, and review does (DWG51).
 Alternatives: a mandatory field on every decision (rejected: most decisions have no boundary); a separate contracts file (rejected: it would restate the decision and split one fact across two files).
+
+## D-PHUSE-57: Shared settings for spec-driven checks
+
+Serves: REQ-SCOPE-2
+Decision: `scripts/spec_driven_common.py` owns project-neutral paths, scan rules, guardrail settings and shared grammar for the anchor, drift, store and coverage scripts.
+Risk: Separate copies let one script miss a file or interpret an anchor differently after a change.
+Constraint: Each script MUST use the shared definitions for its own scan scope. Project-specific values and regular expressions unique to one checker stay outside the shared module.
+Alternatives: Put the settings in `scripts/spec_driven_profile.py` (rejected: mixes shared conventions with project settings); add profile keys (rejected: makes fixed conventions configurable).

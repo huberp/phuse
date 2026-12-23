@@ -69,6 +69,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-54 | chunk_source contract: one result per file, dispatch by extension | REQ-CHUNKING-1, REQ-CHUNKING-6, REQ-CHUNKING-8 |
 | D-PHUSE-55 | Embedder contract: 384-dimension unit vectors, one vector per text | REQ-EMBEDDINGS-1, REQ-EMBEDDINGS-3 |
 | D-PHUSE-56 | Tool descriptions live in the tool decorators; client setup lives in `docs/agent-tool.md` | REQ-AGENTTOOL-5, REQ-AGENTTOOL-6 |
+| D-PHUSE-57 | One module owns project-neutral paths, scan rules, guardrail settings and shared grammar for spec-driven checks | REQ-SCOPE-2 |
 
 ## Files
 

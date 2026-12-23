@@ -45,54 +45,62 @@ Exit codes: 0 ok, 2 errors. Warnings do not change the exit code.
 import re
 import sys
 
-from spec_driven_profile import (
+from spec_driven_common import (
+    ANCHOR_CODE_ROOTS,
+    BANNED_ABBREVIATIONS,
+    BANNED_WORDS,
+    CONTRACT_PREFIXES,
+    DECISION_FIELDS,
+    DECISION_STATUSES,
+    DESIGN_DIR,
+    DESIGN_INDEX_NAME,
+    DESIGN_MAX_LINES,
+    DOCS_DIR,
+    EGG_INFO_SUFFIX,
+    EXEMPT_FROM_REFERENCES,
+    GLOSSARY,
+    MARKDOWN_GLOB,
+    OPTIONAL_FIELDS,
+    PYTHON_CACHE_DIR,
     REPO,
-    decision_pattern,
-    frontmatter_slug,
-    load_profile,
-    numbered_lines,
+    REQ_PATTERN,
+    REQ_PREFIX_PATTERN,
+    REQ_TOKEN_RE,
+    RULE_FILES,
+    SECTION_PATTERN,
+    SLUG_PATTERN,
+    SPEC_DIR,
+    anchor_scan_globs,
 )
+from spec_driven_profile import DECISION_PATTERN, frontmatter_slug, numbered_lines
 
-PROFILE = load_profile()
-DECISION_PATTERN = decision_pattern(PROFILE)
-
-SCAN_GLOBS = ["docs/*.md", "docs/spec/*.md", "docs/design/*.md", "docs/architecture/*.md", "README.md", "AGENTS.md", ".github/copilot-instructions.md"]
-
-CODE_ROOTS = ["src", "tests", "scripts"]
-
-EXEMPT_FROM_REFERENCES = {"docs/anchor-migration-map.md"}
-
+# Regular expressions for parsing headings, definitions, rules, and tokens.
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
-
-DEFINITION_RE = re.compile(rf"^((?:S|REQ)-[A-Z][A-Z0-9]+-\d+|{DECISION_PATTERN}): ")
-RULE_FILES = {
-    "docs/writing-guardrails.md": "WG",
-    "docs/spec-writing-guardrails.md": "SWG",
-    "docs/design-writing-guardrail.md": "DWG",
-}
-RULE_DEFINITION_RE = re.compile(r"^((?:WG|SWG|DWG)(\d+)): ")
+DEFINITION_RE = re.compile(rf"^({SECTION_PATTERN}|{REQ_PATTERN}|{DECISION_PATTERN}): ")
+RULE_PREFIX_PATTERN = "|".join(RULE_FILES.values())
+RULE_DEFINITION_RE = re.compile(rf"^((?:{RULE_PREFIX_PATTERN})(\d+)): ")
 TOKEN_RE = re.compile(
-    rf"\b(?:S-[A-Z][A-Z0-9]+-\d+|REQ-[A-Z][A-Z0-9]+-\d+|{DECISION_PATTERN}|(?:WG|SWG|DWG)\d+)\b"
+    rf"\b(?:{SECTION_PATTERN}|{REQ_PATTERN}|{DECISION_PATTERN}|(?:{RULE_PREFIX_PATTERN})\d+)\b"
 )
 MALFORMED_RE = re.compile(r"^(?:S|REQ|D)-[A-Za-z][A-Za-z0-9]*-\d+")
-PADDED_RE = re.compile(r"^(?:S|REQ|D)-[A-Z][A-Z0-9]+-0\d")
+PADDED_RE = re.compile(rf"^(?:S|REQ|D)-{SLUG_PATTERN}-0\d")
 
 
 def scan_files():
     files = []
-    for pattern in SCAN_GLOBS:
+    for pattern in anchor_scan_globs():
         files.extend(sorted(REPO.glob(pattern)))
     return [f.relative_to(REPO) for f in files if f.is_file()]
 
 
 def code_files():
     files = []
-    for root in CODE_ROOTS:
+    for root in ANCHOR_CODE_ROOTS:
         base = REPO / root
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*")):
-            if path.is_file() and "__pycache__" not in path.parts and ".egg-info" not in str(path):
+            if path.is_file() and PYTHON_CACHE_DIR not in path.parts and EGG_INFO_SUFFIX not in str(path):
                 files.append(path.relative_to(REPO))
     return files
 
@@ -146,7 +154,7 @@ def collect_anchors(files):
     anchors = {}
     errors = []
     for path in files:
-        if path.parts[0] != "docs" or path.as_posix() in EXEMPT_FROM_REFERENCES:
+        if not path.is_relative_to(DOCS_DIR) or path.as_posix() in EXEMPT_FROM_REFERENCES:
             continue
         text = (REPO / path).read_text(encoding="utf-8")
         slug = frontmatter_slug(path, text)
@@ -168,9 +176,9 @@ def collect_anchors(files):
             anchor = defined.group(1)
             kind = anchor.split("-", 1)[0]
             if kind in ("S", "REQ"):
-                if path.parts[:2] != ("docs", "spec"):
+                if not path.is_relative_to(SPEC_DIR):
                     errors.append(
-                        f"{path.as_posix()}:{lineno}: {kind} definition outside docs/spec/: {anchor}"
+                        f"{path.as_posix()}:{lineno}: {kind} definition outside {SPEC_DIR}/: {anchor}"
                     )
                     continue
                 if slug is None:
@@ -184,7 +192,7 @@ def collect_anchors(files):
                         f"frontmatter slug {slug}"
                     )
                     continue
-            elif kind == "D" and path.parts[:2] == ("docs", "design") and slug is None:
+            elif kind == "D" and path.is_relative_to(DESIGN_DIR) and slug is None:
                 errors.append(
                     f"{path.as_posix()}:{lineno}: missing frontmatter slug for definition {anchor}"
                 )
@@ -216,16 +224,13 @@ def collect_references(files, anchors):
 
 
 DECISION_HEADING_RE = re.compile(rf"^#{{1,6}} ({DECISION_PATTERN}): ")
-FIELD_RE = re.compile(r"^(Serves|Decision|Risk|Constraint|Contract|Alternatives|Status):")
-FIELDS = ["Serves", "Decision", "Risk", "Constraint", "Contract", "Alternatives"]
-OPTIONAL_FIELDS = {"Contract"}
+FIELD_RE = re.compile(rf"^({'|'.join(DECISION_FIELDS)}|Status):")
 BANNED_RE = re.compile(
-    r"\b(?:might|maybe|probably|somehow|thing|stuff)\b|\betc\.|\be\.g\.|\bi\.e\.|\bvs\.",
+    rf"\b(?:{'|'.join(BANNED_WORDS)})\b"
+    rf"|\b(?:{'|'.join(map(re.escape, BANNED_ABBREVIATIONS))})",
     re.IGNORECASE,
 )
-RANGE_RE = re.compile(r"(REQ-([A-Z][A-Z0-9]+)-(\d+)) to REQ-\2-(\d+)")
-REQ_TOKEN_RE = re.compile(r"REQ-[A-Z][A-Z0-9]+-\d+")
-DESIGN_MAX_LINES = 200
+RANGE_RE = re.compile(rf"({REQ_PREFIX_PATTERN})-(\d+) to \1-(\d+)")
 
 
 def decision_sections(text):
@@ -250,10 +255,10 @@ def check_decision(rel, anchor, body, anchors):
     where = f"{rel}:{fields[0][1]}: {anchor}"
     names = [name for name, _, _ in fields]
     present = [name for name in names if name != "Status"]
-    for name in FIELDS:
+    for name in DECISION_FIELDS:
         if name not in names and name not in OPTIONAL_FIELDS:
             errors.append(f"{where}: missing field {name}:")
-    if present != [f for f in FIELDS if f in names]:
+    if present != [f for f in DECISION_FIELDS if f in names]:
         errors.append(f"{where}: fields out of order")
     for name, lineno, line in ((f[0], f[1], dict(body)[f[1]]) for f in fields):
         value = line.split(":", 1)[1].strip()
@@ -261,11 +266,12 @@ def check_decision(rel, anchor, body, anchors):
             tokens = REQ_TOKEN_RE.findall(value)
             if not tokens or any(t not in anchors for t in tokens):
                 errors.append(f"{rel}:{lineno}: {anchor} Serves: must list resolving REQ anchors")
-        if name == "Contract" and not re.match(r"(pre|post|inv):", value):
-            errors.append(f"{rel}:{lineno}: {anchor} Contract: must start with pre:, post: or inv:")
+        if name == "Contract" and not value.startswith(CONTRACT_PREFIXES):
+            prefixes = ", ".join(CONTRACT_PREFIXES[:-1]) + " or " + CONTRACT_PREFIXES[-1]
+            errors.append(f"{rel}:{lineno}: {anchor} Contract: must start with {prefixes}")
         if name == "Status":
             kind, _, rest = value.partition(" ")
-            if kind not in ("draft", "active", "superseded"):
+            if kind not in DECISION_STATUSES:
                 errors.append(f"{rel}:{lineno}: {anchor} invalid Status: {value}")
             elif kind == "superseded" and not re.search(DECISION_PATTERN, rest):
                 errors.append(f"{rel}:{lineno}: {anchor} superseded Status: must name a successor")
@@ -278,7 +284,7 @@ def check_decision(rel, anchor, body, anchors):
 # implements: REQ-SCOPE-2, D-PHUSE-51
 def check_glossary(anchors):
     """Glossary rows: unique terms in alphabetical order, each citing a defined anchor."""
-    path = REPO / "docs" / "spec" / "Glossary.md"
+    path = REPO / GLOSSARY
     if not path.is_file():
         return []
     errors, terms = [], []
@@ -286,7 +292,7 @@ def check_glossary(anchors):
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
         if not line.startswith("|") or len(cells) != 3 or cells[0] in ("Term", "---"):
             continue
-        where = f"docs/spec/Glossary.md:{lineno}"
+        where = f"{GLOSSARY}:{lineno}"
         term = cells[0].lower()
         if term in terms:
             errors.append(f"{where}: duplicate term {cells[0]}")
@@ -302,24 +308,23 @@ def check_glossary(anchors):
 def check_design(anchors):
     errors, warnings = [], []
     spec_slugs = set()
-    for path in sorted((REPO / "docs" / "spec").glob("*.md")):
+    for path in sorted((REPO / SPEC_DIR).glob(MARKDOWN_GLOB)):
         slug = frontmatter_slug(path.relative_to(REPO), path.read_text(encoding="utf-8"))
         if slug:
             spec_slugs.add(slug)
     referenced = set()
-    for path in sorted((REPO / "docs" / "design").glob("*.md")):
+    for path in sorted((REPO / DESIGN_DIR).glob(MARKDOWN_GLOB)):
         rel = path.relative_to(REPO).as_posix()
         text = path.read_text(encoding="utf-8")
         slug = frontmatter_slug(path.relative_to(REPO), text)
-        if path.name != "Design-Index.md" and slug not in spec_slugs:
+        if path.name != DESIGN_INDEX_NAME and slug not in spec_slugs:
             errors.append(f"{rel}: design slug {slug} has no spec file with that slug")
         lines = text.count("\n")
         if lines > DESIGN_MAX_LINES:
             warnings.append(f"{rel}: {lines} lines exceed {DESIGN_MAX_LINES}")
         referenced.update(REQ_TOKEN_RE.findall(text))
-        for match in RANGE_RE.finditer(text):
-            first, name, low, high = match.groups()
-            referenced.update(f"REQ-{name}-{n}" for n in range(int(low), int(high) + 1))
+        for prefix, low, high in RANGE_RE.findall(text):
+            referenced.update(f"{prefix}-{n}" for n in range(int(low), int(high) + 1))
         for anchor, body in decision_sections(text):
             found = check_decision(rel, anchor, body, anchors)
             errors += found[0]
@@ -334,7 +339,7 @@ def main():
     files = scan_files()
     anchors, errors = collect_anchors(files)
     if not anchors:
-        errors.append("no anchors found under docs/")
+        errors.append(f"no anchors found under {DOCS_DIR}/")
     errors += collect_references(files, anchors)
     errors += collect_code_references(code_files(), anchors)
     design_errors, warnings = check_design(anchors)

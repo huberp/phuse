@@ -30,28 +30,42 @@ import re
 import sys
 from urllib.parse import unquote, urlparse
 
-from spec_driven_profile import (
+from spec_driven_common import (
+    COMMENT_START_RE,
+    DESIGN_DIR,
+    DESIGN_INDEX,
+    INDEX_NAMES,
+    MARKDOWN_EXCLUDED_PARTS,
+    MARKDOWN_GLOB,
+    PYTHON_CACHE_DIR,
+    PYTHON_TEST_GLOB,
     REPO,
-    decision_pattern,
+    REQ_PATTERN,
+    REQ_PREFIX_PATTERN,
+    SECTION_PATTERN,
+    SPEC_DIR,
+    SPEC_INDEX,
+    TEST_MATRIX,
+    TESTS_DIR,
+    binding_comment_re,
+)
+from spec_driven_profile import (
+    BINDING_ANCHOR_RE,
+    D_DEF_RE,
+    PROFILE,
     frontmatter_slug,
-    load_profile,
     numbered_lines,
 )
 
-PROFILE = load_profile()
-DECISION_PATTERN = decision_pattern(PROFILE)
 TEST_DEFINITION_RE = re.compile(PROFILE["test_definition"])
-TESTS_COMMENT_RE = re.compile(r"^\s*(?:#|//|/\*|\*)\s*tests:\s*(.*?)\s*(?:\*/)?\s*$")
-COMMENT_START_RE = re.compile(r"^\s*(?:#|//|/\*|\*)")
-TESTS_ANCHOR_RE = re.compile(rf"REQ-[A-Z][A-Z0-9]+-\d+|{DECISION_PATTERN}")
+TESTS_COMMENT_RE = binding_comment_re("tests")
 
-REQ_DEF_RE = re.compile(r"^### (REQ-[A-Z][A-Z0-9]+-\d+): ", re.M)
-REQ_ID_RE = re.compile(r"^REQ-[A-Z][A-Z0-9]+-\d+$")
-S_DEF_RE = re.compile(r"^## (S-[A-Z][A-Z0-9]+-\d+): ", re.M)
-D_DEF_RE = re.compile(rf"^## ({DECISION_PATTERN}): ", re.M)
-ROW_RE = re.compile(r"^\|(REQ-[A-Z][A-Z0-9]+-\d+)\|")
+REQ_DEF_RE = re.compile(rf"^### ({REQ_PATTERN}): ", re.M)
+REQ_ID_RE = re.compile(rf"^{REQ_PATTERN}$")
+S_DEF_RE = re.compile(rf"^## ({SECTION_PATTERN}): ", re.M)
+ROW_RE = re.compile(rf"^\|({REQ_PATTERN})\|")
 TEST_NAME_RE = re.compile(r"\btest_[a-z0-9_]+\b")
-TEST_PATH_RE = re.compile(r"tests/test_[a-z0-9_]+\.py")
+TEST_PATH_RE = re.compile(rf"{re.escape(TESTS_DIR)}/test_[a-z0-9_]+\.py")
 MARKDOWN_LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 
 
@@ -64,18 +78,18 @@ def read(rel):
 
 
 def spec_files():
-    return sorted((REPO / "docs" / "spec").glob("*.md"))
+    return sorted((REPO / SPEC_DIR).glob(MARKDOWN_GLOB))
 
 
 def design_files():
-    return sorted((REPO / "docs" / "design").glob("*.md"))
+    return sorted((REPO / DESIGN_DIR).glob(MARKDOWN_GLOB))
 
 
-EXCLUDED_SCAN_PARTS = {".git", ".venv", "science"}
+EXCLUDED_SCAN_PARTS = MARKDOWN_EXCLUDED_PARTS | {"science"}
 
 
 def markdown_files():
-    return sorted(path for path in REPO.rglob("*.md")
+    return sorted(path for path in REPO.rglob(MARKDOWN_GLOB)
                   if not EXCLUDED_SCAN_PARTS.intersection(path.parts))
 
 
@@ -107,7 +121,7 @@ def collect():
     owning_section = {}
     errors = []
     for path in spec_files():
-        if path.name in {"Spec-Index.md", "Design-Index.md"}:
+        if path.name in INDEX_NAMES:
             continue
         rel = path.relative_to(REPO)
         text = path.read_text(encoding="utf-8")
@@ -136,7 +150,7 @@ def collect():
                 owning_section[match.group(1)] = section.group(1)
     d_defs = {}
     for path in design_files():
-        if path.name in {"Spec-Index.md", "Design-Index.md"}:
+        if path.name in INDEX_NAMES:
             continue
         rel = path.relative_to(REPO)
         text = path.read_text(encoding="utf-8")
@@ -151,7 +165,7 @@ def collect():
 
 def matrix_rows():
     rows = []
-    for line in read("docs/test-matrix.md").splitlines():
+    for line in read(TEST_MATRIX).splitlines():
         cells = [c.strip() for c in line.split("|")]
         if len(cells) >= 7 and REQ_ID_RE.match(cells[1]):
             rows.append(cells[1:7])
@@ -160,8 +174,8 @@ def matrix_rows():
 
 def test_files():
     files = {}
-    for path in sorted((REPO / "tests").rglob("*")):
-        if not path.is_file() or "__pycache__" in path.parts:
+    for path in sorted((REPO / TESTS_DIR).rglob("*")):
+        if not path.is_file() or PYTHON_CACHE_DIR in path.parts:
             continue
         try:
             files[str(path.relative_to(REPO))] = path.read_text(encoding="utf-8")
@@ -191,7 +205,7 @@ def collect_test_bindings(files):
                 anchors = bindings.setdefault(name, set())
                 for item_line, content in pending:
                     for item in (part.strip() for part in content.split(",")):
-                        if TESTS_ANCHOR_RE.fullmatch(item):
+                        if BINDING_ANCHOR_RE.fullmatch(item):
                             anchors.add(item)
                         else:
                             errors.append(
@@ -235,15 +249,15 @@ def check_spec_index_ranges(s_defs, req_defs, spec_index):
     errors = []
     for section, rel in s_defs.items():
         count = sum(1 for req_id, owner in req_defs.items() if owner == rel)
-        row = re.search(rf"\| {section} \|[^|]*\(REQ-[A-Z][A-Z0-9]+-1 to (\d+)\)", spec_index)
+        row = re.search(rf"\| {section} \|[^|]*\({REQ_PREFIX_PATTERN}-1 to (\d+)\)", spec_index)
         if row is None:
             if count:
                 errors.append(
-                    f"docs/spec/Spec-Index.md: row {section} has no 'REQ-<SLUG>-1 to {count}' range"
+                    f"{SPEC_INDEX}: row {section} has no 'REQ-<SLUG>-1 to {count}' range"
                 )
         elif int(row.group(1)) != count:
             errors.append(
-                f"docs/spec/Spec-Index.md: row {section} lists {row.group(1)} requirements, "
+                f"{SPEC_INDEX}: row {section} lists {row.group(1)} requirements, "
                 f"{rel} defines {count}"
             )
     return errors
@@ -257,7 +271,7 @@ def check(req_defs, s_defs, owning_section, d_defs):
     for cells in rows:
         req_id, section, _rule, tests, _scenario, status = cells
         if req_id not in req_defs:
-            errors.append(f"test-matrix row {req_id}: no such REQ definition in docs/spec/")
+            errors.append(f"test-matrix row {req_id}: no such REQ definition in {SPEC_DIR}/")
         elif owning_section.get(req_id) != section:
             errors.append(
                 f"test-matrix row {req_id}: section {section} is not the owning "
@@ -274,7 +288,7 @@ def check(req_defs, s_defs, owning_section, d_defs):
             for name in names:
                 if not any(
                     f"def {name}(" in p.read_text(encoding="utf-8")
-                    for p in (REPO / "tests").glob("test_*.py")
+                    for p in (REPO / TESTS_DIR).glob(PYTHON_TEST_GLOB)
                 ):
                     errors.append(f"test-matrix row {req_id}: test {name} does not exist")
 
@@ -282,15 +296,15 @@ def check(req_defs, s_defs, owning_section, d_defs):
         if req_id not in row_ids:
             errors.append(f"{req_defs[req_id]}: {req_id} has no test-matrix row")
 
-    index = read("docs/design/Design-Index.md")
+    index = read(DESIGN_INDEX)
     for anchor in d_defs:
         if not re.search(rf"^\| {anchor} \|", index, re.M):
-            errors.append(f"docs/design/Design-Index.md: decision index misses {anchor}")
+            errors.append(f"{DESIGN_INDEX}: decision index misses {anchor}")
 
-    spec_index = read("docs/spec/Spec-Index.md")
+    spec_index = read(SPEC_INDEX)
     for anchor in s_defs:
         if not re.search(rf"\| {anchor} \|", spec_index):
-            errors.append(f"docs/spec/Spec-Index.md: section index misses {anchor}")
+            errors.append(f"{SPEC_INDEX}: section index misses {anchor}")
 
     errors += check_spec_index_ranges(s_defs, req_defs, spec_index)
 
@@ -298,10 +312,10 @@ def check(req_defs, s_defs, owning_section, d_defs):
     errors += binding_errors
     errors += check_test_bindings(rows, bindings)
 
-    for match in re.finditer(r"^\| \[[^]]+\]\([^)]+\) \| [^|]+ \| (S-[A-Z][A-Z0-9]+-\d+) \|", index, re.M):
+    for match in re.finditer(rf"^\| \[[^]]+\]\([^)]+\) \| [^|]+ \| ({SECTION_PATTERN}) \|", index, re.M):
         if match.group(1) not in s_defs:
             errors.append(
-                f"docs/design/Design-Index.md: files table cites undefined section {match.group(1)}"
+                f"{DESIGN_INDEX}: files table cites undefined section {match.group(1)}"
             )
 
     return errors
