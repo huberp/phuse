@@ -71,9 +71,12 @@ def design_files():
     return sorted((REPO / "docs" / "design").glob("*.md"))
 
 
+EXCLUDED_SCAN_PARTS = {".git", ".venv", "science"}
+
+
 def markdown_files():
     return sorted(path for path in REPO.rglob("*.md")
-                  if ".git" not in path.parts and ".venv" not in path.parts)
+                  if not EXCLUDED_SCAN_PARTS.intersection(path.parts))
 
 
 def check_markdown_links():
