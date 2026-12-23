@@ -35,5 +35,6 @@ owns one `S-<SLUG>-<NN>` section.
 - This directory is the source of truth for behavior. It wins over every other document.
 - A requirement lives in exactly one file. The owning section anchor names the file.
 - Each file declares its slug in frontmatter (WG29). New requirements take the next free `REQ-<SLUG>-<NN>` number in the file. Anchors are never renumbered or reused.
+- The domain terms are listed in [Glossary.md](Glossary.md); a change that adds or renames a term updates it in the same change.
 - Write spec text per [docs/writing-guardrails.md](../writing-guardrails.md) and [docs/spec-writing-guardrails.md](../spec-writing-guardrails.md).
 - Design decisions live in [docs/design/](../design/Design-Index.md); each decision names the requirements it serves.

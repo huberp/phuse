@@ -125,3 +125,10 @@ Risk: a timing test that depends on the machine fails without a defect, or a bud
 Constraint: the chunking workload is a generated file of 0.9 MB to 1 MB made by repeating one C++ or Python unit; the query workload is 50,000 generated chunks in one store with random unit vectors; the query test uses the deterministic hash embedder, so the embedder load and the model inference are outside the measured call; the bounds are at least 3 times the measured median on the development machine.
 Alternatives: best of 3 calls (rejected: hides a slow typical call); an opt-in benchmark marker outside CI (rejected: the budget would not gate changes); the ONNX embedder in the query test (rejected: CI has no model download, REQ-SCOPE-1).
 
+## D-PHUSE-51: Glossary lint in the anchor check
+
+Serves: REQ-SCOPE-2
+Decision: `scripts/check_anchors.py` rejects a `docs/spec/Glossary.md` row with a duplicate term, a term out of alphabetical order, or a `Defined in` cell without a defined anchor.
+Risk: a glossary that lists a term twice or points at a removed anchor misleads readers and lets the ubiquitous language drift from the spec.
+Constraint: the check reads table rows of three cells; the existing reference check already resolves every anchor token in the file, so a renamed or removed anchor fails there.
+Alternatives: no check, review only (rejected: the glossary changes with every new term); a check that every term occurs in the spec text (rejected: terms appear in inflected forms, so it needs a stemmer).
