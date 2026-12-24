@@ -61,6 +61,20 @@ CITATION_TARGETS = [
     ("S-DEMO-1", "docs/spec/details.md", "implements"),
 ]
 REQUIREMENT = "REQ-DEMO-1"
+IMPL_EDGE = ("src::b::store_chunks", "REQ-DEMO-1", "implements")
+MARKER_TEXT = [
+    'def explain():\n    """Write phuse-fixture: begin and phuse-fixture: end."""\n',
+    'def explain():\n    """Fixture markers.\n\n    phuse-fixture: begin\n    """\n',
+    'BEGIN = "phuse-fixture: begin"\n',
+]
+FIXTURE_BLOCKS = [
+    ("src/b.py", "# phuse-fixture: begin\n" + PY_IMPL + "# phuse-fixture: end\n"
+     "# implements: REQ-DEMO-2\ndef after_block():\n    pass\n",
+     {("src::b::after_block", "REQ-DEMO-2", "implements")}),
+    ("src/a.cpp", "// phuse-fixture: begin\n" + CPP_CITED.decode() + "// phuse-fixture: end\n",
+     set()),
+]
+MARKED_CITATION = "# implements: REQ-DEMO-1  # phuse-fixture\ndef store_chunks(items):\n    return items\n"
 
 
 def _repo(tmp_path: Path, files: dict[str, bytes | str]) -> Path:
@@ -218,3 +232,25 @@ def test_citation_targets_without_unique_definition(tmp_path: Path, definitions)
         assert len(hits) == 1
         assert hits[0]["symbol"] == f"{REQUIREMENT}: Duplicate"
     assert _citation_graph(store, tmp_path / "g.graphml") == (set(), [])
+
+
+def _edges(tmp_path: Path, files) -> set[tuple[str, str, str]]:
+    store = _indexed(tmp_path, files)
+    return set(store.conn.execute("SELECT src, dst, rel FROM edges WHERE rel IN ('implements', 'tests')"))
+
+
+# tests: REQ-RELATIONSHIPS-8
+@pytest.mark.parametrize("prefix", MARKER_TEXT)
+def test_marker_text_outside_comments_keeps_citations(tmp_path: Path, prefix):
+    assert _edges(tmp_path, {"src/b.py": prefix + "\n" + PY_IMPL}) == {IMPL_EDGE}
+
+
+# tests: REQ-RELATIONSHIPS-8
+@pytest.mark.parametrize(("path", "source", "expected"), FIXTURE_BLOCKS)
+def test_fixture_block_suppresses_citations(tmp_path: Path, path, source, expected):
+    assert _edges(tmp_path, {path: source}) == expected
+
+
+# tests: REQ-RELATIONSHIPS-8
+def test_marked_citation_comment_emits_no_edge(tmp_path: Path):
+    assert _edges(tmp_path, {"src/b.py": MARKED_CITATION}) == set()

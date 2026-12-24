@@ -60,6 +60,7 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | REQ-RELATIONSHIPS-4 | S-RELATIONSHIPS-1 | `--no-expand` disables expansion | test_hybrid_search_finds_relevant_symbol | `expand=False` → no `via` hits | done |
 | REQ-RELATIONSHIPS-5 | S-RELATIONSHIPS-1 | `contains` edges on the heading hierarchy | test_contains_edges | parent section contains child section | done |
 | REQ-RELATIONSHIPS-7 | S-RELATIONSHIPS-1 | `implements`/`tests` edges from citation comments to anchors, expanded both ways | test_citation_comments_become_edges, test_citation_edges_expand_both_ways, test_citation_edges_follow_file_changes, test_citation_edges_export_without_external_nodes, test_citation_endpoints_use_definition, test_citation_targets_without_unique_definition | stored anchor survives missing or duplicate definitions; expansion uses the unique definition in both directions; mentions do not expand; edge removed with the comment | done |
+| REQ-RELATIONSHIPS-8 | S-RELATIONSHIPS-1 | citation comments inside fixture blocks or carrying the marker produce no edge; marker text outside comment lines keeps citations | test_marker_text_outside_comments_keeps_citations, test_fixture_block_suppresses_citations, test_marked_citation_comment_emits_no_edge | docstring and string-literal markers; `#` and `//` blocks; citation after a closed block | done |
 
 ## 5. Query
 

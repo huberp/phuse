@@ -35,7 +35,8 @@ own symbol after the index run, except the target of an `implements` or `tests`
 edge (REQ-RELATIONSHIPS-7).
 
 ### REQ-RELATIONSHIPS-7: Code-to-spec edges
-For each `implements:` or `tests:` comment above a definition, `phuse index` MUST store an `implements` or
+For each `implements:` or `tests:` comment above a definition outside a fixture
+block (REQ-RELATIONSHIPS-8), `phuse index` MUST store an `implements` or
 `tests` edge from the symbol of that definition's chunk to each cited anchor.
 The edge target MUST be the anchor itself.
 
@@ -50,3 +51,11 @@ as specified in [prose.md](prose.md) (`REQ-PROSE-3`).
 
 A citation comment MUST NOT change the `embed_text` or the full-text content of
 any chunk.
+
+### REQ-RELATIONSHIPS-8: Fixture blocks
+A fixture block is the run of lines from a comment line carrying
+`phuse-fixture: begin` to the next comment line carrying `phuse-fixture: end`.
+Marker text outside a comment line does not start or end a fixture block.
+`phuse index` MUST NOT store an edge for a citation comment inside a fixture
+block. `phuse index` MUST NOT store an edge for a citation comment that carries
+`phuse-fixture`.

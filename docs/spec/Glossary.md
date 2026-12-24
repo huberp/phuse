@@ -17,6 +17,7 @@ The glossary lists each domain term once and links it to its defining requiremen
 | Embedding text | the chunk text that the embedder receives | REQ-CHUNKING-3 |
 | Expansion hit | a result that graph expansion adds, carrying `via` | REQ-RELATIONSHIPS-3 |
 | File node | the graph node that stands for one file path | REQ-GRAPHEXPORT-13 |
+| Fixture block | source lines whose citation comments produce no edge | REQ-RELATIONSHIPS-8 |
 | Graph expansion | one hop over the edges from the top hits | REQ-RELATIONSHIPS-3 |
 | Hybrid retrieval | the combination of the full-text and the vector ranking | REQ-QUERY-1 |
 | Index | the per-repository store of chunks, vectors, and edges | REQ-INDEXING-5 |

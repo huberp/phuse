@@ -46,7 +46,7 @@ it.
 
 ## D-PHUSE-45: Citation comments become code-to-spec edges
 
-Serves: `REQ-RELATIONSHIPS-7`, `REQ-GRAPHEXPORT-6`, `REQ-CHUNKING-13`
+Serves: `REQ-RELATIONSHIPS-7`, `REQ-RELATIONSHIPS-8`, `REQ-GRAPHEXPORT-6`, `REQ-CHUNKING-13`
 Decision: `Store` resolves the anchor strings in stored citation edges at read time using indexed prose headings.
 Risk: An earlier mention or a duplicate definition can route a citation to the wrong chunk.
 Constraint: Query expansion and GraphML export MUST share the store's citation target resolver.
@@ -55,7 +55,10 @@ RejectedAlternatives: First alias match routes citations to mentions; lowest-id 
 The indexer uses `phuse.citations` to scan `implements:` (D-PHUSE-44) and
 `tests:` (D-PHUSE-43) comments. The innermost chunk containing the definition
 line below the comment owns the edge. The scanner expands anchor ranges and
-skips `phuse-fixture` regions (D-PHUSE-41).
+applies the fixture filter of D-PHUSE-41: it skips every line carrying
+`phuse-fixture` and every line inside a fixture block, and only a comment line
+opens or closes a block. A comment line starts with the citation comment
+prefixes (`#`, `//`, `/*`, `*`), so C++ sources mark blocks with `//`.
 
 The resolver uses `chunk_aliases` to select candidates, then checks the
 chunk's own heading signature (D-PHUSE-17) and repository-relative path.

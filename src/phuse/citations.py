@@ -32,7 +32,7 @@ def _owner(chunks: list[Chunk], line: int) -> Chunk | None:
     return min(inside, key=lambda c: c.line_end - c.line_start) if inside else None
 
 
-# implements: REQ-RELATIONSHIPS-7, D-PHUSE-45
+# implements: REQ-RELATIONSHIPS-7, REQ-RELATIONSHIPS-8, D-PHUSE-45
 def citation_edges(text: str, chunks: list[Chunk]) -> list[tuple[str, str, str]]:
     """(symbol, anchor, rel) for each citation comment block, bound to the
     first non-comment line below it (decorator lines are skipped)."""
@@ -41,10 +41,11 @@ def citation_edges(text: str, chunks: list[Chunk]) -> list[tuple[str, str, str]]
     in_fixture = False
     for lineno, line in enumerate(text.splitlines(), start=1):
         if FIXTURE_MARK in line:
-            if f"{FIXTURE_MARK}: begin" in line:
-                in_fixture = True
-            elif f"{FIXTURE_MARK}: end" in line:
-                in_fixture = False
+            if COMMENT_RE.match(line):
+                if f"{FIXTURE_MARK}: begin" in line:
+                    in_fixture = True
+                elif f"{FIXTURE_MARK}: end" in line:
+                    in_fixture = False
             continue
         if in_fixture:
             continue
