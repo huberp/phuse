@@ -11,6 +11,12 @@ never renumbered or reused. The decision index lives in
 
 ## D-PHUSE-16: Typo-tolerant query correction
 
+Serves: `REQ-CORRECTION-1` to `REQ-CORRECTION-5`
+Decision: Query correction ranks unknown tokens against the stored vocabulary in memory.
+Risk: Preparing trigrams for every vocabulary word adds latency to queries that need no correction.
+Constraint: Query correction MUST identify eligible unknown tokens before preparing vocabulary trigrams.
+RejectedAlternatives: Soundex and Metaphone collide on compound identifiers; `spellfix1` requires a SQLite build option; a trigram table duplicates correction data.
+
 The vocabulary is a SQLite table rebuilt from chunk symbols and chunk text at
 the end of every index run: identifier tokens are lowercased, snake_case and
 camelCase parts are split (`rendezvous_` also yields `rendezvous`). Rebuilding
@@ -29,12 +35,7 @@ noise at rank 1 under weighted merging and LaneEngine hits under replacement.
 Every result carries the `corrections` field, and the human output prints one
 note line per correction (REQ-CORRECTION-3).
 
-Rejected alternatives: Soundex/Metaphone model the pronunciation of natural
-names and collide heavily on short compound identifiers; `spellfix1` requires
-a compile-time SQLite flag that stock CPython builds do not enable; an FTS5
-trigram table would duplicate the correction in SQL while the vocabulary path
-reuses the existing hybrid machinery and stays extension-free. The
-length-adaptive limits are required in practice: `rendevouzes` → `rendezvous`
+The length-adaptive limits are required in practice: `rendevouzes` → `rendezvous`
 has distance 3 (length 11, limit 3), while the same limit at length 8 produced
 a measured false positive, `concepts` → `accepts` (distance 3): a valid
 natural word absent from the code vocabulary was corrected to an unrelated

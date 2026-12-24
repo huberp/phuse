@@ -7,6 +7,7 @@ import re
 
 import numpy as np
 
+from .citations import CITATION_RELS
 from .store import Store
 
 RRF_K = 60
@@ -72,9 +73,15 @@ def correct_token(token: str, vocab_words: list[tuple[str, set[str]]], vocab_set
 # implements: REQ-CORRECTION-1 to REQ-CORRECTION-4, D-PHUSE-16
 def detect_corrections(query: str, vocab: set[str]) -> dict[str, str]:
     vocab_set = {w.lower() for w in vocab}
+    candidates = [
+        token for token in _WORD_RE.findall(query)
+        if len(token.lower()) >= MIN_CORRECT_TOKEN_LEN and token.lower() not in vocab_set
+    ]
+    if not candidates:
+        return {}
     vocab_words = [(w, _trigrams(w)) for w in vocab_set if len(w) >= MIN_CORRECT_TOKEN_LEN]
     corrections: dict[str, str] = {}
-    for token in _WORD_RE.findall(query):
+    for token in candidates:
         if token in corrections:
             continue
         fixed = correct_token(token, vocab_words, vocab_set)
@@ -117,6 +124,7 @@ def _rrl_fuse(rankings: list[list[int]]) -> dict[int, float]:
 
 # implements: REQ-QUERY-1, REQ-QUERY-7, REQ-QUERY-8, REQ-QUERY-9, REQ-RELATIONSHIPS-3
 # implements: REQ-RELATIONSHIPS-4, REQ-CORRECTION-5, D-PHUSE-13, D-PHUSE-32, D-PHUSE-33
+# implements: REQ-RELATIONSHIPS-7, D-PHUSE-45
 class Searcher:
     def __init__(self, store: Store, embedder):
         self.store = store
@@ -156,14 +164,29 @@ class Searcher:
             seen_symbols.add(chunk["symbol"])
 
         if expand:
+            seen_ids = {r["id"] for r in results}
             extra = []
             for res in results:
-                for other, rel, outgoing in self.store.neighbors(res["symbol"]):
-                    for nchunk in self.store.chunks_for_symbol(other):
-                        if nchunk["id"] in {r["id"] for r in results} or nchunk["symbol"] in seen_symbols:
+                for other, rel, outgoing in self.store.neighbors(res["symbol"], res["id"]):
+                    citation_target = outgoing and rel in CITATION_RELS
+                    if citation_target:
+                        chunk_id = self.store.citation_target_id(other)
+                        if chunk_id is None:
+                            continue
+                        definition = self.store.get_chunk(chunk_id)
+                        if definition is None:
+                            continue
+                        neighbors = [definition]
+                    else:
+                        neighbors = self.store.chunks_for_symbol(other)
+                    for nchunk in neighbors:
+                        if nchunk["id"] in seen_ids:
+                            continue
+                        if not citation_target and nchunk["symbol"] in seen_symbols:
                             continue
                         if not _kind_match(nchunk["kind"], kind):
                             continue
+                        seen_ids.add(nchunk["id"])
                         seen_symbols.add(nchunk["symbol"])
                         # render the stored edge direction, so an upward pull
                         # reads parent --contains--> child, never inverted

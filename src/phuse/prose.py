@@ -7,7 +7,7 @@ becomes chunk text or alias material.
 from __future__ import annotations
 
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from .chunker import Chunk, FileResult, _embed_text
 
@@ -17,6 +17,23 @@ HEADING_RE = re.compile(r"^(#{1,3})\s+(.+?)\s*$")
 # must strip its frontmatter too, or the slug text becomes a #top chunk.
 FRONTMATTER_RE = re.compile(r"\A---\r?\n.*?\r?\n---\r?\n", re.DOTALL)
 ANCHOR_RE = re.compile(r"(?:S|REQ|D)-[A-Z][A-Z0-9]+-\d+")
+DEFINITION_RE = re.compile(rf"^({ANCHOR_RE.pattern}):\s+\S")
+
+
+# implements: REQ-RELATIONSHIPS-7, D-PHUSE-45
+def definition_anchor(path: str, signature: str) -> str | None:
+    parts = PurePosixPath(path.replace("\\", "/")).parts
+    if len(parts) < 3 or parts[0] != "docs" or parts[1] not in ("spec", "design"):
+        return None
+    heading = HEADING_RE.match(signature)
+    if heading is None:
+        return None
+    definition = DEFINITION_RE.match(heading[2])
+    if definition is None:
+        return None
+    anchor = definition[1]
+    directory = "design" if anchor.startswith("D-") else "spec"
+    return anchor if parts[1] == directory else None
 
 
 def _unique(items: list[str]) -> list[str]:

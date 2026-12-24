@@ -30,7 +30,10 @@ relation names.
 
 ### REQ-GRAPHEXPORT-6: Endpoint resolution
 An edge endpoint symbol MUST resolve to the chunk with the lowest id carrying
-that symbol.
+that symbol, except for `implements` and `tests` targets. `phuse graph` MUST
+resolve those targets as specified in [relationships.md](relationships.md)
+(`REQ-RELATIONSHIPS-7`). `phuse graph` MUST drop a citation edge whose target
+does not resolve.
 
 ### REQ-GRAPHEXPORT-7: Kind-filtered edge removal
 An edge MUST be dropped when an endpoint is a chunk excluded by the active
@@ -41,9 +44,9 @@ An edge with relation `calls` MUST be dropped when an endpoint is not a chunk
 symbol.
 
 ### REQ-GRAPHEXPORT-9: External nodes without kind filter
-When no kind filter is active, an endpoint that is not a chunk symbol and has
-a relation other than `calls` MUST be exported as an external node with `kind`
-`external`.
+When no kind filter is active, an endpoint that is not a chunk symbol MUST be
+exported as an external node with `kind` `external`, except for endpoints
+excluded by `REQ-GRAPHEXPORT-6` or `REQ-GRAPHEXPORT-8`.
 
 ### REQ-GRAPHEXPORT-10: External nodes with kind filter
 When a kind filter is active, an edge with a relation other than `calls` and an

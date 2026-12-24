@@ -11,13 +11,21 @@ never renumbered or reused. The decision index lives in
 
 ## D-PHUSE-21: GraphML export
 
+Serves: `REQ-GRAPHEXPORT-1` to `REQ-GRAPHEXPORT-12`
+Decision: The exporter builds one directed GraphML document with `xml.etree`.
+Risk: Resolving endpoints against only the filtered nodes can misclassify excluded chunks as external.
+Constraint: The exporter MUST resolve endpoints before applying the kind filter.
+RejectedAlternatives: GEXF binds the export to Gephi; DOT targets layout rather than graph exchange.
+
 `phuse graph` writes one directed GraphML document with stdlib `xml.etree` —
 no new dependency, and GraphML is the tool-independent exchange standard that
 Gephi, yEd, Cytoscape, NetworkX, and igraph all read (GEXF would be the
 Gephi-private choice; DOT binds the output to a layout engine, both wrong for
 a tool-agnostic export). Chunk node ids are the chunk ids, which are already
-deterministic given identical index content; each stored-edge endpoint symbol
-resolves to the lowest-id chunk carrying that symbol. Unresolved endpoints —
+deterministic given identical index content. Ordinary endpoint symbols resolve
+to the lowest-id chunk carrying that symbol. Citation targets use the store
+resolver in [relationships.md](relationships.md) (`D-PHUSE-45`).
+Unresolved type endpoints —
 types the repository only consumes, such as JUCE `Component` or `String` —
 are exported as external nodes (`kind` `external`) instead of being dropped:
 the type docking points of the codebase stay visible in the graph. External

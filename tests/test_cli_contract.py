@@ -31,7 +31,7 @@ HIT_LINE_RE = re.compile(r"^\S+:\d+: .+ \[[a-z-]+\] score=\d")
 
 def run_cli(repo: Path, args: list[str], home: Path, timeout: int = 120):
     env = dict(os.environ)
-    env["HOME"] = str(home)
+    env.update(HOME=str(home), USERPROFILE=str(home))
     parts = [str(Path(__file__).resolve().parents[1] / "src")]
     user_site = site.getusersitepackages()
     if user_site and Path(user_site).is_dir():

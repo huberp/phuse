@@ -94,9 +94,8 @@ def test_model_registry_contains_defaults():
 
 
 # tests: REQ-MODELSELECTION-2
-def test_default_model_unchanged(tmp_path, monkeypatch):
+def test_default_model_unchanged(isolated_home):
     # REQ-MODELSELECTION-2: no config -> default model, hash fallback, dim 384
-    monkeypatch.setenv("HOME", str(tmp_path))
     assert embedder.selected_model() == "all-MiniLM-L6-v2"
     emb = embedder.load_embedder()
     assert isinstance(emb, embedder.HashEmbedder)
@@ -104,14 +103,13 @@ def test_default_model_unchanged(tmp_path, monkeypatch):
 
 
 # tests: REQ-MODELSELECTION-3
-def test_setup_model_by_name(tmp_path, monkeypatch, capsys):
+def test_setup_model_by_name(isolated_home, monkeypatch, capsys):
     # REQ-MODELSELECTION-3: setup --model downloads under <name>/; unknown name -> rc 2 + names
-    monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(embedder.urllib.request, "urlretrieve", _fake_download)
     from phuse.cli import main
 
     assert main(["setup", "--model", "bge-small-en-v1.5"]) == 0
-    d = tmp_path / ".cache" / "phuse" / "models" / "bge-small-en-v1.5"
+    d = isolated_home / ".cache" / "phuse" / "models" / "bge-small-en-v1.5"
     assert (d / "tokenizer.json").read_bytes() == b"fake-tokenizer.json"
     assert (d / "model_quantized.onnx").exists()
     assert embedder.selected_model() == "bge-small-en-v1.5"
@@ -121,9 +119,8 @@ def test_setup_model_by_name(tmp_path, monkeypatch, capsys):
 
 
 # tests: REQ-MODELSELECTION-4
-def test_selected_model_persists(tmp_path, monkeypatch):
+def test_selected_model_persists(isolated_home, monkeypatch):
     # REQ-MODELSELECTION-4: selection survives across invocations
-    monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setattr(embedder.urllib.request, "urlretrieve", _fake_download)
     from phuse.cli import main
 

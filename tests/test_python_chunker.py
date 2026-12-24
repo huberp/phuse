@@ -4,7 +4,7 @@ import pytest
 
 from phuse.chunker import chunk_source
 from phuse.embedder import HashEmbedder
-from phuse.indexer import index_repo
+from phuse.indexer import index_repo, staleness_count
 from phuse.store import Store
 
 PY_STORE = '''\
@@ -56,7 +56,7 @@ def py_repo(tmp_path):
     return repo
 
 
-# tests: REQ-INDEXING-6
+# tests: REQ-INDEXING-6, REQ-INDEXING-7
 def test_python_file_selection(py_repo, tmp_path):
     db = tmp_path / "idx.db"
     store = Store(db)
@@ -71,6 +71,9 @@ def test_python_file_selection(py_repo, tmp_path):
             )
         }
         assert "window" not in kinds
+        assert store.chunks_for_symbol("src::store::ChunkStore")[0]["path"] == "src/store.py"
+        assert staleness_count(py_repo, store) == 0
+        assert index_repo(py_repo, store, HashEmbedder())["changed"] == 0
     finally:
         store.close()
 

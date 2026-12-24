@@ -47,7 +47,7 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | REQ-CHUNKING-6 | S-CHUNKING-1 | parse-error fallback: line-window chunks, file not dropped | test_parse_error_falls_back_to_line_windows | file with a syntax error → line-window chunks present | done |
 | REQ-PROSE-1 | S-PROSE-1 | `.md` only under `spec/` and `docs/` | test_markdown_scope | `spec/state.md`, `docs/guide.md` indexed; `README.md` not | done |
 | REQ-PROSE-2 | S-PROSE-1 | prose chunking: heading chunks, short-section merge except anchor headings, ancestor context, title once | test_prose_chunking, test_anchor_heading_sections_stand_alone | `##`/`###` chunks, `Tiny` merged into parent, anchor-heading sections stand alone regardless of length, context paths unique | done |
-| REQ-PROSE-3 | S-PROSE-1 | anchor aliases findable via symbol lookup | test_anchor_aliases, test_legacy_short_form_produces_no_alias, test_prose_aliases_occur_in_chunk_text, test_prose_aliases_exclude_emitted_child_sections | `S-<NAME>-01`, `REQ-<NAME>-03`, `D-<NAME>-14` resolve to their chunks; `D-14` produces no alias; every alias occurs in the text of the chunk that cites or owns it (D-PHUSE-18) | done |
+| REQ-PROSE-3 | S-PROSE-1 | anchor aliases findable via symbol lookup | test_anchor_aliases, test_legacy_short_form_produces_no_alias, test_prose_aliases_occur_in_chunk_text, test_prose_aliases_exclude_emitted_child_sections, test_citation_endpoints_use_definition | aliases match chunk text, not separately emitted child text; `phuse sym` finds mentions and definitions; `D-14` produces no alias (D-PHUSE-18) | done |
 | REQ-CHUNKING-7 | S-CHUNKING-1 | qualified symbols for out-of-line member definitions; no kind collision | test_qualified_out_of_line_symbols | `phu::Widget::Widget` as `function`, in-class as `method`, no class/function symbol collision | done |
 
 ## 4. Relationships
@@ -59,7 +59,7 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | REQ-RELATIONSHIPS-3 | S-RELATIONSHIPS-1 | one-hop graph expansion with `via` and score factor 0.5 | test_graph_expansion_adds_related_class | expansion hit for `phu::ChunkStore` carries `via` | done |
 | REQ-RELATIONSHIPS-4 | S-RELATIONSHIPS-1 | `--no-expand` disables expansion | test_hybrid_search_finds_relevant_symbol | `expand=False` → no `via` hits | done |
 | REQ-RELATIONSHIPS-5 | S-RELATIONSHIPS-1 | `contains` edges on the heading hierarchy | test_contains_edges | parent section contains child section | done |
-| REQ-RELATIONSHIPS-7 | S-RELATIONSHIPS-1 | `implements`/`tests` edges from citation comments to anchors, expanded both ways | test_citation_comments_become_edges, test_citation_edges_expand_both_ways, test_citation_edges_follow_file_changes, test_citation_edges_export_without_external_nodes | cited anchor yields an edge; code hit pulls the spec chunk and the reverse; edge removed with the comment; GraphML has no external node | done |
+| REQ-RELATIONSHIPS-7 | S-RELATIONSHIPS-1 | `implements`/`tests` edges from citation comments to anchors, expanded both ways | test_citation_comments_become_edges, test_citation_edges_expand_both_ways, test_citation_edges_follow_file_changes, test_citation_edges_export_without_external_nodes, test_citation_endpoints_use_definition, test_citation_targets_without_unique_definition | stored anchor survives missing or duplicate definitions; expansion uses the unique definition in both directions; mentions do not expand; edge removed with the comment | done |
 
 ## 5. Query
 
@@ -105,8 +105,8 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | REQ-GRAPHEXPORT-3 | S-GRAPHEXPORT-1 | export filters and endpoint resolution group | test_graphml_filters, test_graphml_external_nodes, test_graphml_spec_kind_has_no_externals, test_kind_filter_drops_unresolved_endpoints | kind/rel filters applied, externals dropped under kind filter, `calls` endpoints resolved | done |
 | REQ-GRAPHEXPORT-4 | S-GRAPHEXPORT-1 | kind filter restricts chunk nodes | test_graphml_filters | kind filter restricts chunk nodes while file nodes follow exported chunk paths | done |
 | REQ-GRAPHEXPORT-5 | S-GRAPHEXPORT-1 | relation filter restricts exported edges | test_graphml_filters | relation filter restricts exported edges | done |
-| REQ-GRAPHEXPORT-6 | S-GRAPHEXPORT-1 | endpoint symbols resolve to lowest-id chunks | test_graphml_endpoint_resolution_lowest_id | lowest-id chunk resolution | done |
-| REQ-GRAPHEXPORT-7 | S-GRAPHEXPORT-1 | edges to kind-excluded chunks are dropped | test_graphml_kind_filter_drops_excluded_chunk_edges | kind-excluded chunk endpoints dropped | done |
+| REQ-GRAPHEXPORT-6 | S-GRAPHEXPORT-1 | endpoint resolution | test_graphml_endpoint_resolution_lowest_id, test_citation_endpoints_use_definition, test_citation_targets_without_unique_definition | ordinary symbols use lowest id; citation targets match query expansion and never create external nodes | done |
+| REQ-GRAPHEXPORT-7 | S-GRAPHEXPORT-1 | edges to kind-excluded chunks are dropped | test_graphml_kind_filter_drops_excluded_chunk_edges, test_citation_endpoints_use_definition | ordinary and citation edges to excluded chunks are dropped | done |
 | REQ-GRAPHEXPORT-8 | S-GRAPHEXPORT-1 | unresolved `calls` endpoints are dropped | test_graphml_external_nodes | unresolved `calls` endpoints dropped | done |
 | REQ-GRAPHEXPORT-9 | S-GRAPHEXPORT-1 | external nodes are created without kind filter | test_graphml_external_nodes | external nodes created without kind filter | done |
 | REQ-GRAPHEXPORT-10 | S-GRAPHEXPORT-1 | external nodes are dropped under kind filter | test_graphml_spec_kind_has_no_externals, test_kind_filter_drops_unresolved_endpoints | externals dropped under kind filter | done |
@@ -136,6 +136,7 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
 | REQ-INDEXING-6 | S-INDEXING-1 | `.py` indexed via the Python chunker; `__pycache__` excluded | tests/test_python_chunker.py::test_python_file_selection | index a Python repo: `.py` files in `files`; `__pycache__/*.py` absent; no line-window chunks for `.py` | done |
+| REQ-INDEXING-7 | S-INDEXING-1 | repository-relative keys use `/` separators | tests/test_python_chunker.py::test_python_file_selection | nested key is `src/store.py`; its symbol is `src::store::ChunkStore`; unchanged file is neither stale nor re-indexed | done |
 | REQ-CHUNKING-8 | S-CHUNKING-1 | Python symbol boundaries and `::`-qualified symbols | tests/test_python_chunker.py::test_python_symbol_boundaries | `Store` class in `src/phuse/store.py` → symbol `src::phuse::store::Store`; method and top-level function symbols qualified likewise; no `window` chunks | done |
 | REQ-CHUNKING-9 | S-CHUNKING-1 | docstrings attach as doc comments | tests/test_python_chunker.py::test_python_docstrings | class, method, and function chunks carry their docstrings in `doc_comment` | done |
 | REQ-CHUNKING-10 | S-CHUNKING-1 | module docstring + imports form the preamble chunk | tests/test_python_chunker.py::test_python_preamble | one `preamble` chunk per `.py` file containing the module docstring and import statements | done |

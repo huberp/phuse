@@ -8,6 +8,9 @@ from pathlib import Path
 
 import numpy as np
 
+from .citations import CITATION_RELS
+from .prose import definition_anchor
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS files( -- D-PHUSE-24: the per-file sha256 is the incrementality basis
     path TEXT PRIMARY KEY,
@@ -255,19 +258,38 @@ class Store:
             ).fetchall()
         return [self.get_chunk(r[0]) for r in rows]
 
-    # implements: REQ-RELATIONSHIPS-3, REQ-RELATIONSHIPS-7
-    def neighbors(self, symbol: str) -> list[tuple[str, str, bool]]:
-        """Edges touching symbol as (other, rel, outgoing); outgoing marks a
-        stored edge symbol -> other."""
-        simple = symbol.split("::")[-1]
-        aliases = [r[0] for r in self.conn.execute(
-            "SELECT a.alias FROM chunk_aliases a JOIN chunks c ON c.id = a.chunk_id"
-            " WHERE c.symbol = ?", (symbol,))]
-        marks = ",".join("?" * len(aliases))
+    # implements: REQ-RELATIONSHIPS-7, REQ-GRAPHEXPORT-6, D-PHUSE-45
+    def citation_target_id(self, anchor: str) -> int | None:
         rows = self.conn.execute(
-            "SELECT src, dst, rel FROM edges WHERE src = ? OR dst = ? OR dst = ? OR src = ?"
-            + (f" OR (rel IN ('implements', 'tests') AND dst IN ({marks}))" if aliases else ""),
-            (symbol, symbol, simple, simple, *aliases),
+            "SELECT c.id, c.path, c.signature FROM chunk_aliases a JOIN chunks c ON c.id = a.chunk_id"
+            " WHERE a.alias = ? AND c.kind = 'section'", (anchor,))
+        target = None
+        for chunk_id, path, signature in rows:
+            if definition_anchor(path, signature) != anchor:
+                continue
+            if target is not None:
+                return None
+            target = chunk_id
+        return target
+
+    # implements: REQ-RELATIONSHIPS-3, REQ-RELATIONSHIPS-7, D-PHUSE-45
+    def neighbors(self, symbol: str, chunk_id: int) -> list[tuple[str, str, bool]]:
+        """Return (other, rel, outgoing) edges for a hit.
+
+        Incoming citations match the defining chunk id, not the hit's symbol.
+        """
+        simple = symbol.split("::")[-1]
+        heading = self.conn.execute(
+            "SELECT path, signature FROM chunks WHERE id = ? AND kind = 'section'",
+            (chunk_id,)).fetchone()
+        anchor = definition_anchor(*heading) if heading else None
+        if anchor is not None and self.citation_target_id(anchor) != chunk_id:
+            anchor = None
+        rows = self.conn.execute(
+            "SELECT src, dst, rel FROM edges WHERE src IN (?, ?)"
+            " OR (dst IN (?, ?) AND rel NOT IN (?, ?))"
+            " OR (dst = ? AND rel IN (?, ?))",
+            (symbol, simple, symbol, simple, *CITATION_RELS, anchor, *CITATION_RELS),
         ).fetchall()
         out = []
         for src, dst, rel in rows:

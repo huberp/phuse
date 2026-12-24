@@ -62,7 +62,8 @@ class Indexer:
         self.store = store
         self.embedder = embedder
 
-    # implements: REQ-INDEXING-2, REQ-INDEXING-3, REQ-RELATIONSHIPS-2, REQ-RELATIONSHIPS-6, D-PHUSE-24, REQ-RELATIONSHIPS-7, D-PHUSE-45
+    # implements: REQ-INDEXING-2, REQ-INDEXING-3, REQ-INDEXING-7, D-PHUSE-24
+    # implements: REQ-RELATIONSHIPS-2, REQ-RELATIONSHIPS-6, REQ-RELATIONSHIPS-7, D-PHUSE-45
     def index(self, repo: Path, full: bool = False, progress=None) -> dict:
         repo = repo.resolve()
         files = collect_files(repo)
@@ -70,7 +71,7 @@ class Indexer:
         changed = []
         present = set()
         for p in files:
-            rel = str(p.relative_to(repo))
+            rel = p.relative_to(repo).as_posix()
             present.add(rel)
             data = p.read_bytes()
             sha = _sha256(data)
@@ -125,7 +126,7 @@ def index_repo(repo: Path, store: Store, embedder, full: bool = False, progress=
     return Indexer(store, embedder).index(repo, full=full, progress=progress)
 
 
-# implements: REQ-AGENTTOOL-3, D-PHUSE-35
+# implements: REQ-AGENTTOOL-3, REQ-INDEXING-7, D-PHUSE-35, D-PHUSE-24
 def staleness_count(repo: Path, store: Store) -> int:
     """Count indexed files that differ from the working tree.
 
@@ -136,7 +137,7 @@ def staleness_count(repo: Path, store: Store) -> int:
     seen: set[str] = set()
     stale = 0
     for p in collect_files(repo):
-        rel = str(p.relative_to(repo))
+        rel = p.relative_to(repo).as_posix()
         seen.add(rel)
         if hashes.get(rel) != _sha256(p.read_bytes()):
             stale += 1

@@ -57,7 +57,7 @@ def make_repo(tmp_path: Path) -> Path:
 def make_env(home: Path) -> dict:
     home.mkdir(exist_ok=True)
     env = dict(os.environ)
-    env["HOME"] = str(home)
+    env.update(HOME=str(home), USERPROFILE=str(home))
     # editable installs live in the user site, which follows HOME; keep it importable
     user_site = subprocess.run(
         [sys.executable, "-m", "site", "--user-site"], capture_output=True, text=True

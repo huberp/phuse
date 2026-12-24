@@ -6,6 +6,7 @@ The glossary lists each domain term once and links it to its defining requiremen
 | --- | --- | --- |
 | Alias | an anchor stored as a lookup name of a prose chunk | REQ-PROSE-3 |
 | Anchor | the stable identifier of a section, requirement, or decision | REQ-PROSE-3 |
+| Anchor definition | the heading that owns an anchor rather than citing it | REQ-RELATIONSHIPS-7 |
 | Chunk | one indexed unit of code or prose text | REQ-CHUNKING-1, REQ-PROSE-2 |
 | Chunk kind | the category of a chunk, such as `function` or `section` | REQ-QUERY-6, REQ-CHUNKING-7 |
 | Cluster | a group of chunks that the clustering layout assigns one id | REQ-GRAPHCLUSTERING-6 |

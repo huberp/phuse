@@ -33,10 +33,10 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-18 | Spec anchors (`S\|REQ\|D-<NAME>-<NN>`, any identifier) as chunk aliases findable via `phuse sym` | REQ-PROSE-3 |
 | D-PHUSE-19 | One unified ranking with a post-fusion `--kind` filter | REQ-QUERY-6 |
 | D-PHUSE-20 | Heading hierarchy as `contains` edges | REQ-RELATIONSHIPS-5 |
-| D-PHUSE-21 | GraphML export via stdlib `xml.etree`; chunk node ids use chunk ids; unresolved endpoints become external nodes in unfiltered exports, cause edge drops under a kind filter | REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-12 |
+| D-PHUSE-21 | GraphML export via `xml.etree`; resolve endpoints before kind filtering; citation targets use D-PHUSE-45 | REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-12 |
 | D-PHUSE-22 | Edges carry their source file; per-file replacement on re-index | REQ-RELATIONSHIPS-6 |
 | D-PHUSE-23 | Symbols from the full declarator path: qualified identifiers keep every `Class::` segment | REQ-CHUNKING-7 |
-| D-PHUSE-24 | Incremental maintenance without a watcher; fixed file selection | REQ-INDEXING-2, REQ-INDEXING-3, REQ-INDEXING-4 |
+| D-PHUSE-24 | Incremental maintenance without a watcher; fixed file selection and canonical path keys | REQ-INDEXING-2, REQ-INDEXING-3, REQ-INDEXING-4, REQ-INDEXING-7 |
 | D-PHUSE-25 | Per-language chunker modules behind one dispatch seam; `tree-sitter-python` as a core dependency | REQ-INDEXING-6, REQ-CHUNKING-8 |
 | D-PHUSE-26 | Python constructs mapped onto the existing chunk model; dotted symbols normalized to `::` | REQ-CHUNKING-8 to REQ-CHUNKING-12 |
 | D-PHUSE-27 | Manual graph workflow: full GraphML rendered to PNG artifact via `scripts/render_graph.py` | REQ-GRAPHEXPORT-1 |
@@ -57,7 +57,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-42 | `ruff check` with rules E and F (E501 ignored) in CI | REQ-SCOPE-2 |
 | D-PHUSE-43 | `tests:` comments above test definitions bind tests to REQ/D anchors; the drift check ties them to matrix rows both ways | REQ-SCOPE-2 |
 | D-PHUSE-44 | `implements:` comments above code definitions bind code to REQ/D anchors; `scripts/report_coverage.py` reports gaps without failing | REQ-SCOPE-2 |
-| D-PHUSE-45 | Citation comments become `implements`/`tests` edges to anchors; never embedded | REQ-RELATIONSHIPS-7, REQ-CHUNKING-13 |
+| D-PHUSE-45 | Citation comments become `implements`/`tests` edges to anchors resolved from indexed headings at read time; never embedded | REQ-RELATIONSHIPS-7, REQ-GRAPHEXPORT-6, REQ-CHUNKING-13 |
 | D-PHUSE-46 | Cluster hierarchy via scipy as a base dependency: condensed cosine `pdist`, average `linkage`, `maxclust` cut into at most 6 clusters | REQ-GRAPHCLUSTERING-2 to REQ-GRAPHCLUSTERING-6, REQ-GRAPHCLUSTERING-12 |
 | D-PHUSE-47 | Clustering layout reuses the PCA coordinate machinery and adds the `phuse_cluster` int node key with sentinel 0 | REQ-GRAPHCLUSTERING-1, REQ-GRAPHCLUSTERING-7 to REQ-GRAPHCLUSTERING-14 |
 | D-PHUSE-48 | Design guardrail lint (field order, `Serves:` resolution, status, traceability warning) in the anchor check | REQ-SCOPE-2 |

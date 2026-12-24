@@ -46,21 +46,23 @@ it.
 
 ## D-PHUSE-45: Citation comments become code-to-spec edges
 
-`implements:` (D-PHUSE-44) and `tests:` (D-PHUSE-43) comments yield `implements`
-and `tests` edges, stored in the existing `edges` table (no schema change),
-pointing from the symbol of the chunk that contains the definition line below
-the comment to the cited anchor (REQ-RELATIONSHIPS-7). The indexer scans each
-source file with `phuse.citations`; the innermost chunk containing the
-definition line owns the edge, a range `REQ-X-1 to REQ-X-3` expands to its
-members, and lines inside `phuse-fixture` regions are skipped (D-PHUSE-41).
+Serves: `REQ-RELATIONSHIPS-7`, `REQ-GRAPHEXPORT-6`, `REQ-CHUNKING-13`
+Decision: `Store` resolves the anchor strings in stored citation edges at read time using indexed prose headings.
+Risk: An earlier mention or a duplicate definition can route a citation to the wrong chunk.
+Constraint: Query expansion and GraphML export MUST share the store's citation target resolver.
+RejectedAlternatives: First alias match routes citations to mentions; lowest-id definition hides ambiguity; a dedicated table duplicates heading data.
 
-The target stays the anchor string, not a heading-path symbol. Resolution
-happens at read time through `chunk_aliases` (D-PHUSE-17): `Store.neighbors`
-also matches `implements`/`tests` edges whose target is an alias of the hit
-chunk, and `chunks_for_symbol` already falls back to aliases. A renamed heading
-or a spec indexed later therefore needs no re-extraction. The GraphML export
-resolves these targets through aliases and drops an unresolved one instead of
-emitting an external node (REQ-RELATIONSHIPS-6).
+The indexer uses `phuse.citations` to scan `implements:` (D-PHUSE-44) and
+`tests:` (D-PHUSE-43) comments. The innermost chunk containing the definition
+line below the comment owns the edge. The scanner expands anchor ranges and
+skips `phuse-fixture` regions (D-PHUSE-41).
+
+The resolver uses `chunk_aliases` to select candidates, then checks the
+chunk's own heading signature (D-PHUSE-17) and repository-relative path.
+Reverse expansion checks the hit's chunk id against the resolved target id
+before following incoming citation edges. The resolver needs no schema change
+or reindex and leaves symbol lookup (D-PHUSE-18) unchanged. Unresolved edges
+remain in storage for resolution if the indexed definitions change.
 
 Citations never reach the embedding or the full-text index: anchors would pull
 a chunk's vector towards its requirement and away from what the code does, and

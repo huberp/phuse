@@ -2,10 +2,10 @@
 import re
 
 from .chunker import Chunk
+from .prose import ANCHOR_RE
 
 CITATION_RE = re.compile(r"^\s*(?:#|//|/\*|\*)\s*(implements|tests):\s*(.*?)\s*(?:\*/)?\s*$")
 COMMENT_RE = re.compile(r"^\s*(?:#|//|/\*|\*)")
-ANCHOR_RE = re.compile(r"(?:REQ-[A-Z][A-Z0-9]+-\d+|D-[A-Z][A-Z0-9]+-\d+)")
 RANGE_RE = re.compile(r"(REQ-[A-Z][A-Z0-9]+)-(\d+) to (REQ-[A-Z][A-Z0-9]+)-(\d+)")
 CITATION_RELS = ("implements", "tests")
 FIXTURE_MARK = "phuse-fixture"
@@ -32,7 +32,7 @@ def _owner(chunks: list[Chunk], line: int) -> Chunk | None:
     return min(inside, key=lambda c: c.line_end - c.line_start) if inside else None
 
 
-# implements: REQ-RELATIONSHIPS-7
+# implements: REQ-RELATIONSHIPS-7, D-PHUSE-45
 def citation_edges(text: str, chunks: list[Chunk]) -> list[tuple[str, str, str]]:
     """(symbol, anchor, rel) for each citation comment block, bound to the
     first non-comment line below it (decorator lines are skipped)."""

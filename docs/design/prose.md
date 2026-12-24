@@ -24,6 +24,12 @@ Markdown cannot fail to parse (REQ-PROSE-1, REQ-PROSE-2).
 
 ## D-PHUSE-18: Anchors as aliases
 
+Serves: `REQ-PROSE-3`
+Decision: `phuse sym` uses a prose anchor alias as a fallback when exact symbol lookup misses.
+Risk: Propagating aliases from separately emitted child chunks creates matches on chunks that do not contain the anchor.
+Constraint: An alias MUST occur in the chunk's own text, including sections merged into the chunk.
+RejectedAlternatives: Definition-only aliases discard useful mentions from symbol lookup.
+
 Anchors (`S-<NAME>-<NN>`, `REQ-<NAME>-<NN>`, `D-<NAME>-<NN>`) found in a
 chunk's text are stored in a `chunk_aliases` table. `chunks_for_symbol` falls
 back to the alias table when the exact symbol lookup misses, so
@@ -40,6 +46,8 @@ repositories need no configuration (REQ-PROSE-3). The grammar over-approximates:
 `D-HTML-5` in ordinary text also become aliases; the extra aliases cost table
 size and a broader `phuse sym` hit surface, not correctness. The legacy short
 form `D-<NN>` no longer produces an alias (REQ-PROSE-3).
+Citation edges use the separate resolver in [relationships.md](relationships.md)
+(`D-PHUSE-45`).
 
 ## D-PHUSE-39: Anchor-heading sections stand alone
 

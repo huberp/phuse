@@ -17,7 +17,7 @@ owns one `S-<SLUG>-<NN>` section.
 | File | Section | Contents |
 | --- | --- | --- |
 | [scope.md](scope.md) | S-SCOPE-1 | Scope (REQ-SCOPE-1 to 4) |
-| [indexing.md](indexing.md) | S-INDEXING-1 | Indexing (REQ-INDEXING-1 to 6) |
+| [indexing.md](indexing.md) | S-INDEXING-1 | Indexing (REQ-INDEXING-1 to 7) |
 | [chunking.md](chunking.md) | S-CHUNKING-1 | Code chunking (REQ-CHUNKING-1 to 14) |
 | [prose.md](prose.md) | S-PROSE-1 | Prose chunking (REQ-PROSE-1 to 3) |
 | [relationships.md](relationships.md) | S-RELATIONSHIPS-1 | Relationships (REQ-RELATIONSHIPS-1 to 7) |

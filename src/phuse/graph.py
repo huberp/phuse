@@ -163,6 +163,7 @@ def _apply_cluster_attribute(graph: ET.Element, store: Store):
 
 
 # implements: REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-30, REQ-GRAPHCLUSTERING-1, REQ-GRAPHCLUSTERING-9, REQ-GRAPHCLUSTERING-10, REQ-GRAPHCLUSTERING-12, REQ-GRAPHCLUSTERING-13, REQ-GRAPHCLUSTERING-14, REQ-RELATIONSHIPS-7, D-PHUSE-21, D-PHUSE-37, D-PHUSE-38, D-PHUSE-47
+# implements: D-PHUSE-45
 def export_graphml(store: Store, out_path: Path, kind: str = "all",
                    rels: list[str] | None = None, layout: str | None = None) -> dict:
     if layout not in (None, "pca", "clustering"):
@@ -184,13 +185,6 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
     sym_info: dict[str, tuple[int, str]] = {}
     for cid, symbol, ckind, path, line_start in rows:
         sym_info.setdefault(symbol, (cid, ckind))
-
-    alias_info: dict[str, tuple[int, str]] = {}
-    chunk_kinds = {cid: ckind for cid, _, ckind, _, _ in rows}
-    for cid, alias in store.conn.execute(
-        "SELECT chunk_id, alias FROM chunk_aliases ORDER BY chunk_id"
-    ):
-        alias_info.setdefault(alias, (cid, chunk_kinds[cid]))
 
     exported = 0
     exported_chunk_paths: list[tuple[int, str]] = []
@@ -226,6 +220,7 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
         return ("chunk", str(cid))
 
     edge_rows = []
+    exported_chunk_ids = {cid for cid, _ in exported_chunk_paths}
     erows = store.conn.execute(
         "SELECT src, dst, rel FROM edges ORDER BY src, dst, rel"
     ).fetchall()
@@ -234,8 +229,8 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
             continue
         sres = resolve(src)
         if rel in CITATION_RELS:
-            info = alias_info.get(dst)
-            dres = (("chunk", str(info[0])) if info and _kind_match(info[1], kind) else None)
+            cid = store.citation_target_id(dst)
+            dres = ("chunk", str(cid)) if cid in exported_chunk_ids else None
         else:
             dres = resolve(dst)
         if sres is None or dres is None:

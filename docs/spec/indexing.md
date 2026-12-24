@@ -30,3 +30,7 @@ The index MUST live outside the repository at
 Indexing MUST cover files with the extension `.py`. Indexing MUST exclude
 `__pycache__` directories. A `.py` file MUST be chunked by the Python chunker
 (REQ-CHUNKING-8 to REQ-CHUNKING-12), never by the C++ chunker.
+
+### REQ-INDEXING-7: Indexed file paths
+The index MUST identify files by repository-relative paths with `/` separators
+on every platform.

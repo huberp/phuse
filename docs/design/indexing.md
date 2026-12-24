@@ -19,6 +19,12 @@ identifiers), and FTS5 works without extensions or extra processes
 
 ## D-PHUSE-24: Incremental maintenance without a watcher
 
+Serves: `REQ-INDEXING-2`, `REQ-INDEXING-3`, `REQ-INDEXING-4`, `REQ-INDEXING-7`
+Decision: A repository scan selects files and compares content hashes under canonical repository-relative keys.
+Risk: Native path separators can change file identities and Python symbols across platforms.
+Constraint: Scan, staleness, chunking, and storage MUST use the same path key.
+RejectedAlternatives: Normalize only at output (leaves platform-dependent stored keys and symbols); migrate old keys in place (leaves symbols derived from old keys).
+
 Incrementality comes from the indexer's per-file SHA-256 comparison;
 `--full` bypasses it, and a re-index removes files that disappeared together
 with their chunks and edges (REQ-INDEXING-2, REQ-INDEXING-3). File selection is
@@ -27,6 +33,11 @@ the fixed C/C++ extension set plus `.py` (REQ-INDEXING-6) plus `spec/` and
 (REQ-INDEXING-4). No file
 watcher, daemon, or timestamp cache exists; the plain re-scan keeps the CLI
 stateless (D-PHUSE-1, D-PHUSE-11).
+
+The indexer keeps native paths for file I/O and converts the relative path
+to its POSIX form before comparing keys or passing a path to the chunker.
+The next indexing run prunes legacy Windows keys through the normal missing
+file path and indexes the affected files under their canonical keys.
 
 ## D-PHUSE-28: Referential integrity — three foreign keys, procedural elsewhere
 
@@ -77,4 +88,4 @@ Decision: `Store.replace_file` replaces all rows of one file in one transaction.
 Risk: a failure between the delete and the insert leaves a file with no chunks or with chunks and no vectors, and incremental indexing skips it because its hash is current.
 Constraint: the indexer MUST treat the call as the only way to write a file's rows.
 Contract: pre: `chunks` and `vectors` have equal length and each vector has the embedder dimension; post: the rows of `path` (files, chunks, FTS entries, embeddings, aliases, edges) all come from this call; inv: on any exception the transaction rolls back and the old rows of `path` stay unchanged, and the `embedder` meta key is written at most once.
-Alternatives: per-table writes without a transaction (rejected: a crash leaves partial rows); `ON DELETE CASCADE` (rejected, see D-PHUSE-28).
+RejectedAlternatives: per-table writes without a transaction (rejected: a crash leaves partial rows); `ON DELETE CASCADE` (rejected, see D-PHUSE-28).

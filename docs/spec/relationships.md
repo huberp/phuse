@@ -37,7 +37,16 @@ edge (REQ-RELATIONSHIPS-7).
 ### REQ-RELATIONSHIPS-7: Code-to-spec edges
 For each `implements:` or `tests:` comment above a definition, `phuse index` MUST store an `implements` or
 `tests` edge from the symbol of that definition's chunk to each cited anchor.
-The edge target MUST be the anchor itself. Graph expansion MUST resolve the
-anchor to the spec chunk carrying it as an alias, in both directions, with
-`via` provenance. A citation comment MUST NOT change the `embed_text` or the
-full-text content of any chunk.
+The edge target MUST be the anchor itself.
+
+An anchor definition is a chunk's own heading starting with the anchor
+followed by a colon and a title. Section and requirement definitions belong
+under `docs/spec/`. Decision definitions belong under `docs/design/`.
+A citation target MUST resolve to its defining chunk only when exactly one
+indexed chunk defines it.
+Graph expansion MUST traverse resolved citation edges in both directions with
+`via` provenance. Symbol search MUST retain anchor aliases for prose mentions
+as specified in [prose.md](prose.md) (`REQ-PROSE-3`).
+
+A citation comment MUST NOT change the `embed_text` or the full-text content of
+any chunk.

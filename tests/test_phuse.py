@@ -1017,16 +1017,15 @@ def test_rebuild_vocab_keeps_embeddings(store):
 
 
 # tests: REQ-INDEXING-5
-def test_default_db_path(tmp_path, monkeypatch):
+def test_default_db_path(isolated_home):
     import hashlib
 
     from phuse.cli import default_db_path
 
-    monkeypatch.setenv("HOME", str(tmp_path))
-    repo = tmp_path / "repo"
+    repo = isolated_home / "repo"
     path = default_db_path(repo)
     key = hashlib.sha1(str(repo.resolve()).encode()).hexdigest()[:16]
-    assert path == tmp_path / ".cache" / "phuse" / "indexes" / f"{key}.db"
+    assert path == isolated_home / ".cache" / "phuse" / "indexes" / f"{key}.db"
 
 
 # tests: REQ-SCOPE-2
