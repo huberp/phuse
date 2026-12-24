@@ -40,7 +40,7 @@ RULE_FILES = {
     f"{DOCS_DIR}/design-writing-guardrail.md": "DWG",
 }
 DESIGN_MAX_LINES = 200
-DECISION_FIELDS = ("Serves", "Decision", "Risk", "Constraint", "Contract", "Alternatives")
+DECISION_FIELDS = ("Serves", "Decision", "Risk", "Constraint", "Contract", "RejectedAlternatives")
 OPTIONAL_FIELDS = {"Contract"}
 CONTRACT_PREFIXES = ("pre:", "post:", "inv:")
 DECISION_STATUSES = ("draft", "active", "superseded")

@@ -134,4 +134,4 @@ Decision: `chunk_source` is the single entry point for chunking one file and dis
 Risk: callers that pick a language chunker themselves diverge from the dispatch rule (D-PHUSE-25), and a parse failure that raises aborts a whole index run.
 Constraint: callers MUST NOT call a language chunker directly.
 Contract: pre: `path` is the repository-relative path and `source` is the file content as bytes; post: the result carries the same `path`, the chunks of the file, and its edges, a `.py` path goes to the Python chunker and every other path to the C++ chunker; inv: malformed source returns a result with chunks (D-PHUSE-6) and does not raise.
-Alternatives: a registry of chunkers keyed by extension (rejected: two languages do not justify it, see D-PHUSE-25).
+RejectedAlternatives: a registry of chunkers keyed by extension (rejected: two languages do not justify it, see D-PHUSE-25).

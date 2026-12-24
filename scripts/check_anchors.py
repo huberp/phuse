@@ -35,7 +35,7 @@ Checks:
   cited anywhere resolves.
 
 - D-PHUSE-52: in such a decision, an optional `Contract:` field sits between
-  `Constraint:` and `Alternatives:` and starts with `pre:`, `post:` or `inv:`.
+  `Constraint:` and `RejectedAlternatives:` and starts with `pre:`, `post:` or `inv:`.
 - D-PHUSE-51: `docs/spec/Glossary.md` rows have unique terms in alphabetical
   order, and each row cites a defined anchor.
 

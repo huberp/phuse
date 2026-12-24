@@ -80,4 +80,4 @@ Serves: REQ-AGENTTOOL-5, REQ-AGENTTOOL-6
 Decision: Each tool description is the `description` argument of its `@mcp.tool` decorator in `src/phuse/mcp_server.py`, and the client setup examples live only in `docs/agent-tool.md`, linked from the README.
 Risk: a description kept apart from its tool goes stale when the tool changes, and a client example copied into several documents differs from the others.
 Constraint: a tool description MUST NOT be generated or loaded from another file, and `docs/agent-tool.md` MUST be the only place that names a client (D-PHUSE-34, REQ-AGENTTOOL-7).
-Alternatives: descriptions read from the guide at start-up (rejected: the server would depend on a documentation file at run time); one setup section per client in the README (rejected: it spreads client names over the top-level document).
+RejectedAlternatives: descriptions read from the guide at start-up (rejected: the server would depend on a documentation file at run time); one setup section per client in the README (rejected: it spreads client names over the top-level document).

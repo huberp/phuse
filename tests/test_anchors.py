@@ -163,7 +163,7 @@ def _design_repo(tmp_path, monkeypatch, decision, design_slug="ALPHA", extra="")
 
 GOOD = (
     "## D-PHUSE-1: T\n\nServes: REQ-ALPHA-1 to REQ-ALPHA-2\nDecision: Use X.\n"
-    "Risk: none\nConstraint: none\nAlternatives: none considered\n"
+    "Risk: none\nConstraint: none\nRejectedAlternatives: none considered\n"
 )
 
 
@@ -182,13 +182,13 @@ def test_decision_missing_or_misordered_field_is_rejected(tmp_path, monkeypatch)
 
 
 def test_contract_field_passes_between_constraint_and_alternatives(tmp_path, monkeypatch):
-    ok = GOOD.replace("Alternatives:", "Contract: pre: x is set; post: y is stored; inv: z is unique.\nAlternatives:")
+    ok = GOOD.replace("RejectedAlternatives:", "Contract: pre: x is set; post: y is stored; inv: z is unique.\nRejectedAlternatives:")
     errors, warnings = _design_repo(tmp_path, monkeypatch, ok)
     assert not errors and not warnings
 
 
 def test_contract_without_clause_or_out_of_order_is_rejected(tmp_path, monkeypatch):
-    plain = GOOD.replace("Alternatives:", "Contract: it works well.\nAlternatives:")
+    plain = GOOD.replace("RejectedAlternatives:", "Contract: it works well.\nRejectedAlternatives:")
     errors, _ = _design_repo(tmp_path, monkeypatch, plain)
     assert any("Contract" in e and "pre:" in e for e in errors)
     late = GOOD + "Contract: pre: x is set.\n"

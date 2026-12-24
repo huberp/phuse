@@ -107,7 +107,7 @@ DWG36: The change that introduces or bumps a pinned dependency states the eviden
 
 ## Decisions
 
-DWG37: A new or edited `D-PHUSE-NN` decision body has the labelled fields `Serves:`, `Decision:`, `Risk:`, `Constraint:`, the optional `Contract:`, `Alternatives:`, and, when the status is not `active`, `Status:`, each on its own line in that order.
+DWG37: A new or edited `D-PHUSE-NN` decision body has the labelled fields `Serves:`, `Decision:`, `Risk:`, `Constraint:`, the optional `Contract:`, `RejectedAlternatives:`, and, when the status is not `active`, `Status:`, each on its own line in that order.
 
 DWG38: `Serves:` lists the `REQ-<SLUG>-<NN>` anchors the decision realizes; each anchor resolves and matches the Design-Index row.
 
@@ -115,7 +115,7 @@ DWG39: `Decision:` states the chosen approach in one sentence.
 
 DWG40: `Risk:` names the risk the decision removes (DWG2); `Constraint:` states the invariant that addresses it (DWG3). A decision without a named risk states `Risk: none` and needs no `Constraint:` value.
 
-DWG41: `Alternatives:` lists rejected options with one reason each, or states `none considered`.
+DWG41: `RejectedAlternatives:` lists rejected options with one reason each, or states `none considered`.
 
 DWG42: `Status:` is `draft`, `active`, or `superseded`; a `superseded` decision names its successor anchor. An absent `Status:` means `active`.
 
