@@ -8,6 +8,11 @@ CITATION_RE = re.compile(r"^\s*(?:#|//|/\*|\*)\s*(implements|tests):\s*(.*?)\s*(
 COMMENT_RE = re.compile(r"^\s*(?:#|//|/\*|\*)")
 RANGE_RE = re.compile(r"(REQ-[A-Z][A-Z0-9]+)-(\d+) to (REQ-[A-Z][A-Z0-9]+)-(\d+)")
 CITATION_RELS = ("implements", "tests")
+SERVES_REL = "serves"
+ANCHOR_RELS = CITATION_RELS + (SERVES_REL,)
+DESIGN_INDEX = "docs/design/Design-Index.md"
+DECISION_ROW_RE = re.compile(r"^\|\s*(D-[A-Z][A-Z0-9]+-\d+)\s*\|(.*)\|\s*$")
+CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
 FIXTURE_MARK = "phuse-fixture"
 
 
@@ -60,4 +65,18 @@ def citation_edges(text: str, chunks: list[Chunk]) -> list[tuple[str, str, str]]
             for rel, content in pending:
                 edges.extend((owner.symbol, a, rel) for a in _anchors(content))
         pending = []
+    return list(dict.fromkeys(edges))
+
+
+# implements: REQ-RELATIONSHIPS-9, D-PHUSE-58
+def serves_edges(text: str) -> list[tuple[str, str, str]]:
+    """(decision, requirement, "serves") for each requirement in the last cell
+    of a Design-Index decision row; ranges expand."""
+    edges: list[tuple[str, str, str]] = []
+    for line in text.splitlines():
+        row = DECISION_ROW_RE.match(line.strip())
+        if row is None:
+            continue
+        served = CELL_SPLIT_RE.split(row[2])[-1]
+        edges.extend((row[1], a, SERVES_REL) for a in _anchors(served) if a.startswith("REQ-"))
     return list(dict.fromkeys(edges))

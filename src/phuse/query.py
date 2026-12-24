@@ -7,7 +7,7 @@ import re
 
 import numpy as np
 
-from .citations import CITATION_RELS
+from .citations import CITATION_RELS, SERVES_REL
 from .store import Store
 
 RRF_K = 60
@@ -124,7 +124,7 @@ def _rrl_fuse(rankings: list[list[int]]) -> dict[int, float]:
 
 # implements: REQ-QUERY-1, REQ-QUERY-7, REQ-QUERY-8, REQ-QUERY-9, REQ-RELATIONSHIPS-3
 # implements: REQ-RELATIONSHIPS-4, REQ-CORRECTION-5, D-PHUSE-13, D-PHUSE-32, D-PHUSE-33
-# implements: REQ-RELATIONSHIPS-7, D-PHUSE-45
+# implements: REQ-RELATIONSHIPS-7, REQ-RELATIONSHIPS-9, D-PHUSE-45, D-PHUSE-58
 class Searcher:
     def __init__(self, store: Store, embedder):
         self.store = store
@@ -168,9 +168,9 @@ class Searcher:
             extra = []
             for res in results:
                 for other, rel, outgoing in self.store.neighbors(res["symbol"], res["id"]):
-                    citation_target = outgoing and rel in CITATION_RELS
-                    if citation_target:
-                        chunk_id = self.store.citation_target_id(other)
+                    anchor_endpoint = rel == SERVES_REL or (outgoing and rel in CITATION_RELS)
+                    if anchor_endpoint:
+                        chunk_id = self.store.anchor_definition_id(other)
                         if chunk_id is None:
                             continue
                         definition = self.store.get_chunk(chunk_id)
@@ -182,7 +182,7 @@ class Searcher:
                     for nchunk in neighbors:
                         if nchunk["id"] in seen_ids:
                             continue
-                        if not citation_target and nchunk["symbol"] in seen_symbols:
+                        if not anchor_endpoint and nchunk["symbol"] in seen_symbols:
                             continue
                         if not _kind_match(nchunk["kind"], kind):
                             continue

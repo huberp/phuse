@@ -33,7 +33,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-18 | Spec anchors (`S\|REQ\|D-<NAME>-<NN>`, any identifier) as chunk aliases findable via `phuse sym` | REQ-PROSE-3 |
 | D-PHUSE-19 | One unified ranking with a post-fusion `--kind` filter | REQ-QUERY-6 |
 | D-PHUSE-20 | Heading hierarchy as `contains` edges | REQ-RELATIONSHIPS-5 |
-| D-PHUSE-21 | GraphML export via `xml.etree`; resolve endpoints before kind filtering; citation targets use D-PHUSE-45 | REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-12 |
+| D-PHUSE-21 | GraphML export via `xml.etree`; resolve endpoints before kind filtering; citation targets and `serves` endpoints use D-PHUSE-45 | REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-12 |
 | D-PHUSE-22 | Edges carry their source file; per-file replacement on re-index | REQ-RELATIONSHIPS-6 |
 | D-PHUSE-23 | Symbols from the full declarator path: qualified identifiers keep every `Class::` segment | REQ-CHUNKING-7 |
 | D-PHUSE-24 | Incremental maintenance without a watcher; fixed file selection and canonical path keys | REQ-INDEXING-2, REQ-INDEXING-3, REQ-INDEXING-4, REQ-INDEXING-7 |
@@ -70,6 +70,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-55 | Embedder contract: 384-dimension unit vectors, one vector per text | REQ-EMBEDDINGS-1, REQ-EMBEDDINGS-3 |
 | D-PHUSE-56 | Tool descriptions live in the tool decorators; client setup lives in `docs/agent-tool.md` | REQ-AGENTTOOL-5, REQ-AGENTTOOL-6 |
 | D-PHUSE-57 | One module owns project-neutral paths, scan rules, guardrail settings and shared grammar for spec-driven checks | REQ-SCOPE-2 |
+| D-PHUSE-58 | Design-Index decision rows become `serves` edges between anchors, owned by the index file and resolved by D-PHUSE-45 | REQ-RELATIONSHIPS-9, REQ-RELATIONSHIPS-6, REQ-GRAPHEXPORT-6 |
 
 ## Files
 

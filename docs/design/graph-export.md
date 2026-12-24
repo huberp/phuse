@@ -23,8 +23,9 @@ Gephi, yEd, Cytoscape, NetworkX, and igraph all read (GEXF would be the
 Gephi-private choice; DOT binds the output to a layout engine, both wrong for
 a tool-agnostic export). Chunk node ids are the chunk ids, which are already
 deterministic given identical index content. Ordinary endpoint symbols resolve
-to the lowest-id chunk carrying that symbol. Citation targets use the store
-resolver in [relationships.md](relationships.md) (`D-PHUSE-45`).
+to the lowest-id chunk carrying that symbol. Citation targets and `serves`
+endpoints use the store resolver in [relationships.md](relationships.md)
+(`D-PHUSE-45`, `D-PHUSE-58`).
 Unresolved type endpoints —
 types the repository only consumes, such as JUCE `Component` or `String` —
 are exported as external nodes (`kind` `external`) instead of being dropped:

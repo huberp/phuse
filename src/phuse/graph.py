@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .citations import CITATION_RELS
+from .citations import ANCHOR_RELS, SERVES_REL
 from .query import _kind_match
 from .store import Store
 
@@ -163,7 +163,7 @@ def _apply_cluster_attribute(graph: ET.Element, store: Store):
 
 
 # implements: REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-30, REQ-GRAPHCLUSTERING-1, REQ-GRAPHCLUSTERING-9, REQ-GRAPHCLUSTERING-10, REQ-GRAPHCLUSTERING-12, REQ-GRAPHCLUSTERING-13, REQ-GRAPHCLUSTERING-14, REQ-RELATIONSHIPS-7, D-PHUSE-21, D-PHUSE-37, D-PHUSE-38, D-PHUSE-47
-# implements: D-PHUSE-45
+# implements: D-PHUSE-45, D-PHUSE-58, REQ-RELATIONSHIPS-9
 def export_graphml(store: Store, out_path: Path, kind: str = "all",
                    rels: list[str] | None = None, layout: str | None = None) -> dict:
     if layout not in (None, "pca", "clustering"):
@@ -219,6 +219,10 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
             return None
         return ("chunk", str(cid))
 
+    def anchor(sym: str) -> tuple[str, str] | None:
+        cid = store.anchor_definition_id(sym)
+        return ("chunk", str(cid)) if cid in exported_chunk_ids else None
+
     edge_rows = []
     exported_chunk_ids = {cid for cid, _ in exported_chunk_paths}
     erows = store.conn.execute(
@@ -227,12 +231,8 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
     for src, dst, rel in erows:
         if rels is not None and rel not in rels:
             continue
-        sres = resolve(src)
-        if rel in CITATION_RELS:
-            cid = store.citation_target_id(dst)
-            dres = ("chunk", str(cid)) if cid in exported_chunk_ids else None
-        else:
-            dres = resolve(dst)
+        sres = anchor(src) if rel == SERVES_REL else resolve(src)
+        dres = anchor(dst) if rel in ANCHOR_RELS else resolve(dst)
         if sres is None or dres is None:
             continue
         if rel == "calls" and (sres[0] == "external" or dres[0] == "external"):

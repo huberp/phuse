@@ -79,7 +79,10 @@ that defines a decision.
 
 For every surviving hit, phuse pulls its direct symbol neighbors
 (`inherits`, `calls`, `uses`, `contains`) into the result list at half the
-hit's score, each marked with the traversed edge in `via` (D-PHUSE-13):
+hit's score, each marked with the traversed edge in `via` (D-PHUSE-13). The
+anchor relations `implements` and `tests` (code to spec, D-PHUSE-45) and
+`serves` (decision to requirement, D-PHUSE-58) lead to the heading that
+defines the anchor:
 
 ```text
 docs/test-matrix.md:1: Test matrix (phuse) [section] score=0.5  via Test matrix (phuse) --contains--> Test matrix (phuse) :: 4. Relationships

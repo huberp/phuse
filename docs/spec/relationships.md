@@ -32,7 +32,8 @@ relation.
 its new version. Edges of files that are no longer present MUST be removed.
 An edge MUST NOT reference a symbol that no chunk in the index carries as its
 own symbol after the index run, except the target of an `implements` or `tests`
-edge (REQ-RELATIONSHIPS-7).
+edge (REQ-RELATIONSHIPS-7) and an endpoint of a `serves` edge
+(REQ-RELATIONSHIPS-9).
 
 ### REQ-RELATIONSHIPS-7: Code-to-spec edges
 For each `implements:` or `tests:` comment above a definition outside a fixture
@@ -59,3 +60,15 @@ Marker text outside a comment line does not start or end a fixture block.
 `phuse index` MUST NOT store an edge for a citation comment inside a fixture
 block. `phuse index` MUST NOT store an edge for a citation comment that carries
 `phuse-fixture`.
+
+### REQ-RELATIONSHIPS-9: Decision-to-requirement edges
+A decision row is a table row of `docs/design/Design-Index.md` whose first cell
+is exactly one decision anchor. For each requirement anchor in the last cell of
+a decision row, `phuse index` MUST store a `serves` edge from the decision
+anchor to the requirement anchor. A requirement range
+`REQ-<SLUG>-<a> to REQ-<SLUG>-<b>` in that cell MUST produce one edge for each
+requirement from `a` to `b`. The `serves` edges of a decision row belong to
+`docs/design/Design-Index.md` (REQ-RELATIONSHIPS-6).
+Both endpoints of a `serves` edge MUST resolve like a citation target
+(REQ-RELATIONSHIPS-7). Graph expansion MUST traverse resolved `serves` edges in
+both directions with `via` provenance.

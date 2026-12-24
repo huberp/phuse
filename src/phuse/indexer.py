@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from .chunker import chunk_source
-from .citations import CITATION_RELS, citation_edges
+from .citations import ANCHOR_RELS, DESIGN_INDEX, citation_edges, serves_edges
 from .prose import chunk_markdown
 from .store import Store
 
@@ -63,7 +63,7 @@ class Indexer:
         self.embedder = embedder
 
     # implements: REQ-INDEXING-2, REQ-INDEXING-3, REQ-INDEXING-7, D-PHUSE-24
-    # implements: REQ-RELATIONSHIPS-2, REQ-RELATIONSHIPS-6, REQ-RELATIONSHIPS-7, D-PHUSE-45
+    # implements: REQ-RELATIONSHIPS-2, REQ-RELATIONSHIPS-6, REQ-RELATIONSHIPS-7, REQ-RELATIONSHIPS-9, D-PHUSE-45, D-PHUSE-58
     def index(self, repo: Path, full: bool = False, progress=None) -> dict:
         repo = repo.resolve()
         files = collect_files(repo)
@@ -82,7 +82,10 @@ class Indexer:
         parsed = []
         for rel, sha, data in changed:
             if rel.lower().endswith(".md"):
-                result = chunk_markdown(rel, data.decode("utf-8", errors="replace"))
+                text = data.decode("utf-8", errors="replace")
+                result = chunk_markdown(rel, text)
+                if rel == DESIGN_INDEX:
+                    result.edges = result.edges + serves_edges(text)
             else:
                 result = chunk_source(rel, data)
                 result.edges = result.edges + citation_edges(
@@ -100,7 +103,7 @@ class Indexer:
                         bucket.append(chunk.symbol)
             edges = []
             for src, dst, edge_rel in result.edges:
-                if edge_rel in CITATION_RELS:
+                if edge_rel in ANCHOR_RELS:
                     edges.append((src, dst, edge_rel))
                     continue
                 candidates = type_map.get(dst, [])

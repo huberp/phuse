@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .citations import CITATION_RELS
+from .citations import ANCHOR_RELS, SERVES_REL
 from .prose import definition_anchor
 
 SCHEMA = """
@@ -258,8 +258,8 @@ class Store:
             ).fetchall()
         return [self.get_chunk(r[0]) for r in rows]
 
-    # implements: REQ-RELATIONSHIPS-7, REQ-GRAPHEXPORT-6, D-PHUSE-45
-    def citation_target_id(self, anchor: str) -> int | None:
+    # implements: REQ-RELATIONSHIPS-7, REQ-RELATIONSHIPS-9, REQ-GRAPHEXPORT-6, D-PHUSE-45
+    def anchor_definition_id(self, anchor: str) -> int | None:
         rows = self.conn.execute(
             "SELECT c.id, c.path, c.signature FROM chunk_aliases a JOIN chunks c ON c.id = a.chunk_id"
             " WHERE a.alias = ? AND c.kind = 'section'", (anchor,))
@@ -272,28 +272,29 @@ class Store:
             target = chunk_id
         return target
 
-    # implements: REQ-RELATIONSHIPS-3, REQ-RELATIONSHIPS-7, D-PHUSE-45
+    # implements: REQ-RELATIONSHIPS-3, REQ-RELATIONSHIPS-7, REQ-RELATIONSHIPS-9, D-PHUSE-45, D-PHUSE-58
     def neighbors(self, symbol: str, chunk_id: int) -> list[tuple[str, str, bool]]:
         """Return (other, rel, outgoing) edges for a hit.
 
-        Incoming citations match the defining chunk id, not the hit's symbol.
+        Anchor endpoints match the defining chunk id, not the hit's symbol.
         """
         simple = symbol.split("::")[-1]
         heading = self.conn.execute(
             "SELECT path, signature FROM chunks WHERE id = ? AND kind = 'section'",
             (chunk_id,)).fetchone()
         anchor = definition_anchor(*heading) if heading else None
-        if anchor is not None and self.citation_target_id(anchor) != chunk_id:
+        if anchor is not None and self.anchor_definition_id(anchor) != chunk_id:
             anchor = None
         rows = self.conn.execute(
-            "SELECT src, dst, rel FROM edges WHERE src IN (?, ?)"
-            " OR (dst IN (?, ?) AND rel NOT IN (?, ?))"
-            " OR (dst = ? AND rel IN (?, ?))",
-            (symbol, simple, symbol, simple, *CITATION_RELS, anchor, *CITATION_RELS),
+            "SELECT src, dst, rel FROM edges WHERE (src IN (?, ?) AND rel != ?)"
+            " OR (dst IN (?, ?) AND rel NOT IN (?, ?, ?))"
+            " OR (dst = ? AND rel IN (?, ?, ?)) OR (src = ? AND rel = ?)",
+            (symbol, simple, SERVES_REL, symbol, simple, *ANCHOR_RELS,
+             anchor, *ANCHOR_RELS, anchor, SERVES_REL),
         ).fetchall()
         out = []
         for src, dst, rel in rows:
-            if src == symbol or src == simple:
+            if src in (symbol, simple) or (src == anchor and rel == SERVES_REL):
                 out.append((dst, rel, True))
             else:
                 out.append((src, rel, False))

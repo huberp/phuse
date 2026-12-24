@@ -11,6 +11,7 @@ The glossary lists each domain term once and links it to its defining requiremen
 | Chunk kind | the category of a chunk, such as `function` or `section` | REQ-QUERY-6, REQ-CHUNKING-7 |
 | Cluster | a group of chunks that the clustering layout assigns one id | REQ-GRAPHCLUSTERING-6 |
 | Corrected query | the query after typo correction against the vocabulary | REQ-CORRECTION-3 |
+| Decision row | a Design-Index table row that maps a decision to requirements | REQ-RELATIONSHIPS-9 |
 | Degraded mode | search with the hash embedder instead of the model | REQ-EMBEDDINGS-3 |
 | Doc comment | the comment that precedes a definition and joins its chunk | REQ-CHUNKING-2 |
 | Edge | a relation between two symbols | REQ-RELATIONSHIPS-1 |

@@ -42,14 +42,14 @@ in the GraphML export and as dead expansion targets in queries — silently
 wrong data, found by the `--kind spec` export containing external nodes that
 must not exist (REQ-RELATIONSHIPS-6). Legacy databases without the `path` column are
 migrated by dropping the `edges` table; one `phuse index --full` run rebuilds
-it.
+it. Generated `serves` edges carry the Design-Index path (D-PHUSE-58).
 
 ## D-PHUSE-45: Citation comments become code-to-spec edges
 
 Serves: `REQ-RELATIONSHIPS-7`, `REQ-RELATIONSHIPS-8`, `REQ-GRAPHEXPORT-6`, `REQ-CHUNKING-13`
 Decision: `Store` resolves the anchor strings in stored citation edges at read time using indexed prose headings.
 Risk: An earlier mention or a duplicate definition can route a citation to the wrong chunk.
-Constraint: Query expansion and GraphML export MUST share the store's citation target resolver.
+Constraint: Query expansion and GraphML export MUST share the store's anchor resolver `Store.anchor_definition_id`.
 RejectedAlternatives: First alias match routes citations to mentions; lowest-id definition hides ambiguity; a dedicated table duplicates heading data.
 
 The indexer uses `phuse.citations` to scan `implements:` (D-PHUSE-44) and
@@ -74,3 +74,28 @@ would make `phuse q chunk` rank by citations. The Python chunker already drops
 doc comment and keeps the explanatory lines (REQ-CHUNKING-13), so existing
 indexes need no rebuild. A citation comment inside a C++ class body stays in
 that class chunk's text, as any body comment does.
+
+## D-PHUSE-58: Design-Index rows become `serves` edges
+
+Serves: `REQ-RELATIONSHIPS-9`, `REQ-RELATIONSHIPS-6`, `REQ-GRAPHEXPORT-6`
+Decision: The indexer turns each decision row of `docs/design/Design-Index.md` into `serves` edges between anchor strings, owned by that file and resolved at read time by the D-PHUSE-45 resolver.
+Risk: A mapping inferred from anchor mentions or a resolver of its own would link decisions to index rows and drift from citation resolution.
+Constraint: Only decision rows of `docs/design/Design-Index.md` produce `serves` edges, and both endpoints MUST resolve through `Store.anchor_definition_id`.
+RejectedAlternatives: The `Serves:` field of each decision (rejected: older decisions have none); a separate mapping table (rejected: the `edges` table holds anchor endpoints already); mentions as endpoints (rejected: the Design-Index would become a hub).
+
+`phuse.citations.serves_edges` reads the rows while the indexer indexes
+`docs/design/Design-Index.md`; the prose chunker stays unchanged. A row
+whose first cell is one `D-` anchor is a decision row. The last cell is split at
+unescaped `|` characters, so a summary cell with `\|` does not shift it, and its
+`REQ-` anchors and same-slug ranges expand with the citation range rule. Other
+anchors in the cell yield no edge. The edges carry the Design-Index path, so
+per-file replacement (D-PHUSE-22) renews them when the file changes and drops
+them when it disappears. Type resolution (REQ-RELATIONSHIPS-2) skips them.
+
+`Store.neighbors` returns outgoing `serves` edges for a hit that uniquely
+defines the decision anchor and incoming ones for a hit that uniquely defines
+the requirement anchor. Query expansion resolves the other endpoint with the
+same resolver in both directions and keeps the stored direction in `via`. The
+GraphML export resolves both endpoints and drops the edge when either endpoint
+does not resolve to an exported chunk, so `serves` never creates external
+nodes.
