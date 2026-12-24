@@ -209,6 +209,7 @@ class Store:
             if path not in present_paths:
                 self.delete_file(path)
 
+    # implements: REQ-QUERY-1, REQ-QUERY-8, D-PHUSE-59
     def search_fts(self, query: str, k: int) -> list[tuple[int, float]]:
         terms = [t for t in __import__("re").findall(r"\w+", query) if t]
         if not terms:

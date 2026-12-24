@@ -22,6 +22,24 @@ The FTS5 ranking (BM25) and the vector ranking (cosine) are combined via RRF
 with k=60. RRF is robust against the scale difference of the two signals and
 needs no tuning (REQ-QUERY-1).
 
+## D-PHUSE-59: Full-text query construction
+
+Serves: `REQ-QUERY-1`, `REQ-QUERY-8`
+Decision: The full-text branch matches each word token of the query as a quoted FTS5 prefix term and joins the terms with `OR`.
+Risk: Query text passed as FTS5 syntax raises syntax errors on quotes and brackets, and treats `AND`, `OR`, `NOT`, `NEAR` and `column:` as operators the user did not intend; an empty full-text ranking also removes the REQ-QUERY-8 bypass for symbol and anchor lookups.
+Constraint: `Store.search_fts` MUST NOT pass query text to `MATCH` as FTS5 syntax; every word token MUST reach `MATCH` as a quoted prefix term.
+RejectedAlternatives: Raw FTS5 syntax (syntax errors and unintended operators); `AND` join (one word absent from the index empties the ranking); exact terms without prefix (`serial` misses `serialization`); phrase and boolean operators for the user (the query input targets natural language and identifiers, and the vector ranking covers word order).
+
+A word token is a run of word characters; quotes, brackets, colons and other
+punctuation separate tokens and never reach `MATCH`. BM25 ranks a chunk that
+matches more terms higher, so the `OR` join widens recall without flattening
+the ranking. A query without a word token yields an empty full-text ranking,
+and a `MATCH` error yields an empty full-text ranking instead of a failed
+query. Query correction (D-PHUSE-16) runs before construction, so a corrected
+query reaches `MATCH` with the corrected tokens.
+
+Example: `NOT "ring buffer` becomes `"NOT"* OR "ring"* OR "buffer"*`.
+
 ## D-PHUSE-14: CLI contract
 
 Exit codes 0/1/2, `--json` with stable fields, no prompts. This is the future

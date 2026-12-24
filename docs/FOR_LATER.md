@@ -52,6 +52,27 @@ would also pay off for future changes to k, RRF weights, embedder, or
 typo-correction parameters. Revisit stemming only on top of that harness.
 Porter is English-only; German prose would actively regress under it.
 
+## Parked: lexical gaps in the BM25 branch
+
+Analysis (2026), against the query construction of D-PHUSE-59. Phrase,
+boolean, `NEAR` and column-filter syntax for the user stay out: queries are
+natural language or identifiers, exact strings belong to grep, the vector
+ranking covers word order, and raw FTS5 syntax reintroduces the risk that
+D-PHUSE-59 removes. Three smaller changes target measured gaps instead:
+
+- camelCase parts: `unicode61` splits `PHU_MAX` at the underscore but keeps
+  `LaneEngine` as one token, so `"engine"*` misses `LaneEngine` (probed on
+  SQLite 3.50.4). Indexing the camelCase parts, which the correction
+  vocabulary already splits (D-PHUSE-16), as an extra `chunks_fts` column
+  closes the gap; this is a store schema change plus `phuse index --full`.
+- Column weights: `bm25(chunks_fts, ...)` with a higher weight on `symbol`
+  than on `text` ranks a name match above a body mention.
+- Short prefixes: no `*` on tokens shorter than 3 characters; D-PHUSE-16
+  records the noise from prefixes such as `is*`.
+
+All three shift `bm25()` scores, so they wait for the eval harness named in
+the Porter stemming entry; camelCase parts come first.
+
 ## Parked: learned reranking after RRF
 
 A cross-encoder reranker could score query + chunk pairs after the FTS/vector

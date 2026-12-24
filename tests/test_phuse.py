@@ -184,6 +184,16 @@ def test_fts_find_macro(store: Store):
     )
 
 
+# tests: REQ-QUERY-1
+@pytest.mark.parametrize("query", ["Rendez", 'NOT "Rendezvous AND (', "missingword OR Rendezvous"])
+def test_fts_terms_are_or_joined_prefixes_not_syntax(store: Store, query: str):
+    rendezvous = {
+        cid for (cid,) in store.conn.execute("SELECT id FROM chunks WHERE symbol LIKE '%Rendezvous'")
+    }
+    hits = {cid for cid, _ in store.search_fts(query, 20)}
+    assert rendezvous & hits
+
+
 # tests: REQ-CORRECTION-1, REQ-CORRECTION-3
 def test_query_correction_fixes_typo(store: Store):
     results, corrections = search(store, HashEmbedder(), "what is rendevouzes doing", k=5, expand=False)

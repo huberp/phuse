@@ -27,7 +27,7 @@ that is not in the vocabulary is corrected to the vocabulary word with the
 smallest Damerau-Levenshtein distance, gated by at least 2 shared character
 trigrams, with the length-adaptive distance limit 1/2/3 (REQ-CORRECTION-1,
 REQ-CORRECTION-2). When a correction exists, the corrected query replaces the
-original for ranking: the original's FTS prefixes (`is*`, `what*`) and its
+original for ranking: the original's FTS prefixes (`is*`, `what*`; D-PHUSE-59) and its
 vector ranking are noise-dominated by the misspelled token, and merging both
 lists lets chunks that match common prefixes outvote the corrected hits —
 measured on this repository, `what is rendevouzes doing` returned HostTrace

@@ -71,6 +71,7 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-56 | Tool descriptions live in the tool decorators; client setup lives in `docs/agent-tool.md` | REQ-AGENTTOOL-5, REQ-AGENTTOOL-6 |
 | D-PHUSE-57 | One module owns project-neutral paths, scan rules, guardrail settings and shared grammar for spec-driven checks | REQ-SCOPE-2 |
 | D-PHUSE-58 | Design-Index decision rows become `serves` edges between anchors, owned by the index file and resolved by D-PHUSE-45 | REQ-RELATIONSHIPS-9, REQ-RELATIONSHIPS-6, REQ-GRAPHEXPORT-6 |
+| D-PHUSE-59 | Full-text query construction: quoted prefix terms joined with `OR`, never raw FTS5 syntax | REQ-QUERY-1, REQ-QUERY-8 |
 
 ## Files
 

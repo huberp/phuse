@@ -67,7 +67,7 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
-| REQ-QUERY-1 | S-QUERY-1 | hybrid FTS5 BM25 + vectors via RRF k=60 | test_hybrid_search_finds_relevant_symbol, test_fts_find_macro | semantic and keyword queries return relevant chunks | done |
+| REQ-QUERY-1 | S-QUERY-1 | hybrid FTS5 BM25 + vectors via RRF k=60 | test_hybrid_search_finds_relevant_symbol, test_fts_find_macro, tests/test_phuse.py::test_fts_terms_are_or_joined_prefixes_not_syntax | semantic and keyword queries return relevant chunks; prefixes, operator words and stray quotes still reach the FTS ranking | done |
 | REQ-QUERY-2 | S-QUERY-1 | output format: hit line fields and `--json` fields | tests/test_cli_contract.py::test_q_json_output_contract, test_q_human_output_format | CLI hit line `path:line: symbol [kind] score`; `--json` fields present, snippet ≤ 400 chars | done |
 | REQ-QUERY-3 | S-QUERY-1 | symbol lookup exact or substring | test_sym_lookup | `phu::SemanticIndex::insert` found by exact symbol | done |
 | REQ-QUERY-4 | S-QUERY-1 | exit codes 0/1/2 | tests/test_cli_contract.py::test_exit_code_hit/no_hits/error | hit → 0, no hit → 1, error → 2 | done |
