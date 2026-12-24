@@ -1,3 +1,8 @@
+---
+managed: convention
+desc: "Index of Domain Terms"
+see: "docs/spec-writing-guardrails.md#process"
+---
 # phuse — Glossary
 
 The glossary lists each domain term once and links it to its defining requirement (WG5). The linked anchor owns the definition; the short gloss only helps a reader find it and restates no requirement (WG2, WG8). Spec and design text use these terms and no synonyms (WG3). Terms are in alphabetical order.
