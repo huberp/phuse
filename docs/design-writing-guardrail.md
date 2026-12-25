@@ -41,13 +41,13 @@ DWG8: Each named spec concept maps to a design section or module by name or expl
 
 DWG9: A design names each component that realizes a concept when the implementation uses multiple components.
 
-DWG10: A reference to a spec states its name and `S-<SLUG>-<NN>` or `REQ-<SLUG>-<NN>` anchor.
+DWG10: A reference to a spec states its name and `S-<ASPECT>-<NN>` or `REQ-<ASPECT>-<NN>` anchor.
 
 DWG11: A design does not restate specification-owned requirements or code-owned declarations.
 
 DWG12: Each cited anchor resolves to an existing section or requirement.
 
-DWG13: A design file declares the frontmatter slug of the spec file for the same aspect, and the `Serves:` field of a decision names each requirement the decision realizes.
+DWG13: A design file declares the frontmatter aspect of the spec file it realizes, and its Design-Index files row names the spec section of that aspect. The `Serves:` field of a decision names each requirement the decision realizes.
 
 DWG14: A requirement that the architecture realizes MUST be named in the `Serves:` field or the Design-Index row of at least one decision.
 
@@ -91,7 +91,7 @@ DWG30: A design document appears in `docs/design/Design-Index.md`; the index row
 
 DWG31: A design review checks traceability, conflicts, unresolved questions, risk-based detail, and code-block labels.
 
-DWG32: A design review verifies that every implemented choice outside the design resolves to a `D-PHUSE-NN` decision. An undocumented choice is drift.
+DWG32: A design review verifies that every implemented choice outside the design resolves to a `D-<PROJECT>-<NN>` decision. An undocumented choice is drift.
 
 ## References
 
@@ -107,9 +107,9 @@ DWG36: The change that introduces or bumps a pinned dependency states the eviden
 
 ## Decisions
 
-DWG37: A new or edited `D-PHUSE-NN` decision body has the labelled fields `Serves:`, `Decision:`, `Risk:`, `Constraint:`, the optional `Contract:`, `RejectedAlternatives:`, and, when the status is not `active`, `Status:`, each on its own line in that order.
+DWG37: A new or edited `D-<PROJECT>-<NN>` decision body has the labelled fields `Serves:`, `Decision:`, `Risk:`, `Constraint:`, the optional `Contract:`, `RejectedAlternatives:`, and, when the status is not `active`, `Status:`, each on its own line in that order.
 
-DWG38: `Serves:` lists the `REQ-<SLUG>-<NN>` anchors the decision realizes; each anchor resolves and matches the Design-Index row.
+DWG38: `Serves:` lists the `REQ-<ASPECT>-<NN>` anchors the decision realizes; each anchor resolves and matches the Design-Index row.
 
 DWG39: `Decision:` states the chosen approach in one sentence.
 
@@ -146,7 +146,7 @@ DWG51: Each `Contract:` clause is a checkable statement about inputs, outputs, o
 | Rule | Check | Severity |
 | --- | --- | --- |
 | DWG10, DWG12 | Anchor format and reference resolution | error |
-| DWG13 | Design file slug equals a spec file slug | error |
+| DWG13 | Design file aspect equals a spec file aspect and the aspect of its Design-Index spec section | error |
 | DWG14 | Requirement without a design reference | warning |
 | DWG37 | Field presence and order, in a decision that has a `Serves:` line | error |
 | DWG50 | `Contract:` position, and its value starts with `pre:`, `post:` or `inv:` | error |

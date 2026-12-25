@@ -1,5 +1,5 @@
 ---
-slug: QUERY
+aspect: QUERY
 ---
 
 ## S-QUERY-1: Query

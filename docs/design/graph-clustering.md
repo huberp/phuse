@@ -1,13 +1,8 @@
 ---
-slug: GRAPHCLUSTERING
+aspect: GRAPHCLUSTERING
 ---
 
 # phuse — Design: Graph Clustering
-
-Design decisions for the S-GRAPHCLUSTERING-1 aspect. Every decision
-carries a stable anchor (`D-PHUSE-NN`) as its own heading. Anchors are
-never renumbered or reused. The decision index lives in
-[Design-Index.md](Design-Index.md).
 
 ## D-PHUSE-46: Cluster hierarchy via scipy
 

@@ -1,5 +1,5 @@
 ---
-slug: MODELSELECTION
+aspect: MODELSELECTION
 ---
 
 ## S-MODELSELECTION-1: Model selection

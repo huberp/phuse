@@ -1,5 +1,5 @@
 ---
-slug: GRAPHEXPORT
+aspect: GRAPHEXPORT
 ---
 
 ## S-GRAPHEXPORT-1: Graph export
@@ -148,3 +148,11 @@ The PCA layout MUST NOT persist coordinates or fitted components in SQLite.
 
 ### REQ-GRAPHEXPORT-30: No query impact
 The PCA layout MUST NOT change query behavior.
+
+### REQ-GRAPHEXPORT-31: Edge weight attribute
+Every exported edge MUST carry the attribute `weight`. The document MUST
+declare `weight` with GraphML type `double`.
+
+### REQ-GRAPHEXPORT-32: Unit edge weight
+Each exported edge with a relation other than `similar` MUST carry `weight`
+set to 1.

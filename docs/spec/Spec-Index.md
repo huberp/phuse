@@ -7,10 +7,10 @@ see: "docs/spec-writing-guardrails.md#process"
 # phuse — Specification (Prototype)
 
 Requirements for the local-only semantic code search prototype. Every requirement
-carries a stable anchor (`REQ-<SLUG>-<NN>`, with the owning file's frontmatter
-slug per WG29) as its own heading; sections carry `S-<SLUG>-<NN>` anchors.
+carries a stable anchor (`REQ-<ASPECT>-<NN>`, with the owning file's frontmatter
+aspect per WG29) as its own heading; sections carry `S-<ASPECT>-<NN>` anchors.
 Anchors are never renumbered or reused. The spec is split by aspect: one file
-owns one `S-<SLUG>-<NN>` section.
+owns one `S-<ASPECT>-<NN>` section.
 
 ## Sections
 
@@ -25,8 +25,9 @@ owns one `S-<SLUG>-<NN>` section.
 | [correction.md](correction.md) | S-CORRECTION-1 | Query correction (REQ-CORRECTION-1 to 5) |
 | [embeddings.md](embeddings.md) | S-EMBEDDINGS-1 | Embeddings (REQ-EMBEDDINGS-1 to 3) |
 | [robustness.md](robustness.md) | S-ROBUSTNESS-1 | Robustness (REQ-ROBUSTNESS-1 to 2) |
-| [graph-export.md](graph-export.md) | S-GRAPHEXPORT-1 | Graph export, file nodes and PCA layout (REQ-GRAPHEXPORT-1 to 30) |
+| [graph-export.md](graph-export.md) | S-GRAPHEXPORT-1 | Graph export, file nodes and PCA layout (REQ-GRAPHEXPORT-1 to 32) |
 | [graph-clustering.md](graph-clustering.md) | S-GRAPHCLUSTERING-1 | Graph clustering layout (REQ-GRAPHCLUSTERING-1 to 14) |
+| [graph-similarity.md](graph-similarity.md) | S-GRAPHSIMILARITY-1 | Graph similarity edges (REQ-GRAPHSIMILARITY-1 to 19) |
 | [model-selection.md](model-selection.md) | S-MODELSELECTION-1 | Model selection (REQ-MODELSELECTION-1 to 5) |
 | [agent-tool.md](agent-tool.md) | S-AGENTTOOL-1 | Agent tool surface (REQ-AGENTTOOL-1 to 7) |
 
@@ -34,7 +35,7 @@ owns one `S-<SLUG>-<NN>` section.
 
 - This directory is the source of truth for behavior. It wins over every other document.
 - A requirement lives in exactly one file. The owning section anchor names the file.
-- Each file declares its slug in frontmatter (WG29). New requirements take the next free `REQ-<SLUG>-<NN>` number in the file. Anchors are never renumbered or reused.
+- Each file declares its aspect in frontmatter (WG29). New requirements take the next free `REQ-<ASPECT>-<NN>` number in the file. Anchors are never renumbered or reused.
 - The domain terms are listed in [Glossary.md](Glossary.md); a change that adds or renames a term updates it in the same change.
 - Write spec text per [docs/writing-guardrails.md](../writing-guardrails.md) and [docs/spec-writing-guardrails.md](../spec-writing-guardrails.md).
 - Design decisions live in [docs/design/](../design/Design-Index.md); each decision names the requirements it serves.

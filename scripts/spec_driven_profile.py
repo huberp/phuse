@@ -32,16 +32,17 @@ def load_profile():
     return profile
 
 
-# implements: REQ-SCOPE-2, D-PHUSE-57
-def frontmatter_slug(path, text):
+# implements: REQ-SCOPE-2, D-PHUSE-57, D-PHUSE-60
+def frontmatter_aspect(path, text):
     if path.parent.as_posix() not in (common.SPEC_DIR, common.DESIGN_DIR):
         return None
     match = common.FRONTMATTER_RE.match(text)
     return match.group(1) if match else None
 
 
+# implements: REQ-SCOPE-2, D-PHUSE-60
 def decision_prefix(profile):
-    return profile["decision_anchor"].removesuffix("-<NN>")
+    return f"D-{profile['project_id']}"
 
 
 def decision_pattern(profile):

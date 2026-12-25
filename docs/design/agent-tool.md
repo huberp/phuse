@@ -1,12 +1,8 @@
 ---
-slug: AGENTTOOL
+aspect: AGENTTOOL
 ---
 
 # phuse — Design: Agent Tool
-
-Design decisions for the S-AGENTTOOL-1 aspect. Every decision carries a
-stable anchor (`D-PHUSE-NN`) as its own heading. Anchors are never
-renumbered or reused. The decision index lives in [Design-Index.md](Design-Index.md).
 
 ## D-PHUSE-34: The MCP server executes the CLI in a subprocess per tool call
 

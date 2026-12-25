@@ -1,13 +1,8 @@
 ---
-slug: MODELSELECTION
+aspect: MODELSELECTION
 ---
 
 # phuse — Design: Model Selection
-
-Design decisions for the S-MODELSELECTION-1 aspect. Every decision
-carries a stable anchor (`D-PHUSE-NN`) as its own heading. Anchors are
-never renumbered or reused. The decision index lives in
-[Design-Index.md](Design-Index.md).
 
 ## D-PHUSE-29: Model registry with per-model query prefix
 

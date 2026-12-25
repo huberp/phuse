@@ -1,5 +1,5 @@
 ---
-slug: CORRECTION
+aspect: CORRECTION
 ---
 
 ## S-CORRECTION-1: Query correction

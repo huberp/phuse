@@ -1,13 +1,8 @@
 ---
-slug: PROSE
+aspect: PROSE
 ---
 
 # phuse — Design: Prose & Anchors
-
-Design decisions for the S-PROSE-1 aspect. Every decision
-carries a stable anchor (`D-PHUSE-NN`) as its own heading. Anchors are
-never renumbered or reused. The decision index lives in
-[Design-Index.md](Design-Index.md).
 
 ## D-PHUSE-17: Heading-based prose chunker
 
@@ -40,7 +35,7 @@ it lists (REQ-PROSE-3). Aliases are drawn only from the chunk's own text,
 including the sections merged into it; anchors of child sections emitted as
 their own chunks are never propagated to ancestor chunks, so a chunk never
 matches an anchor its text does not contain. The grammar is
-identifier-agnostic: `<NAME>` carries the indexed repository's slugs and
+identifier-agnostic: `<NAME>` carries the indexed repository's aspects and
 project identifier, so foreign
 repositories need no configuration (REQ-PROSE-3). The grammar over-approximates: tokens like
 `D-HTML-5` in ordinary text also become aliases; the extra aliases cost table

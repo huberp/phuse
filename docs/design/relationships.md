@@ -1,13 +1,8 @@
 ---
-slug: RELATIONSHIPS
+aspect: RELATIONSHIPS
 ---
 
 # phuse — Design: Relationships
-
-Design decisions for the S-RELATIONSHIPS-1 aspect. Every decision
-carries a stable anchor (`D-PHUSE-NN`) as its own heading. Anchors are
-never renumbered or reused. The decision index lives in
-[Design-Index.md](Design-Index.md).
 
 ## D-PHUSE-13: Graph expansion instead of relationship chunks
 
@@ -87,7 +82,7 @@ RejectedAlternatives: The `Serves:` field of each decision (rejected: older deci
 `docs/design/Design-Index.md`; the prose chunker stays unchanged. A row
 whose first cell is one `D-` anchor is a decision row. The last cell is split at
 unescaped `|` characters, so a summary cell with `\|` does not shift it, and its
-`REQ-` anchors and same-slug ranges expand with the citation range rule. Other
+`REQ-` anchors and same-aspect ranges expand with the citation range rule. Other
 anchors in the cell yield no edge. The edges carry the Design-Index path, so
 per-file replacement (D-PHUSE-22) renews them when the file changes and drops
 them when it disappears. Type resolution (REQ-RELATIONSHIPS-2) skips them.

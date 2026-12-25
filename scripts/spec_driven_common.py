@@ -47,13 +47,17 @@ DECISION_STATUSES = ("draft", "active", "superseded")
 BANNED_WORDS = ("might", "maybe", "probably", "somehow", "thing", "stuff")
 BANNED_ABBREVIATIONS = ("etc.", "e.g.", "i.e.", "vs.")
 
-FRONTMATTER_RE = re.compile(r"\A---\nslug: ([A-Z][A-Z0-9]*)\n---\n")
-SLUG_PATTERN = r"[A-Z][A-Z0-9]+"
-SECTION_PATTERN = rf"S-{SLUG_PATTERN}-\d+"
-REQ_PREFIX_PATTERN = rf"REQ-{SLUG_PATTERN}"
+FRONTMATTER_RE = re.compile(r"\A---\naspect: ([A-Z][A-Z0-9]*)\n---\n")
+ASPECT_PATTERN = r"[A-Z][A-Z0-9]+"
+SECTION_PATTERN = rf"S-{ASPECT_PATTERN}-\d+"
+REQ_PREFIX_PATTERN = rf"REQ-{ASPECT_PATTERN}"
 REQ_PATTERN = rf"{REQ_PREFIX_PATTERN}-\d+"
 REQ_TOKEN_RE = re.compile(REQ_PATTERN)
 COMMENT_START_RE = re.compile(r"^\s*(?:#|//|/\*|\*)")
+# A row of the Design-Index files table: design file link, title, spec section.
+DESIGN_FILES_ROW_RE = re.compile(
+    rf"^\| \[[^]]+\]\(([^)]+)\) \| [^|]+ \| ({SECTION_PATTERN}) \|", re.M
+)
 
 
 def anchor_scan_globs():

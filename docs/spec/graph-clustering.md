@@ -1,5 +1,5 @@
 ---
-slug: GRAPHCLUSTERING
+aspect: GRAPHCLUSTERING
 ---
 
 ## S-GRAPHCLUSTERING-1: Graph clustering layout

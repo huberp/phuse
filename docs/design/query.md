@@ -1,13 +1,8 @@
 ---
-slug: QUERY
+aspect: QUERY
 ---
 
 # phuse — Design: Query & Ranking
-
-Design decisions for the S-QUERY-1 aspect. Every decision
-carries a stable anchor (`D-PHUSE-NN`) as its own heading. Anchors are
-never renumbered or reused. The decision index lives in
-[Design-Index.md](Design-Index.md).
 
 ## D-PHUSE-10: Vectors as float32 BLOBs with NumPy brute force
 

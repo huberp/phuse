@@ -8,7 +8,7 @@ The spec ([docs/spec/](spec/Spec-Index.md)) stays the source of truth. These gua
 
 | Rule group | Adoption |
 | --- | --- |
-| SWG1 | **Not required.** The spec keeps the existing section layout (`## S-<SLUG>-<NN>: Title`, `### REQ-<SLUG>-<NN>: Title`). |
+| SWG1 | **Not required.** The spec keeps the existing section layout (`## S-<ASPECT>-<NN>: Title`, `### REQ-<ASPECT>-<NN>: Title`). |
 | SWG9, SWG10, SWG16 | **Adopted**: [docs/spec/Glossary.md](spec/Glossary.md) is the glossary and [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the section index. |
 | SWG8 | **Adopted**: link the verifying test in [docs/test-matrix.md](test-matrix.md). |
 

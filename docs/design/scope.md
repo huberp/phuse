@@ -1,13 +1,8 @@
 ---
-slug: SCOPE
+aspect: SCOPE
 ---
 
 # phuse — Design: Scope
-
-Design decisions for the S-SCOPE-1 aspect. Every decision
-carries a stable anchor (`D-PHUSE-NN`) as its own heading. Anchors are
-never renumbered or reused. The decision index lives in
-[Design-Index.md](Design-Index.md).
 
 ## D-PHUSE-1: Library layer without a service
 
@@ -20,7 +15,7 @@ that touches the network (REQ-SCOPE-1).
 ## D-PHUSE-40: Drift gates for the matrix and the spec index
 
 `scripts/check_drift.py` rejects a test-matrix row with status `todo` and
-requires the `REQ-<SLUG>-1 to N` range of each row in the Spec-Index section
+requires the `REQ-<ASPECT>-1 to N` range of each row in the Spec-Index section
 table to equal the number of requirements the owning spec file defines. A
 requirement without a test is `n/t` with a reason or a failing CI run; the
 range cannot go stale silently (REQ-SCOPE-2). The markdown-link scan reads
@@ -55,7 +50,7 @@ long lines and a reflow would touch unrelated code. `ruff` is a `dev` extra.
 ## D-PHUSE-43: `tests:` comments bind tests to requirements
 
 A test declares the requirements it covers in a comment directly above its
-definition: `tests: REQ-<SLUG>-<NN>, D-PHUSE-<NN>` after any comment opener
+definition: `tests: REQ-<ASPECT>-<NN>, D-<PROJECT>-<NN>` after any comment opener
 (`#`, `//`, `/*`, `*`), with decorator lines allowed between comment and
 definition (REQ-SCOPE-2). The comment lists REQ and decision anchors,
 comma-separated; a section anchor, free text, or a comment not directly above
@@ -77,10 +72,10 @@ indexed with the test chunk; its anchors reach queries as `tests` edges
 ## D-PHUSE-44: `implements:` comments and a non-failing coverage report
 
 Code declares the requirements and decisions it realizes in a comment directly
-above a definition: `implements: REQ-<SLUG>-<NN>, D-PHUSE-<NN>` after any
+above a definition: `implements: REQ-<ASPECT>-<NN>, D-<PROJECT>-<NN>` after any
 comment opener (`#`, `//`, `/*`, `*`), decorator lines allowed between comment
 and definition (REQ-SCOPE-2). An item may be a range
-`REQ-<SLUG>-<A> to REQ-<SLUG>-<B>`. A citation inside a body, a module
+`REQ-<ASPECT>-<A> to REQ-<ASPECT>-<B>`. A citation inside a body, a module
 docstring, or a constant moves to the comment above the enclosing definition;
 the explanation stays as plain text. Citations inside the SQL schema strings of
 `store.py` stay free-form: they are specific to SQLite and Python and are not
@@ -100,7 +95,8 @@ CI runs it as a step. Tests keep their own form (D-PHUSE-43).
 
 `scripts/check_anchors.py` also enforces the Appendix A rules of
 `docs/design-writing-guardrail.md` (REQ-SCOPE-2). Errors: a design file
-slug without a spec file of the same slug; in a decision that has a
+aspect without a spec file of the same aspect (D-PHUSE-60 adds the
+Design-Index section match); in a decision that has a
 `Serves:` line, a missing or misordered field, a `Serves:` anchor that does
 not resolve to a requirement, or an invalid `Status:`. Warnings (exit code 0):
 a requirement that no design text references (ranges such as
@@ -148,3 +144,11 @@ Decision: `scripts/spec_driven_common.py` owns project-neutral paths, scan rules
 Risk: Separate copies let one script miss a file or interpret an anchor differently after a change.
 Constraint: Each script MUST use the shared definitions for its own scan scope. Project-specific values and regular expressions unique to one checker stay outside the shared module.
 RejectedAlternatives: Put the settings in `scripts/spec_driven_profile.py` (rejected: mixes shared conventions with project settings); add profile keys (rejected: makes fixed conventions configurable).
+
+## D-PHUSE-60: Frontmatter aspect and derived decision prefix
+
+Serves: REQ-SCOPE-2
+Decision: Spec and design files declare `aspect: <ASPECT>` frontmatter; `S` and `REQ` anchors use the aspect, and the decision prefix `D-<PROJECT>` derives from `project_id` in `.spec-driven/profile.yaml`. `scripts/check_anchors.py` reports a design file whose aspect differs from the aspect of the spec section in its Design-Index files row, or that has no files row. Design files carry no per-file anchor-format paragraph; the Design-Index and WG25 state the format once.
+Risk: The former `slug` key meant the anchor name in spec files and an unused label in design files; a separate `decision_anchor` profile key could drift from `project_id`; a design file with a wrong slug passed every check.
+Constraint: Decision numbers stay global across aspects; the aspect identifies the owning file, and a decision MAY serve requirements of other aspects. The files-row check runs only when `docs/design/Design-Index.md` exists.
+RejectedAlternatives: A `section: S-<ASPECT>-1` key in design files (rejected: two frontmatter keys for one concept); redefine `slug` per file kind (rejected: keeps two meanings for one word); no design frontmatter (rejected: loses the file-level binding to the spec); aspect-scoped decision anchors (rejected: renumbers 59 anchors and breaks cross-aspect decisions).

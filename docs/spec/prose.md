@@ -1,5 +1,5 @@
 ---
-slug: PROSE
+aspect: PROSE
 ---
 
 ## S-PROSE-1: Prose chunking
