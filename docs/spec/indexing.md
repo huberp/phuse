@@ -1,5 +1,5 @@
 ---
-slug: INDEXING
+aspect: INDEXING
 ---
 
 ## S-INDEXING-1: Indexing

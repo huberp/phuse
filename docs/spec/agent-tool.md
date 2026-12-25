@@ -1,5 +1,5 @@
 ---
-slug: AGENTTOOL
+aspect: AGENTTOOL
 ---
 
 ## S-AGENTTOOL-1: Agent tool surface

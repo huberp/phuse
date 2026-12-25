@@ -1,5 +1,5 @@
 ---
-slug: CHUNKING
+aspect: CHUNKING
 ---
 
 ## S-CHUNKING-1: Chunking

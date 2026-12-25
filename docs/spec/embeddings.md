@@ -1,5 +1,5 @@
 ---
-slug: EMBEDDINGS
+aspect: EMBEDDINGS
 ---
 
 ## S-EMBEDDINGS-1: Embeddings

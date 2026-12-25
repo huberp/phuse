@@ -1,5 +1,5 @@
 ---
-slug: RELATIONSHIPS
+aspect: RELATIONSHIPS
 ---
 
 ## S-RELATIONSHIPS-1: Relationships
@@ -66,7 +66,7 @@ A decision row is a table row of `docs/design/Design-Index.md` whose first cell
 is exactly one decision anchor. For each requirement anchor in the last cell of
 a decision row, `phuse index` MUST store a `serves` edge from the decision
 anchor to the requirement anchor. A requirement range
-`REQ-<SLUG>-<a> to REQ-<SLUG>-<b>` in that cell MUST produce one edge for each
+`REQ-<ASPECT>-<a> to REQ-<ASPECT>-<b>` in that cell MUST produce one edge for each
 requirement from `a` to `b`. The `serves` edges of a decision row belong to
 `docs/design/Design-Index.md` (REQ-RELATIONSHIPS-6).
 Both endpoints of a `serves` edge MUST resolve like a citation target

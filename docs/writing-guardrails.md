@@ -14,11 +14,11 @@ This document uses RFC 2119 keywords. MUST, MUST NOT, SHOULD, and MAY are normat
 | WG1 | **Adopted with a change**: only self-invented abbreviations and acronyms are banned (see WG1). |
 | WG7 | **Adopted** as a guideline (about 200 lines per file; split longer concerns). |
 | WG9, WG10 | **Relaxed**: prefer one fact per sentence and 25 words or fewer in new text; no retroactive rewrite. |
-| WG25 anchor format | Adapted: all anchors share the `<KIND>-<NAME>-<NN>` grammar — `S-<SLUG>-<NN>` for sections (slug = frontmatter), `REQ-<SLUG>-<NN>` for requirements, and a project-specific decision anchor. An anchor is the heading prefix (`## S-<SLUG>-<NN>: Title`); renaming the title does not touch the anchor. Never renumber or reuse an anchor. Enforced by `scripts/check_anchors.py` (CI). |
+| WG25 anchor format | Adapted: all anchors share the `<KIND>-<NAME>-<NN>` grammar — `S-<ASPECT>-<NN>` for sections (aspect = frontmatter), `REQ-<ASPECT>-<NN>` for requirements, and `D-<PROJECT>-<NN>` for decisions. An anchor is the heading prefix (`## S-<ASPECT>-<NN>: Title`); renaming the title does not touch the anchor. Never renumber or reuse an anchor. Enforced by `scripts/check_anchors.py` (CI). |
 
 ## Identity
 
-WG1: A named thing MUST have a speaking name. A speaking name uses CamelCase. A name MUST NOT use a self-invented abbreviation or acronym. Widely known industry terms and acronyms MAY be used as they are, for example `MIDI`, `VST3`, `BPM`, `PPQ`, `DAW`, `UI`, `CPU`. Anchor tokens (`S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`, `D-PHUSE-<NN>`) are allowed. For phuse, widely known acronyms include for example `ONNX`, `SQLite`, `FTS5`, `CLI`, `JSON`.
+WG1: A named thing MUST have a speaking name. A speaking name uses CamelCase. A name MUST NOT use a self-invented abbreviation or acronym. Widely known industry terms and acronyms MAY be used as they are, for example `MIDI`, `VST3`, `BPM`, `PPQ`, `DAW`, `UI`, `CPU`. Anchor tokens (`S-<ASPECT>-<NN>`, `REQ-<ASPECT>-<NN>`, `D-<PROJECT>-<NN>`) are allowed. For phuse, widely known acronyms include for example `ONNX`, `SQLite`, `FTS5`, `CLI`, `JSON`.
 
 WG2: A named thing MUST be defined exactly once. The definition is the single source of truth.
 
@@ -72,15 +72,15 @@ WG23: An anchor is a stable identifier created with the element. An anchor MUST 
 
 WG24: Sections, requirements, definitions and open questions carry anchors. A reference to an unanchored sentence is a document error; promote the fact to a requirement or a definition.
 
-WG25: All anchors share the grammar `<KIND>-<NAME>-<NN>` with `<KIND>` one of `S`, `REQ`, `D` and `<NAME>` matching `[A-Z][A-Z0-9]+`. A section or requirement anchor uses the owning spec file's frontmatter slug (WG29) as `<NAME>`. A decision anchor uses the project identifier as `<NAME>`. `<NN>` is an unpadded decimal serial assigned once in document order; it is never a function of position and is never renumbered.
+WG25: All anchors share the grammar `<KIND>-<NAME>-<NN>` with `<KIND>` one of `S`, `REQ`, `D` and `<NAME>` matching `[A-Z][A-Z0-9]+`. A section or requirement anchor uses the owning spec file's frontmatter aspect (WG29) as `<NAME>`: `S-<ASPECT>-<NN>`, `REQ-<ASPECT>-<NN>`. A decision anchor uses the project identifier `project_id` of `.spec-driven/profile.yaml` as `<NAME>`: `D-<PROJECT>-<NN>`. `<NN>` is an unpadded decimal serial assigned once in document order; it is never a function of position and is never renumbered.
 
-WG26: A reference states an anchor and a document name, for example "see `REQ-<SLUG>-<NN>` in `<file>.md`". A reference MUST NOT use a paragraph, line, or page number.
+WG26: A reference states an anchor and a document name, for example "see `REQ-<ASPECT>-<NN>` in `<file>.md`". A reference MUST NOT use a paragraph, line, or page number.
 
 WG27: A reference MUST resolve to an existing anchor. A dangling reference is a document error. Every anchor token in a scanned document is a reference; there is no foreign-identifier exemption.
 
 WG28: A superseded document MUST forward its anchors to the successor.
 
-WG29: A spec file or a design file declares its slug as frontmatter (`slug: <SLUG>`) before any content. An `S` or `REQ` definition in a document file MUST use this slug. A design file uses the slug of the spec file with the same aspect; its `D` definitions are not slug-bound (a decision anchor uses the project identifier). A file without a frontmatter slug MUST NOT define `S`, `REQ`, or `D` anchors.
+WG29: A spec file or a design file declares its aspect as frontmatter (`aspect: <ASPECT>`) before any content. The aspect names the concern the file owns; the spec file and the design file of one concern declare the same aspect. An `S` or `REQ` definition in a document file MUST use this aspect. A `D` definition uses the project identifier (WG25). A file without a frontmatter aspect MUST NOT define `S`, `REQ`, or `D` anchors.
 
 WG30: `S` and `REQ` definitions exist only in `docs/spec/*.md`. Other documents reference them and never define them. Architecture documents carry no formal `S` anchors; a reference to architecture states file and heading.
 
@@ -100,9 +100,9 @@ WG30: `S` and `REQ` definitions exist only in `docs/spec/*.md`. Other documents 
 | WG22 | Lowercase "may"/"should" in requirements | warning |
 | WG25 | Anchor format regex | error |
 | WG27 | Reference resolution against anchor registry | error |
-| WG29 | Frontmatter slug presence and definition-slug match | error |
+| WG29 | Frontmatter aspect presence and definition-aspect match | error |
 | WG30 | Definition file restriction for `S` and `REQ` | error |
 
 Human review only: WG1, WG2, WG5, WG8, WG12, WG13, WG18, WG23, WG24, and WG28.
 
-The anchor check `scripts/check_anchors.py` runs in CI and enforces WG25 (anchor format), WG6/WG23 (uniqueness), WG27 (reference resolution, also for anchors cited in `src/`, `tests/`, and `scripts/`, D-PHUSE-41), WG29 (frontmatter slug binding), and WG30 (definition file restriction) for the `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`, and `D-PHUSE-<NN>` anchors. The remaining lintable rules have no linter yet.
+The anchor check `scripts/check_anchors.py` runs in CI and enforces WG25 (anchor format), WG6/WG23 (uniqueness), WG27 (reference resolution, also for anchors cited in `src/`, `tests/`, and `scripts/`, D-PHUSE-41), WG29 (frontmatter aspect binding), and WG30 (definition file restriction) for the `S-<ASPECT>-<NN>`, `REQ-<ASPECT>-<NN>`, and `D-<PROJECT>-<NN>` anchors. The remaining lintable rules have no linter yet.

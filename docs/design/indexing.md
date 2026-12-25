@@ -1,13 +1,8 @@
 ---
-slug: INDEXING
+aspect: INDEXING
 ---
 
 # phuse — Design: Indexing & Store
-
-Design decisions for the S-INDEXING-1 aspect. Every decision
-carries a stable anchor (`D-PHUSE-NN`) as its own heading. Anchors are
-never renumbered or reused. The decision index lives in
-[Design-Index.md](Design-Index.md).
 
 ## D-PHUSE-9: One SQLite file per repo with FTS5
 

@@ -2,8 +2,8 @@
 
 Enforces cross-document consistency that the anchor check cannot see:
 
-- Every test-matrix row ID is a defined `REQ-<SLUG>-<NN>` anchor.
-- Every `REQ-<SLUG>-<NN>` definition in `docs/spec/` has a test-matrix row.
+- Every test-matrix row ID is a defined `REQ-<ASPECT>-<NN>` anchor.
+- Every `REQ-<ASPECT>-<NN>` definition in `docs/spec/` has a test-matrix row.
 - Every row's Section cell is the owning spec section of that row's requirement.
 - No row has status `todo` (D-PHUSE-40).
 - Every row's REQ range in the `docs/spec/Spec-Index.md` section table equals
@@ -14,11 +14,11 @@ Enforces cross-document consistency that the anchor check cannot see:
   a test definition (D-PHUSE-43).
 - Every row with status `done` names at least one test function that exists in
   `tests/`.
-- Every `S`/`REQ` definition uses its spec file's frontmatter slug, and every
-  design file with decision definitions declares a frontmatter slug.
+- Every `S`/`REQ` definition uses its spec file's frontmatter aspect, and every
+  design file with decision definitions declares a frontmatter aspect.
 - Every decision-anchor definition in `docs/design/` appears in the
   `docs/design/Design-Index.md` decision index.
-- Every `S-<SLUG>-<NN>` definition in `docs/spec/` appears in the
+- Every `S-<ASPECT>-<NN>` definition in `docs/spec/` appears in the
   `docs/spec/Spec-Index.md` section index.
 - Every spec section in the `docs/design/Design-Index.md` files table is defined.
 - Every local inline Markdown link points to an existing file.
@@ -33,6 +33,7 @@ from urllib.parse import unquote, urlparse
 from spec_driven_common import (
     COMMENT_START_RE,
     DESIGN_DIR,
+    DESIGN_FILES_ROW_RE,
     DESIGN_INDEX,
     INDEX_NAMES,
     MARKDOWN_EXCLUDED_PARTS,
@@ -53,7 +54,7 @@ from spec_driven_profile import (
     BINDING_ANCHOR_RE,
     D_DEF_RE,
     PROFILE,
-    frontmatter_slug,
+    frontmatter_aspect,
     numbered_lines,
 )
 
@@ -125,24 +126,24 @@ def collect():
             continue
         rel = path.relative_to(REPO)
         text = path.read_text(encoding="utf-8")
-        slug = frontmatter_slug(rel, text)
+        aspect = frontmatter_aspect(rel, text)
         section = S_DEF_RE.search(text)
         for match in S_DEF_RE.finditer(text):
             anchor = match.group(1)
-            if slug is None:
-                errors.append(f"{rel}: missing frontmatter slug for definition {anchor}")
-            elif not anchor.startswith(f"S-{slug}-"):
+            if aspect is None:
+                errors.append(f"{rel}: missing frontmatter aspect for definition {anchor}")
+            elif not anchor.startswith(f"S-{aspect}-"):
                 errors.append(
-                    f"{rel}: definition {anchor} does not use frontmatter slug {slug}"
+                    f"{rel}: definition {anchor} does not use frontmatter aspect {aspect}"
                 )
         for match in REQ_DEF_RE.finditer(text):
             anchor = match.group(1)
             req_defs[anchor] = rel
-            if slug is None:
-                errors.append(f"{rel}: missing frontmatter slug for definition {anchor}")
-            elif not anchor.startswith(f"REQ-{slug}-"):
+            if aspect is None:
+                errors.append(f"{rel}: missing frontmatter aspect for definition {anchor}")
+            elif not anchor.startswith(f"REQ-{aspect}-"):
                 errors.append(
-                    f"{rel}: definition {anchor} does not use frontmatter slug {slug}"
+                    f"{rel}: definition {anchor} does not use frontmatter aspect {aspect}"
                 )
         if section:
             s_defs[section.group(1)] = rel
@@ -154,12 +155,12 @@ def collect():
             continue
         rel = path.relative_to(REPO)
         text = path.read_text(encoding="utf-8")
-        slug = frontmatter_slug(rel, text)
+        aspect = frontmatter_aspect(rel, text)
         for match in D_DEF_RE.finditer(text):
             anchor = match.group(1)
             d_defs[anchor] = rel
-            if slug is None:
-                errors.append(f"{rel}: missing frontmatter slug for definition {anchor}")
+            if aspect is None:
+                errors.append(f"{rel}: missing frontmatter aspect for definition {anchor}")
     return req_defs, s_defs, owning_section, d_defs, errors
 
 
@@ -253,7 +254,7 @@ def check_spec_index_ranges(s_defs, req_defs, spec_index):
         if row is None:
             if count:
                 errors.append(
-                    f"{SPEC_INDEX}: row {section} has no 'REQ-<SLUG>-1 to {count}' range"
+                    f"{SPEC_INDEX}: row {section} has no 'REQ-<ASPECT>-1 to {count}' range"
                 )
         elif int(row.group(1)) != count:
             errors.append(
@@ -312,10 +313,10 @@ def check(req_defs, s_defs, owning_section, d_defs):
     errors += binding_errors
     errors += check_test_bindings(rows, bindings)
 
-    for match in re.finditer(rf"^\| \[[^]]+\]\([^)]+\) \| [^|]+ \| ({SECTION_PATTERN}) \|", index, re.M):
-        if match.group(1) not in s_defs:
+    for _link, section in DESIGN_FILES_ROW_RE.findall(index):
+        if section not in s_defs:
             errors.append(
-                f"{DESIGN_INDEX}: files table cites undefined section {match.group(1)}"
+                f"{DESIGN_INDEX}: files table cites undefined section {section}"
             )
 
     return errors

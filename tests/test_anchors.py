@@ -34,27 +34,28 @@ def test_anchors():
     assert result.returncode == 0, result.stderr
 
 
-def test_spec_file_without_frontmatter_slug_is_rejected(tmp_path, monkeypatch):
+def test_spec_file_without_frontmatter_aspect_is_rejected(tmp_path, monkeypatch):
     mod = _load_script()
     _write(tmp_path, "docs/spec/a.md", "## S-ALPHA-1: A\n\n### REQ-ALPHA-1: R\n")
+    _write(tmp_path, "docs/spec/b.md", "---\nslug: BETA\n---\n\n## S-BETA-1: B\n")
     monkeypatch.setattr(mod, "REPO", tmp_path)
     anchors, errors = mod.collect_anchors(mod.scan_files())
     assert not anchors
-    assert any("frontmatter" in e for e in errors)
+    assert len([e for e in errors if "frontmatter" in e]) == 3
 
 
-def test_definition_slug_must_match_frontmatter(tmp_path, monkeypatch):
+def test_definition_aspect_must_match_frontmatter(tmp_path, monkeypatch):
     mod = _load_script()
-    _write(tmp_path, "docs/spec/a.md", "---\nslug: ALPHA\n---\n\n## S-BETA-1: A\n")
+    _write(tmp_path, "docs/spec/a.md", "---\naspect: ALPHA\n---\n\n## S-BETA-1: A\n")
     monkeypatch.setattr(mod, "REPO", tmp_path)
     anchors, errors = mod.collect_anchors(mod.scan_files())
     assert not anchors
-    assert any("slug" in e for e in errors)
+    assert any("aspect" in e for e in errors)
 
 
 def test_s_and_req_definitions_outside_spec_are_rejected(tmp_path, monkeypatch):
     mod = _load_script()
-    _write(tmp_path, "docs/architecture/x.md", "---\nslug: ARCH\n---\n\n## S-ARCH-1: X\n")
+    _write(tmp_path, "docs/architecture/x.md", "---\naspect: ARCH\n---\n\n## S-ARCH-1: X\n")
     _write(tmp_path, "docs/architecture/y.md", "### REQ-ARCH-1: Y\n")
     monkeypatch.setattr(mod, "REPO", tmp_path)
     anchors, errors = mod.collect_anchors(mod.scan_files())
@@ -64,7 +65,7 @@ def test_s_and_req_definitions_outside_spec_are_rejected(tmp_path, monkeypatch):
 
 def test_d_definition_outside_spec_is_allowed(tmp_path, monkeypatch):
     mod = _load_script()
-    _write(tmp_path, "docs/design/d.md", "---\nslug: DESIGN\n---\n\n## D-PHUSE-27: Decision\n")
+    _write(tmp_path, "docs/design/d.md", "---\naspect: DESIGN\n---\n\n## D-PHUSE-27: Decision\n")
     monkeypatch.setattr(mod, "REPO", tmp_path)
     anchors, errors = mod.collect_anchors(mod.scan_files())
     assert "D-PHUSE-27" in anchors
@@ -94,7 +95,7 @@ def test_every_reference_resolves(tmp_path, monkeypatch):
     _write(
         tmp_path,
         "docs/spec/a.md",
-        "---\nslug: ALPHA\n---\n\n## S-ALPHA-1: A\n\n### REQ-ALPHA-1: R\n\nSee REQ-ALPHA-1 and REQ-NOSUCH-9.\n",
+        "---\naspect: ALPHA\n---\n\n## S-ALPHA-1: A\n\n### REQ-ALPHA-1: R\n\nSee REQ-ALPHA-1 and REQ-NOSUCH-9.\n",
     )
     monkeypatch.setattr(mod, "REPO", tmp_path)
     files = mod.scan_files()
@@ -109,7 +110,7 @@ def test_crlf_frontmatter_accepted(tmp_path, monkeypatch):
     # read_text() normalizes CRLF, so the linter stays newline-agnostic
     # (the indexer is not: it decodes raw bytes, see test_phuse.py)
     mod = _load_script()
-    _write(tmp_path, "docs/spec/a.md", "---\r\nslug: ALPHA\r\n---\r\n\r\n## S-ALPHA-1: A\n")
+    _write(tmp_path, "docs/spec/a.md", "---\r\naspect: ALPHA\r\n---\r\n\r\n## S-ALPHA-1: A\n")
     monkeypatch.setattr(mod, "REPO", tmp_path)
     anchors, errors = mod.collect_anchors(mod.scan_files())
     assert "S-ALPHA-1" in anchors
@@ -118,7 +119,7 @@ def test_crlf_frontmatter_accepted(tmp_path, monkeypatch):
 
 def _repo_with_anchor(tmp_path, monkeypatch, code):
     mod = _load_script()
-    _write(tmp_path, "docs/spec/a.md", "---\nslug: ALPHA\n---\n\n## S-ALPHA-1: A\n\n### REQ-ALPHA-1: R\n")
+    _write(tmp_path, "docs/spec/a.md", "---\naspect: ALPHA\n---\n\n## S-ALPHA-1: A\n\n### REQ-ALPHA-1: R\n")
     _write(tmp_path, "src/m.py", code)
     monkeypatch.setattr(mod, "REPO", tmp_path)
     anchors, _ = mod.collect_anchors(mod.scan_files())
@@ -151,10 +152,12 @@ def test_marker_text_in_code_does_not_open_a_fixture_block(tmp_path, monkeypatch
     assert len(errors) == 1 and "REQ-NOSUCH-4" in errors[0]
 
 
-def _design_repo(tmp_path, monkeypatch, decision, design_slug="ALPHA", extra=""):
+def _design_repo(tmp_path, monkeypatch, decision, design_aspect="ALPHA", extra="", index=None):
     mod = _load_script()
-    _write(tmp_path, "docs/spec/a.md", "---\nslug: ALPHA\n---\n\n## S-ALPHA-1: A\n\n### REQ-ALPHA-1: R\n\n### REQ-ALPHA-2: R2\n")
-    _write(tmp_path, "docs/design/a.md", f"---\nslug: {design_slug}\n---\n\n{decision}{extra}")
+    _write(tmp_path, "docs/spec/a.md", "---\naspect: ALPHA\n---\n\n## S-ALPHA-1: A\n\n### REQ-ALPHA-1: R\n\n### REQ-ALPHA-2: R2\n")
+    _write(tmp_path, "docs/design/a.md", f"---\naspect: {design_aspect}\n---\n\n{decision}{extra}")
+    if index is not None:
+        _write(tmp_path, "docs/design/Design-Index.md", index)
     monkeypatch.setattr(mod, "REPO", tmp_path)
     anchors, errors = mod.collect_anchors(mod.scan_files())
     assert not errors
@@ -210,9 +213,23 @@ def test_serves_must_name_a_requirement_and_status_must_be_valid(tmp_path, monke
     assert any("successor" in e for e in errors)
 
 
-def test_design_slug_needs_a_spec_slug(tmp_path, monkeypatch):
-    errors, _ = _design_repo(tmp_path, monkeypatch, "", design_slug="BETA")
+def test_design_aspect_needs_a_spec_aspect(tmp_path, monkeypatch):
+    errors, _ = _design_repo(tmp_path, monkeypatch, "", design_aspect="BETA")
     assert any("BETA" in e for e in errors)
+
+
+FILES_HEAD = "| File | Title | Spec section |\n| --- | --- | --- |\n"
+
+
+def test_design_aspect_must_match_design_index_section(tmp_path, monkeypatch):
+    row = "| [a.md](a.md) | Alpha | S-ALPHA-1 |\n"
+    errors, _ = _design_repo(tmp_path, monkeypatch, GOOD, index=FILES_HEAD + row)
+    assert not errors
+    _write(tmp_path, "docs/spec/b.md", "---\naspect: BETA\n---\n\n## S-BETA-1: B\n")
+    errors, _ = _design_repo(tmp_path, monkeypatch, GOOD, design_aspect="BETA", index=FILES_HEAD + row)
+    assert any("BETA" in e and "S-ALPHA-1" in e for e in errors)
+    errors, _ = _design_repo(tmp_path, monkeypatch, GOOD, index=FILES_HEAD)
+    assert any("Design-Index" in e and "a.md" in e for e in errors)
 
 
 def test_unreferenced_requirement_and_long_file_warn(tmp_path, monkeypatch):
@@ -268,7 +285,7 @@ def test_dangling_rule_reference_is_rejected(tmp_path, monkeypatch):
 
 def _glossary_repo(tmp_path, monkeypatch, rows):
     mod = _load_script()
-    _write(tmp_path, "docs/spec/a.md", "---\nslug: ALPHA\n---\n\n## S-ALPHA-1: A\n\n### REQ-ALPHA-1: R\n")
+    _write(tmp_path, "docs/spec/a.md", "---\naspect: ALPHA\n---\n\n## S-ALPHA-1: A\n\n### REQ-ALPHA-1: R\n")
     head = "# Glossary\n\n| Term | Gloss | Defined in |\n| --- | --- | --- |\n"
     _write(tmp_path, "docs/spec/Glossary.md", head + rows)
     monkeypatch.setattr(mod, "REPO", tmp_path)

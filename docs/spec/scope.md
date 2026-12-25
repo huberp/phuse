@@ -1,5 +1,5 @@
 ---
-slug: SCOPE
+aspect: SCOPE
 ---
 
 ## S-SCOPE-1: Scope

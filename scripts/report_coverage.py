@@ -1,9 +1,9 @@
 """Report requirement and decision coverage by code (D-PHUSE-44).
 
 Code binds to the spec and design with a comment directly above a definition:
-`implements: REQ-<SLUG>-<NN>, D-PHUSE-<NN>` after any comment opener, with
+`implements: REQ-<ASPECT>-<NN>, D-<PROJECT>-<NN>` after any comment opener, with
 decorator lines allowed between comment and definition. An item may be a range
-`REQ-<SLUG>-<A> to REQ-<SLUG>-<B>`. The report is JSON on stdout:
+`REQ-<ASPECT>-<A> to REQ-<ASPECT>-<B>`. The report is JSON on stdout:
 
 - `requirements`: spec requirements no `implements:` comment names, excluding
   test-matrix rows with status `n/t`.

@@ -38,10 +38,10 @@ def test_checks_share_spec_and_design_directories(tmp_path, monkeypatch):
     for path in (spec, design):
         (tmp_path / path).parent.mkdir(parents=True)
     (tmp_path / spec).write_text(
-        "---\nslug: SCOPE\n---\n## S-SCOPE-1: Scope\n### REQ-SCOPE-2: Artifacts\n"
+        "---\naspect: SCOPE\n---\n## S-SCOPE-1: Scope\n### REQ-SCOPE-2: Artifacts\n"
     )
     (tmp_path / design).write_text(
-        "---\nslug: SCOPE\n---\n## D-PHUSE-57: Shared settings\n\nSee REQ-SCOPE-2.\n"
+        "---\naspect: SCOPE\n---\n## D-PHUSE-57: Shared settings\n\nSee REQ-SCOPE-2.\n"
     )
 
     checker = _load_script("check_anchors")
@@ -52,6 +52,15 @@ def test_checks_share_spec_and_design_directories(tmp_path, monkeypatch):
     assert not errors
     assert set(anchors) == {*reqs, *sections, *decisions} == {"REQ-SCOPE-2", "S-SCOPE-1", "D-PHUSE-57"}
     assert _load_script("check_store").decision_defs() == set(decisions)
+
+
+# tests: REQ-SCOPE-2, D-PHUSE-60
+def test_decision_prefix_derives_from_project_id(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parent.parent / "scripts"))
+    import spec_driven_profile as profile
+
+    assert profile.decision_pattern({"project_id": "OTHER"}) == r"D-OTHER-\d+"
+    assert profile.decision_pattern({"project_id": "PHUSE"}) == profile.DECISION_PATTERN
 
 
 # phuse-fixture: begin

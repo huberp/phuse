@@ -2,7 +2,7 @@
 
 Sole purpose of this document: parking ideas that are deliberately deferred.
 Nothing here is committed to a release, and entries impose no requirement.
-An entry moves out by becoming spec requirements (REQ-<SLUG>-<NN>) in its own
+An entry moves out by becoming spec requirements (REQ-<ASPECT>-<NN>) in its own
 spec → design → implementation step; it is then removed from this list.
 
 ## Parked: edge symbols for function-part chunks

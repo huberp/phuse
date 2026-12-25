@@ -1,19 +1,18 @@
 """Check spec and design anchors (guardrails WG25, WG27, WG29, WG30).
 
 Anchors are heading prefixes in `docs/spec/*.md` and `docs/design/*.md`:
-`## S-<SLUG>-<NN>: Title`, `### REQ-<SLUG>-<NN>: Title`, and the decision
-anchor heading from `.spec-driven/profile.yaml`.
-`S` and `REQ` use the owning spec file's frontmatter slug; `D` uses the project
-identifier from the profile. All anchors share the `<KIND>-<NAME>-<NN>` grammar.
+`## S-<ASPECT>-<NN>: Title`, `### REQ-<ASPECT>-<NN>: Title`, and
+`## D-<PROJECT>-<NN>: Title` with `project_id` from `.spec-driven/profile.yaml`.
+`S` and `REQ` use the owning spec file's frontmatter aspect; `D` uses the project
+identifier (D-PHUSE-60). All anchors share the `<KIND>-<NAME>-<NN>` grammar.
 
 Checks:
-- WG25: a heading anchor uses the format `S-<SLUG>-<NN>`, `REQ-<SLUG>-<NN>`,
-  or the profile's decision-anchor format; `<NAME>` matches `[A-Z][A-Z0-9]+`;
-  `<NN>` is unpadded.
+- WG25: a heading anchor uses the format `S-<ASPECT>-<NN>`, `REQ-<ASPECT>-<NN>`,
+  or `D-<PROJECT>-<NN>`; `<NAME>` matches `[A-Z][A-Z0-9]+`; `<NN>` is unpadded.
 - WG29: a spec file defining `S` or `REQ` anchors and a design file defining
-  `D` anchors declare their slug as frontmatter (`slug: <SLUG>`);
-  `S`/`REQ` definitions use that slug, `D` definitions use the profile's
-  project identifier.
+  `D` anchors declare their aspect as frontmatter (`aspect: <ASPECT>`);
+  `S`/`REQ` definitions use that aspect, `D` definitions use the project
+  identifier.
 - WG30: `S` and `REQ` definitions exist only in `docs/spec/*.md`.
 - WG6/WG23: an anchor is defined at most once.
 - WG27: every anchor reference in the scanned documents resolves to a
@@ -24,7 +23,9 @@ Checks:
   they hold deliberately fake anchors.
 
 - D-PHUSE-48: design guardrail rules of `docs/design-writing-guardrail.md`
-  Appendix A. Errors: a design file slug without a spec file of that slug; in
+  Appendix A. Errors: a design file aspect without a spec file of that aspect;
+  a design file aspect that differs from the aspect of its Design-Index spec
+  section, or a design file without a Design-Index files row (D-PHUSE-60); in
   a decision with a `Serves:` line, a missing or misordered field, a `Serves:`
   anchor that is not a requirement, an invalid `Status:`. Warnings: a
   requirement no design text references, a design file over 200 lines, a
@@ -44,15 +45,19 @@ Exit codes: 0 ok, 2 errors. Warnings do not change the exit code.
 
 import re
 import sys
+from pathlib import PurePosixPath
 
 from spec_driven_common import (
     ANCHOR_CODE_ROOTS,
+    ASPECT_PATTERN,
     BANNED_ABBREVIATIONS,
     BANNED_WORDS,
     CONTRACT_PREFIXES,
     DECISION_FIELDS,
     DECISION_STATUSES,
     DESIGN_DIR,
+    DESIGN_FILES_ROW_RE,
+    DESIGN_INDEX,
     DESIGN_INDEX_NAME,
     DESIGN_MAX_LINES,
     DOCS_DIR,
@@ -68,11 +73,10 @@ from spec_driven_common import (
     REQ_TOKEN_RE,
     RULE_FILES,
     SECTION_PATTERN,
-    SLUG_PATTERN,
     SPEC_DIR,
     anchor_scan_globs,
 )
-from spec_driven_profile import DECISION_PATTERN, frontmatter_slug, numbered_lines
+from spec_driven_profile import DECISION_PATTERN, frontmatter_aspect, numbered_lines
 
 # Regular expressions for parsing headings, definitions, rules, and tokens.
 HEADING_RE = re.compile(r"^(#{1,6}) (.+)$")
@@ -83,7 +87,7 @@ TOKEN_RE = re.compile(
     rf"\b(?:{SECTION_PATTERN}|{REQ_PATTERN}|{DECISION_PATTERN}|(?:{RULE_PREFIX_PATTERN})\d+)\b"
 )
 MALFORMED_RE = re.compile(r"^(?:S|REQ|D)-[A-Za-z][A-Za-z0-9]*-\d+")
-PADDED_RE = re.compile(rf"^(?:S|REQ|D)-{SLUG_PATTERN}-0\d")
+PADDED_RE = re.compile(rf"^(?:S|REQ|D)-{ASPECT_PATTERN}-0\d")
 
 
 def scan_files():
@@ -157,7 +161,7 @@ def collect_anchors(files):
         if not path.is_relative_to(DOCS_DIR) or path.as_posix() in EXEMPT_FROM_REFERENCES:
             continue
         text = (REPO / path).read_text(encoding="utf-8")
-        slug = frontmatter_slug(path, text)
+        aspect = frontmatter_aspect(path, text)
         if path.as_posix() in RULE_FILES:
             errors += collect_rules(path, text, RULE_FILES[path.as_posix()], anchors)
         for lineno, line in enumerate(text.splitlines(), start=1):
@@ -181,20 +185,20 @@ def collect_anchors(files):
                         f"{path.as_posix()}:{lineno}: {kind} definition outside {SPEC_DIR}/: {anchor}"
                     )
                     continue
-                if slug is None:
+                if aspect is None:
                     errors.append(
-                        f"{path.as_posix()}:{lineno}: missing frontmatter slug for definition {anchor}"
+                        f"{path.as_posix()}:{lineno}: missing frontmatter aspect for definition {anchor}"
                     )
                     continue
-                if not anchor.startswith(f"{kind}-{slug}-"):
+                if not anchor.startswith(f"{kind}-{aspect}-"):
                     errors.append(
                         f"{path.as_posix()}:{lineno}: definition {anchor} does not use "
-                        f"frontmatter slug {slug}"
+                        f"frontmatter aspect {aspect}"
                     )
                     continue
-            elif kind == "D" and path.is_relative_to(DESIGN_DIR) and slug is None:
+            elif kind == "D" and path.is_relative_to(DESIGN_DIR) and aspect is None:
                 errors.append(
-                    f"{path.as_posix()}:{lineno}: missing frontmatter slug for definition {anchor}"
+                    f"{path.as_posix()}:{lineno}: missing frontmatter aspect for definition {anchor}"
                 )
                 continue
             if anchor in anchors:
@@ -304,21 +308,43 @@ def check_glossary(anchors):
     return errors
 
 
-# implements: REQ-SCOPE-2, D-PHUSE-48
+# implements: REQ-SCOPE-2, D-PHUSE-60
+def design_index_sections():
+    """Design file name -> spec section of its Design-Index files row, or None without an index."""
+    index = REPO / DESIGN_INDEX
+    if not index.is_file():
+        return None
+    return {
+        PurePosixPath(link).name: section
+        for link, section in DESIGN_FILES_ROW_RE.findall(index.read_text(encoding="utf-8"))
+    }
+
+
+# implements: REQ-SCOPE-2, D-PHUSE-48, D-PHUSE-60
 def check_design(anchors):
     errors, warnings = [], []
-    spec_slugs = set()
+    spec_aspects = set()
     for path in sorted((REPO / SPEC_DIR).glob(MARKDOWN_GLOB)):
-        slug = frontmatter_slug(path.relative_to(REPO), path.read_text(encoding="utf-8"))
-        if slug:
-            spec_slugs.add(slug)
+        aspect = frontmatter_aspect(path.relative_to(REPO), path.read_text(encoding="utf-8"))
+        if aspect:
+            spec_aspects.add(aspect)
+    index_sections = design_index_sections()
     referenced = set()
     for path in sorted((REPO / DESIGN_DIR).glob(MARKDOWN_GLOB)):
         rel = path.relative_to(REPO).as_posix()
         text = path.read_text(encoding="utf-8")
-        slug = frontmatter_slug(path.relative_to(REPO), text)
-        if path.name != DESIGN_INDEX_NAME and slug not in spec_slugs:
-            errors.append(f"{rel}: design slug {slug} has no spec file with that slug")
+        aspect = frontmatter_aspect(path.relative_to(REPO), text)
+        if path.name != DESIGN_INDEX_NAME:
+            if aspect not in spec_aspects:
+                errors.append(f"{rel}: design aspect {aspect} has no spec file with that aspect")
+            if index_sections is not None:
+                section = index_sections.get(path.name)
+                if section is None:
+                    errors.append(f"{rel}: no files row in {DESIGN_INDEX}")
+                elif section.split("-")[1] != aspect:
+                    errors.append(
+                        f"{rel}: design aspect {aspect} differs from Design-Index section {section}"
+                    )
         lines = text.count("\n")
         if lines > DESIGN_MAX_LINES:
             warnings.append(f"{rel}: {lines} lines exceed {DESIGN_MAX_LINES}")

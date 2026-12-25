@@ -1,5 +1,5 @@
 ---
-slug: ROBUSTNESS
+aspect: ROBUSTNESS
 ---
 
 ## S-ROBUSTNESS-1: Robustness
