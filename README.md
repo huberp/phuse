@@ -37,11 +37,12 @@ phuse q  "what does the spec say about lane restart" --kind spec   # only spec/d
 phuse q  "what is rendevouzes doing" -k 5        # typo-tolerant: prints `note: corrected 'rendevouzes' -> 'rendezvous'`
 phuse q  "..." --no-correct                      # disable query correction
 phuse q  "InputRendezvous" --json -k 5           # real symbol of this repo
-phuse sym REQ-<SLUG>-3                           # spec anchors via aliases: S|REQ|D-<NAME>-<NN>
+phuse sym REQ-<ASPECT>-3                           # spec anchors via aliases: S|REQ|D-<NAME>-<NN>
 phuse graph --out phuse.graphml                  # full graph as GraphML (Gephi, yEd, Cytoscape, NetworkX)
 phuse graph --kind code --rel inherits,calls     # filtered subgraph
 phuse graph --layout pca                         # PCA coordinates (`x`, `y`) on every node
 phuse graph --layout clustering                  # PCA coordinates plus `phuse_cluster` node attribute
+phuse graph --similar mutual                     # add weighted `similar` edges between related chunks
 phuse status
 ```
 
@@ -57,6 +58,17 @@ over cosine distances (at most 6 clusters; `0` marks file and external
 nodes) — map it to a partition/color in Gephi. Behavior:
 [docs/spec/graph-export.md](docs/spec/graph-export.md),
 [docs/spec/graph-clustering.md](docs/spec/graph-clustering.md).
+
+`--similar threshold|knn|mutual` adds `similar` edges between chunks whose
+embeddings are close, so chunks without stored relations stop forming
+islands. `threshold` links every pair with cosine at least `--sim-min`
+(default 0.7); `knn` links each chunk to its `--sim-k` nearest chunks
+(default 5); `mutual` keeps only pairs that are in each other's `--sim-k`
+nearest chunks (default 10) with cosine at least `--sim-min` (default 0.5).
+Every edge carries a `weight` attribute (the cosine for `similar`, 1
+otherwise) that Gephi layouts use. The option needs model embeddings and
+exits with code 2 on an index built with the hash embedder. Behavior:
+[docs/spec/graph-similarity.md](docs/spec/graph-similarity.md).
 
 ## Architecture in one sentence
 

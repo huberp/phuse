@@ -249,3 +249,32 @@ def test_graph_clustering_layout_option(cli_repo, tmp_path):
     assert 'attr.name="phuse_cluster"' in text
     assert 'attr.type="int"' in text
     assert 'attr.name="x"' in text
+
+
+# tests: REQ-GRAPHSIMILARITY-11
+def test_graph_similar_refuses_hash_store(cli_repo, tmp_path):
+    repo, db, home = cli_repo
+    out = tmp_path / "similar.graphml"
+    r = run_cli(repo, ["graph", "--similar", "knn", "--out", str(out),
+                       "--db", str(db), "--repo", str(repo)], home)
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert "hash" in r.stderr
+    assert not out.exists()
+
+
+# tests: REQ-GRAPHSIMILARITY-9, REQ-GRAPHSIMILARITY-10
+def test_graph_similar_parameter_errors(cli_repo, tmp_path):
+    repo, db, home = cli_repo
+    out = tmp_path / "invalid.graphml"
+    for options, option_name in (
+        (["--similar", "knn", "--sim-k", "0"], "--sim-k"),
+        (["--similar", "threshold", "--sim-min", "2"], "--sim-min"),
+        (["--sim-k", "3"], "--sim-k"),
+        (["--similar", "threshold", "--sim-k", "3"], "--sim-k"),
+        (["--similar", "knn", "--sim-min", "0.5"], "--sim-min"),
+    ):
+        r = run_cli(repo, ["graph", *options, "--out", str(out),
+                           "--db", str(db), "--repo", str(repo)], home)
+        assert r.returncode == 2, options
+        assert option_name in r.stderr, (options, r.stderr)
+        assert not out.exists()

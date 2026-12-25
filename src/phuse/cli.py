@@ -203,7 +203,7 @@ def cmd_setup(args) -> int:
     return EXIT_OK
 
 
-# implements: REQ-GRAPHEXPORT-1, REQ-GRAPHCLUSTERING-1, D-PHUSE-21, D-PHUSE-47
+# implements: REQ-GRAPHEXPORT-1, REQ-GRAPHCLUSTERING-1, REQ-GRAPHSIMILARITY-1, D-PHUSE-21, D-PHUSE-47, D-PHUSE-62
 def cmd_graph(args) -> int:
     from .graph import export_graphml
 
@@ -211,7 +211,8 @@ def cmd_graph(args) -> int:
     try:
         rels = [r.strip() for r in args.rel.split(",") if r.strip()] if args.rel else None
         stats = export_graphml(store, Path(args.out), kind=args.kind, rels=rels,
-                               layout=args.layout)
+                               layout=args.layout, similar=args.similar,
+                               sim_k=args.sim_k, sim_min=args.sim_min)
         if args.json:
             print(json.dumps(stats, indent=2))
         else:
@@ -285,6 +286,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_graph.add_argument("--rel", default=None, help="comma-separated relation filter, e.g. inherits,calls")
     p_graph.add_argument("--layout", choices=["pca", "clustering"], default=None,
                          help="optional PCA coordinates, with phuse_cluster for clustering")
+    p_graph.add_argument("--similar", choices=["threshold", "knn", "mutual"], default=None,
+                         help="add weighted `similar` edges between chunks by embedding similarity")
+    p_graph.add_argument("--sim-k", type=int, default=None,
+                         help="neighbours per chunk for knn (default 5) and mutual (default 10)")
+    p_graph.add_argument("--sim-min", type=float, default=None,
+                         help="minimum cosine for threshold (default 0.7) and mutual (default 0.5)")
     p_graph.set_defaults(func=cmd_graph)
     return p
 

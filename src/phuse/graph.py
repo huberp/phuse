@@ -17,7 +17,12 @@ NODE_KEYS = [("n_label", "label", "string"), ("n_kind", "kind", "string"),
              ("n_path", "path", "string"), ("n_line", "line_start", "int")]
 LAYOUT_NODE_KEYS = [("n_x", "x", "double"), ("n_y", "y", "double")]
 CLUSTER_NODE_KEY = ("n_cluster", "phuse_cluster", "int")
-EDGE_KEYS = [("e_rel", "rel", "string")]
+EDGE_KEYS = [("e_rel", "rel", "string"), ("e_weight", "weight", "double")]
+SIMILAR_REL = "similar"
+SIMILARITY_MODES = ("threshold", "knn", "mutual")
+SIMILARITY_DEFAULTS = {"threshold": {"sim_min": 0.7}, "knn": {"sim_k": 5},
+                       "mutual": {"sim_k": 10, "sim_min": 0.5}}
+SIMILARITY_BLOCK_ROWS = 512
 
 
 def _pca_coordinates(store: Store) -> dict[int, tuple[float, float]]:
@@ -77,6 +82,83 @@ def _cluster_ids(store: Store) -> dict[int, int]:
     hierarchy = linkage(_condensed_cosine_distances(rows), method="average")
     labels = fcluster(hierarchy, t=6, criterion="maxclust")
     return {row[0]: int(label) for row, label in zip(rows, labels)}
+
+
+# implements: REQ-GRAPHSIMILARITY-8, REQ-GRAPHSIMILARITY-9, REQ-GRAPHSIMILARITY-10, REQ-GRAPHSIMILARITY-11, D-PHUSE-62, D-PHUSE-63
+def _similarity_parameters(store: Store, similar: str | None, sim_k: int | None,
+                           sim_min: float | None) -> dict:
+    if similar is None:
+        for name, value in (("--sim-k", sim_k), ("--sim-min", sim_min)):
+            if value is not None:
+                raise ValueError(f"{name} needs --similar")
+        return {}
+    if similar not in SIMILARITY_MODES:
+        raise ValueError(f"unknown similarity mode '{similar}'")
+    defaults = SIMILARITY_DEFAULTS[similar]
+    for name, key, value in (("--sim-k", "sim_k", sim_k), ("--sim-min", "sim_min", sim_min)):
+        if value is not None and key not in defaults:
+            raise ValueError(f"{name} is not used by --similar {similar}")
+    params = dict(defaults)
+    if sim_k is not None:
+        if sim_k < 1:
+            raise ValueError(f"--sim-k must be at least 1, got {sim_k}")
+        params["sim_k"] = int(sim_k)
+    if sim_min is not None:
+        if not -1.0 <= sim_min <= 1.0:
+            raise ValueError(f"--sim-min must lie between -1 and 1, got {sim_min}")
+        params["sim_min"] = float(sim_min)
+    if store.meta_get("embedder") == "hash":
+        raise ValueError("--similar needs semantic embeddings, but the store was built with"
+                         " the hash embedder; run `phuse setup` and `phuse index --full`")
+    return params
+
+
+def _neighbour_rows(similarities: np.ndarray, sim_k: int) -> list[list[int]]:
+    count = similarities.shape[1]
+    k = min(sim_k, count - 1)
+    result = []
+    for row in similarities:
+        kth = np.partition(row, count - k)[count - k]
+        candidates = np.nonzero(row >= kth)[0]
+        ordered = sorted(candidates.tolist(), key=lambda index: (-row[index], index))
+        result.append(ordered[:k])
+    return result
+
+
+# implements: REQ-GRAPHSIMILARITY-2 to REQ-GRAPHSIMILARITY-7, REQ-GRAPHSIMILARITY-17, D-PHUSE-61
+def _similarity_pairs(store: Store, mode: str, sim_k: int = 0,
+                      sim_min: float = 0.0) -> list[tuple[int, int, float]]:
+    rows = _embedding_rows(store)
+    if len(rows) < 2:
+        return []
+    ids = [row[0] for row in rows]
+    matrix = np.vstack([
+        np.frombuffer(row[1], dtype=np.float32) for row in rows
+    ]).astype(np.float64)
+    norms = np.linalg.norm(matrix, axis=1, keepdims=True)
+    matrix = matrix / np.where(norms == 0, 1.0, norms)
+    candidates: set[tuple[int, int]] = set()
+    neighbours: list[set[int]] = []
+    for start in range(0, len(rows), SIMILARITY_BLOCK_ROWS):
+        block = matrix[start:start + SIMILARITY_BLOCK_ROWS] @ matrix.T
+        for offset in range(block.shape[0]):
+            block[offset, start + offset] = -np.inf
+        if mode == "threshold":
+            for offset, column in zip(*np.nonzero(block >= sim_min)):
+                if start + offset < column:
+                    candidates.add((start + int(offset), int(column)))
+            continue
+        for offset, chosen in enumerate(_neighbour_rows(block, sim_k)):
+            neighbours.append(set(chosen))
+            candidates.update(tuple(sorted((start + offset, column))) for column in chosen)
+    # one dot product per pair keeps the weight independent of the row that chose it
+    pairs = {(i, j): float(matrix[i] @ matrix[j]) for i, j in candidates}
+    if mode == "mutual":
+        pairs = {
+            (i, j): value for (i, j), value in pairs.items()
+            if j in neighbours[i] and i in neighbours[j] and value >= sim_min
+        }
+    return [(ids[i], ids[j], value) for (i, j), value in sorted(pairs.items())]
 
 
 def _grid_coordinates(node_ids: list[str],
@@ -162,12 +244,16 @@ def _apply_cluster_attribute(graph: ET.Element, store: Store):
         data.text = str(cluster)
 
 
-# implements: REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-30, REQ-GRAPHCLUSTERING-1, REQ-GRAPHCLUSTERING-9, REQ-GRAPHCLUSTERING-10, REQ-GRAPHCLUSTERING-12, REQ-GRAPHCLUSTERING-13, REQ-GRAPHCLUSTERING-14, REQ-RELATIONSHIPS-7, D-PHUSE-21, D-PHUSE-37, D-PHUSE-38, D-PHUSE-47
+# implements: REQ-GRAPHEXPORT-1 to REQ-GRAPHEXPORT-32, REQ-GRAPHCLUSTERING-1, REQ-GRAPHCLUSTERING-9, REQ-GRAPHCLUSTERING-10, REQ-GRAPHCLUSTERING-12, REQ-GRAPHCLUSTERING-13, REQ-GRAPHCLUSTERING-14, REQ-RELATIONSHIPS-7, D-PHUSE-21, D-PHUSE-37, D-PHUSE-38, D-PHUSE-47
 # implements: D-PHUSE-45, D-PHUSE-58, REQ-RELATIONSHIPS-9
+# implements: REQ-GRAPHSIMILARITY-1, REQ-GRAPHSIMILARITY-12 to REQ-GRAPHSIMILARITY-16, REQ-GRAPHSIMILARITY-18, REQ-GRAPHSIMILARITY-19, D-PHUSE-62, D-PHUSE-64, D-PHUSE-65
 def export_graphml(store: Store, out_path: Path, kind: str = "all",
-                   rels: list[str] | None = None, layout: str | None = None) -> dict:
+                   rels: list[str] | None = None, layout: str | None = None,
+                   similar: str | None = None, sim_k: int | None = None,
+                   sim_min: float | None = None) -> dict:
     if layout not in (None, "pca", "clustering"):
         raise ValueError(f"unknown layout '{layout}'")
+    similarity = _similarity_parameters(store, similar, sim_k, sim_min)
     root = ET.Element("graphml", {"xmlns": NS})
     node_keys = NODE_KEYS + (LAYOUT_NODE_KEYS if layout in ("pca", "clustering") else [])
     if layout == "clustering":
@@ -249,24 +335,31 @@ def export_graphml(store: Store, out_path: Path, kind: str = "all",
         external[ext_id] = node
 
     edge_count = 0
+
+    def add_edge(source: str, target: str, rel: str, weight: float = 1.0):
+        edge = ET.SubElement(graph, "edge", {"source": source, "target": target})
+        for key_id, value in (("e_rel", rel), ("e_weight", str(float(weight)))):
+            data = ET.SubElement(edge, "data", {"key": key_id})
+            data.text = value
+
     for sres, dres, rel in edge_rows:
         sid = sres[1] if sres[0] == "chunk" else f"ext::{sres[1]}"
         did = dres[1] if dres[0] == "chunk" else f"ext::{dres[1]}"
         if sid == did:
             continue
-        edge = ET.SubElement(graph, "edge", {"source": sid, "target": did})
-        data = ET.SubElement(edge, "data", {"key": "e_rel"})
-        data.text = rel
+        add_edge(sid, did, rel)
         edge_count += 1
 
     if rels is None or "chunk-of" in rels:
         for cid, path in exported_chunk_paths:
-            edge = ET.SubElement(graph, "edge", {
-                "source": str(cid), "target": f"file::{path}",
-            })
-            data = ET.SubElement(edge, "data", {"key": "e_rel"})
-            data.text = "chunk-of"
+            add_edge(str(cid), f"file::{path}", "chunk-of")
             edge_count += 1
+
+    if similarity and (rels is None or SIMILAR_REL in rels):
+        for source, target, value in _similarity_pairs(store, similar, **similarity):
+            if source in exported_chunk_ids and target in exported_chunk_ids:
+                add_edge(str(source), str(target), SIMILAR_REL, value)
+                edge_count += 1
 
     if layout in ("pca", "clustering"):
         _apply_pca_layout(graph, store, exported_chunk_paths, file_paths, edge_rows)

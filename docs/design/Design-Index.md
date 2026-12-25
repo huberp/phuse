@@ -7,9 +7,10 @@ see: "docs/design-writing-guardrail.md#maintenance-and-review"
 # phuse — Design (Prototype)
 
 Implementation decisions for the requirements from [spec/Spec-Index.md](../spec/Spec-Index.md).
-Every decision carries a stable anchor (`D-PHUSE-NN`) as its own heading and names the
+Every decision carries a stable anchor (`D-<PROJECT>-<NN>`, WG25) as its own heading and names the
 requirements it serves. Anchors are never renumbered or reused. The design is split
-by aspect, mirroring the spec split: one file owns the decisions for one aspect.
+by aspect, mirroring the spec split: one file owns the decisions for one aspect and
+declares that aspect in its frontmatter (WG29, DWG13).
 
 ## Decision index
 
@@ -72,10 +73,16 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | D-PHUSE-57 | One module owns project-neutral paths, scan rules, guardrail settings and shared grammar for spec-driven checks | REQ-SCOPE-2 |
 | D-PHUSE-58 | Design-Index decision rows become `serves` edges between anchors, owned by the index file and resolved by D-PHUSE-45 | REQ-RELATIONSHIPS-9, REQ-RELATIONSHIPS-6, REQ-GRAPHEXPORT-6 |
 | D-PHUSE-59 | Full-text query construction: quoted prefix terms joined with `OR`, never raw FTS5 syntax | REQ-QUERY-1, REQ-QUERY-8 |
+| D-PHUSE-60 | `aspect:` frontmatter names a file's aspect; the decision prefix derives from `project_id`; a design aspect matches its Design-Index section | REQ-SCOPE-2 |
+| D-PHUSE-61 | Blockwise NumPy pair similarity over all embeddings; neighbour sets ordered by similarity, then lower chunk id | REQ-GRAPHSIMILARITY-2 to REQ-GRAPHSIMILARITY-7, REQ-GRAPHSIMILARITY-17 |
+| D-PHUSE-62 | `--similar threshold\|knn\|mutual` with mode-scoped `--sim-k`/`--sim-min`, per-mode defaults, and exit 2 for invalid or unused values | REQ-GRAPHSIMILARITY-1, REQ-GRAPHSIMILARITY-8 to REQ-GRAPHSIMILARITY-10 |
+| D-PHUSE-63 | Similarity export refuses a store whose embedder marker is `hash` | REQ-GRAPHSIMILARITY-11 |
+| D-PHUSE-64 | Every edge carries a double `weight`: 1 for stored and `chunk-of` edges, the pair similarity for `similar` edges | REQ-GRAPHEXPORT-31, REQ-GRAPHEXPORT-32, REQ-GRAPHSIMILARITY-12, REQ-GRAPHSIMILARITY-15 |
+| D-PHUSE-65 | Similarity edges are an export-only projection between exported chunks; no layout, store, or query impact | REQ-GRAPHSIMILARITY-13, REQ-GRAPHSIMILARITY-14, REQ-GRAPHSIMILARITY-16, REQ-GRAPHSIMILARITY-18, REQ-GRAPHSIMILARITY-19 |
 
 ## Files
 
-| File | Aspect | Spec section |
+| File | Title | Spec section |
 | --- | --- | --- |
 | [scope.md](scope.md) | Scope | S-SCOPE-1 |
 | [indexing.md](indexing.md) | Indexing & Store | S-INDEXING-1 |
@@ -87,14 +94,15 @@ by aspect, mirroring the spec split: one file owns the decisions for one aspect.
 | [robustness.md](robustness.md) | Robustness | S-ROBUSTNESS-1 |
 | [graph-export.md](graph-export.md) | Graph Export | S-GRAPHEXPORT-1 |
 | [graph-clustering.md](graph-clustering.md) | Graph Clustering | S-GRAPHCLUSTERING-1 |
+| [graph-similarity.md](graph-similarity.md) | Graph Similarity | S-GRAPHSIMILARITY-1 |
 | [prose.md](prose.md) | Prose & Anchors | S-PROSE-1 |
 | [correction.md](correction.md) | Query Correction | S-CORRECTION-1 |
 | [agent-tool.md](agent-tool.md) | Agent Tool | S-AGENTTOOL-1 |
 
 ## Rules
 
-1. Decisions are global: an anchor keeps its form `D-PHUSE-NN` regardless of file.
+1. Decisions are global: an anchor keeps its form `D-<PROJECT>-<NN>` regardless of file.
 2. A decision lives in exactly one file. The mapping above is normative.
-3. This index lists every `D-PHUSE-NN` anchor. It MUST stay complete.
+3. This index lists every `D-<PROJECT>-<NN>` anchor. It MUST stay complete.
 4. New decisions append the next free number. Existing anchors are never renumbered or reused.
 5. Editing a decision means editing its owning file and, when the one-line summary changes, the index row here.

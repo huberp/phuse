@@ -6,21 +6,21 @@ see: "docs/test-matrix.md#conventions"
 
 # Test matrix (phuse)
 
-Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the index (wins on conflict). Design decisions: `docs/design/` — [docs/design/Design-Index.md](design/Design-Index.md) is the index (`D-PHUSE-NN`).
+Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the index (wins on conflict). Design decisions: `docs/design/` — [docs/design/Design-Index.md](design/Design-Index.md) is the index (`D-<PROJECT>-<NN>`).
 
 ## Conventions
 
-- Section rows cite the spec section anchor (`S-<SLUG>-<NN>`). `grep -n 'S-QUERY-1' docs/test-matrix.md` finds a block, `grep -n 'REQ-CORRECTION-1' docs/test-matrix.md` finds an ID. Do not read this file whole.
-- ID format `REQ-<SLUG>-<NN>`. Tests are functions under `tests/`; run one with `pytest -q -k <name>`. One test may cover several IDs. Every test a `done` row names carries a comment directly above it, `# tests: REQ-<SLUG>-<NN>, ...` (any comment opener, D-PHUSE-43), naming every REQ whose row lists it.
+- Section rows cite the spec section anchor (`S-<ASPECT>-<NN>`). `grep -n 'S-QUERY-1' docs/test-matrix.md` finds a block, `grep -n 'REQ-CORRECTION-1' docs/test-matrix.md` finds an ID. Do not read this file whole.
+- ID format `REQ-<ASPECT>-<NN>`. Tests are functions under `tests/`; run one with `pytest -q -k <name>`. One test may cover several IDs. Every test a `done` row names carries a comment directly above it, `# tests: REQ-<ASPECT>-<NN>, ...` (any comment opener, D-PHUSE-43), naming every REQ whose row lists it.
 - Status: `done` = test exists; `n/t` = not testable (reason). A `todo` row fails the drift check (D-PHUSE-40); write the test first and add the row as `done` with it.
-- `scripts/check_drift.py` enforces this matrix against the spec and the tests in CI: every row ID is a defined REQ, every REQ has a row, the Section cell is the owning section, every `done` row names an existing test, every `S`/`D` anchor appears in its index, every named test's `tests:` comment and the row agree both ways, and the `REQ-<SLUG>-1 to N` range in `docs/spec/Spec-Index.md` equals the section's requirement count.
+- `scripts/check_drift.py` enforces this matrix against the spec and the tests in CI: every row ID is a defined REQ, every REQ has a row, the Section cell is the owning section, every `done` row names an existing test, every `S`/`D` anchor appears in its index, every named test's `tests:` comment and the row agree both ways, and the `REQ-<ASPECT>-1 to N` range in `docs/spec/Spec-Index.md` equals the section's requirement count.
 
 ## 1. Scope
 
 | ID | Section | Rule | Test | Scenario | Status |
 |---|---|---|---|---|---|
 | REQ-SCOPE-1 | S-SCOPE-1 | `phuse setup` is the only command that accesses the network | tests/test_offline_contract.py::test_cli_commands_run_without_network (socket + urllib blocked) | run every other command with network access blocked | done |
-| REQ-SCOPE-2 | S-SCOPE-1 | this repository contains all phuse artifacts | test_repository_contains_all_artifacts, test_checks_share_spec_and_design_directories, test_code_files_cover_src_and_scripts | repository layout: `docs/spec/` (one file per section), `docs/design/` (one file per aspect), `src/phuse/`, `tests/` present; anchor, drift and store checks follow shared directories; coverage scans `src/` and `scripts/` only | done |
+| REQ-SCOPE-2 | S-SCOPE-1 | this repository contains all phuse artifacts | test_repository_contains_all_artifacts, test_checks_share_spec_and_design_directories, test_code_files_cover_src_and_scripts, test_decision_prefix_derives_from_project_id | repository layout: `docs/spec/` (one file per section), `docs/design/` (one file per aspect), `src/phuse/`, `tests/` present; anchor, drift and store checks follow shared directories; coverage scans `src/` and `scripts/` only; decision prefix derives from `project_id` | done |
 | REQ-SCOPE-3 | S-SCOPE-1 | library modules provide the full functionality; CLI is a thin layer | test_library_modules_import_without_cli | import `phuse.store`, `phuse.indexer`, `phuse.query`, `phuse.chunker`, `phuse.embedder`, `phuse.prose`, `phuse.graph` without the CLI | done |
 | REQ-SCOPE-4 | S-SCOPE-1 | no network service | — | — | n/t: no service exists by design (D-PHUSE-1) |
 
@@ -132,6 +132,8 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | REQ-GRAPHEXPORT-28 | S-GRAPHEXPORT-1 | repeated exports produce identical coordinates | test_graphml_pca_layout_fallback_is_deterministic | reproducibility | done |
 | REQ-GRAPHEXPORT-29 | S-GRAPHEXPORT-1 | PCA layout is not persisted | test_graphml_pca_layout_has_no_side_effects | SQLite remains unchanged | done |
 | REQ-GRAPHEXPORT-30 | S-GRAPHEXPORT-1 | PCA layout does not change queries | test_graphml_pca_layout_has_no_side_effects | query results remain unchanged | done |
+| REQ-GRAPHEXPORT-31 | S-GRAPHEXPORT-1 | every edge carries `weight`, declared GraphML `double` | test_graphml_export | key `e_weight` declared for edges and present on every edge | done |
+| REQ-GRAPHEXPORT-32 | S-GRAPHEXPORT-1 | edges other than `similar` carry `weight` 1 | test_graphml_export, test_graphml_similarity_threshold | stored and `chunk-of` edges weigh 1, with and without `--similar` | done |
 
 ## 9. Python support
 
@@ -187,3 +189,27 @@ Spec: `docs/spec/` — [docs/spec/Spec-Index.md](spec/Spec-Index.md) is the inde
 | REQ-GRAPHCLUSTERING-12 | S-GRAPHCLUSTERING-1 | repeated exports produce identical `phuse_cluster` values | test_graphml_clustering_reproducible | reproducibility | done |
 | REQ-GRAPHCLUSTERING-13 | S-GRAPHCLUSTERING-1 | clustering layout is not persisted | test_graphml_clustering_no_side_effects | SQLite remains unchanged | done |
 | REQ-GRAPHCLUSTERING-14 | S-GRAPHCLUSTERING-1 | clustering layout does not change queries | test_graphml_clustering_no_side_effects | query results remain unchanged | done |
+
+## 13. Graph similarity
+
+| ID | Section | Rule | Test | Scenario | Status |
+|---|---|---|---|---|---|
+| REQ-GRAPHSIMILARITY-1 | S-GRAPHSIMILARITY-1 | similarity edges only with `--similar` | test_graphml_similarity_threshold | no `similar` edge without the option | done |
+| REQ-GRAPHSIMILARITY-2 | S-GRAPHSIMILARITY-1 | similarity input is every embedding regardless of filters | test_graphml_similarity_input_ignores_kind_filter | `--kind code` mutual k=1 finds no pair because the neighbour of chunk 2 is a spec chunk | done |
+| REQ-GRAPHSIMILARITY-3 | S-GRAPHSIMILARITY-1 | pair similarity is the cosine; no self pairs | test_graphml_similarity_threshold | weights equal the cosines 0.8 and 0.96; the exact edge set holds no self pair | done |
+| REQ-GRAPHSIMILARITY-4 | S-GRAPHSIMILARITY-1 | threshold mode keeps pairs at or above `--sim-min` | test_graphml_similarity_threshold | 0.7 keeps two pairs, 0.5 adds the 0.6 pair | done |
+| REQ-GRAPHSIMILARITY-5 | S-GRAPHSIMILARITY-1 | neighbour set: `--sim-k` most similar, lower chunk id wins ties | test_graphml_similarity_knn_tie_break | chunks 4 and 5 tie at 0 and pick chunk 1 | done |
+| REQ-GRAPHSIMILARITY-6 | S-GRAPHSIMILARITY-1 | knn mode takes the union of neighbour sets | test_graphml_similarity_knn_tie_break | k=1 and k=2 edge sets | done |
+| REQ-GRAPHSIMILARITY-7 | S-GRAPHSIMILARITY-1 | mutual mode needs both directions and `--sim-min` | test_graphml_similarity_mutual | k=1, k=2, k=2 with 0.7, defaults, and -1 | done |
+| REQ-GRAPHSIMILARITY-8 | S-GRAPHSIMILARITY-1 | per-mode defaults 0.7; 5; 10 and 0.5 | test_graphml_similarity_threshold, test_graphml_similarity_knn_tie_break, test_graphml_similarity_mutual | exports without `--sim-k` or `--sim-min` | done |
+| REQ-GRAPHSIMILARITY-9 | S-GRAPHSIMILARITY-1 | `--sim-k` below 1 or `--sim-min` outside -1 to 1 exits 2 | test_graphml_similarity_parameter_validation, tests/test_cli_contract.py::test_graph_similar_parameter_errors | rejected values, no output file; boundary values -1 and 1 accepted | done |
+| REQ-GRAPHSIMILARITY-10 | S-GRAPHSIMILARITY-1 | unused `--sim-k`/`--sim-min` exits 2 | test_graphml_similarity_parameter_validation, tests/test_cli_contract.py::test_graph_similar_parameter_errors | parameter without `--similar` or with a mode that does not use it | done |
+| REQ-GRAPHSIMILARITY-11 | S-GRAPHSIMILARITY-1 | hash-embedder store refuses `--similar` with exit 2 | test_graphml_similarity_refuses_hash_store, tests/test_cli_contract.py::test_graph_similar_refuses_hash_store | marker `hash` → error, no output file; plain export still works | done |
+| REQ-GRAPHSIMILARITY-12 | S-GRAPHSIMILARITY-1 | one edge per pair, lower to higher chunk id, `rel` `similar` | test_graphml_similarity_threshold | edge keys `(1, 2)` and `(2, 3)` appear once each | done |
+| REQ-GRAPHSIMILARITY-13 | S-GRAPHSIMILARITY-1 | both endpoints are exported chunk nodes | test_graphml_similarity_input_ignores_kind_filter | `--kind code` keeps `(1, 2)` and drops pairs with spec chunks | done |
+| REQ-GRAPHSIMILARITY-14 | S-GRAPHSIMILARITY-1 | `--rel` without `similar` drops similarity edges | test_graphml_similarity_rel_filter | `--rel uses` and `--rel similar` | done |
+| REQ-GRAPHSIMILARITY-15 | S-GRAPHSIMILARITY-1 | similarity edges carry `weight` = pair similarity | test_graphml_similarity_threshold | weights 0.8, 0.6, 0.96 | done |
+| REQ-GRAPHSIMILARITY-16 | S-GRAPHSIMILARITY-1 | similarity edges leave `x`, `y`, `phuse_cluster` unchanged | test_graphml_similarity_keeps_layout | node data identical with and without `--similar` for pca and clustering | done |
+| REQ-GRAPHSIMILARITY-17 | S-GRAPHSIMILARITY-1 | repeated exports give identical similarity edges | test_graphml_similarity_reproducible | byte-identical documents | done |
+| REQ-GRAPHSIMILARITY-18 | S-GRAPHSIMILARITY-1 | similarity is not persisted | test_graphml_similarity_no_side_effects | SQLite dump unchanged, no `similar` row in `edges` | done |
+| REQ-GRAPHSIMILARITY-19 | S-GRAPHSIMILARITY-1 | similarity does not change queries | test_graphml_similarity_no_side_effects | query results and corrections unchanged | done |

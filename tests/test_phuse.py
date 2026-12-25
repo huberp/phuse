@@ -654,7 +654,213 @@ def test_graphml_clustering_no_side_effects(tmp_path: Path, store: Store):
     assert after_corrections == before_corrections
 
 
-# tests: REQ-GRAPHEXPORT-1, REQ-GRAPHEXPORT-2, REQ-GRAPHEXPORT-13, REQ-GRAPHEXPORT-14
+# Pair similarities of the fixture vectors: (1,2) 0.8, (1,3) 0.6, (2,3) 0.96,
+# (2,5) -0.6, (3,5) -0.8; every pair with chunk 4 and the pair (1,5) is 0.
+SIMILARITY_CHUNKS = (
+    (1, "a", "a.cpp", [1, 0, 0], "function"),
+    (2, "b", "a.cpp", [0.8, 0.6, 0], "function"),
+    (3, "c", "b.md", [0.6, 0.8, 0], "section"),
+    (4, "d", "b.md", [0, 0, 1], "section"),
+    (5, "e", "c.cpp", [0, -1, 0], "function"),
+)
+
+
+@pytest.fixture()
+def similarity_store(tmp_path: Path) -> Store:
+    store = Store(tmp_path / "similarity.db")
+    for chunk in SIMILARITY_CHUNKS:
+        _insert_layout_chunk(store, *chunk)
+    store.conn.execute(
+        "INSERT INTO edges(src, dst, rel, path) VALUES ('a', 'd', 'uses', 'a.cpp')")
+    store.conn.commit()
+    return store
+
+
+def _weighted_edges(path: Path) -> list[tuple[str, str, str, float]]:
+    import xml.etree.ElementTree as ET
+
+    result = []
+    for edge in ET.parse(path).getroot().findall(f"{GRAPHML_NS}graph/{GRAPHML_NS}edge"):
+        data = {d.get("key"): d.text for d in edge.findall(f"{GRAPHML_NS}data")}
+        result.append((edge.get("source"), edge.get("target"), data["e_rel"],
+                       float(data["e_weight"])))
+    return result
+
+
+def _similar_edges(path: Path) -> dict[tuple[int, int], float]:
+    return {(int(source), int(target)): weight
+            for source, target, rel, weight in _weighted_edges(path) if rel == "similar"}
+
+
+# tests: REQ-GRAPHSIMILARITY-1, REQ-GRAPHSIMILARITY-3, REQ-GRAPHSIMILARITY-4, REQ-GRAPHSIMILARITY-8, REQ-GRAPHSIMILARITY-12, REQ-GRAPHSIMILARITY-15, REQ-GRAPHEXPORT-32
+def test_graphml_similarity_threshold(tmp_path: Path, similarity_store: Store):
+    from phuse.graph import export_graphml
+
+    plain = tmp_path / "plain.graphml"
+    export_graphml(similarity_store, plain)
+    assert _similar_edges(plain) == {}
+
+    out = tmp_path / "threshold.graphml"
+    stats = export_graphml(similarity_store, out, similar="threshold")
+    edges = _weighted_edges(out)
+    assert stats["edges"] == len(edges)
+    assert _similar_edges(out) == pytest.approx({(1, 2): 0.8, (2, 3): 0.96})
+    assert len([edge for edge in edges if edge[2] == "similar"]) == 2
+    assert all(weight == 1.0 for _, _, rel, weight in edges if rel != "similar")
+
+    lower = tmp_path / "lower.graphml"
+    export_graphml(similarity_store, lower, similar="threshold", sim_min=0.5)
+    assert _similar_edges(lower) == pytest.approx({(1, 2): 0.8, (1, 3): 0.6, (2, 3): 0.96})
+
+
+# tests: REQ-GRAPHSIMILARITY-5, REQ-GRAPHSIMILARITY-6, REQ-GRAPHSIMILARITY-8
+def test_graphml_similarity_knn_tie_break(tmp_path: Path, similarity_store: Store):
+    from phuse.graph import export_graphml
+
+    one = tmp_path / "one.graphml"
+    export_graphml(similarity_store, one, similar="knn", sim_k=1)
+    # chunk 4 ties at 0 with 1, 2, 3, 5 and chunk 5 ties at 0 with 1 and 4:
+    # the lower chunk id wins both ties
+    assert set(_similar_edges(one)) == {(1, 2), (2, 3), (1, 4), (1, 5)}
+
+    two = tmp_path / "two.graphml"
+    export_graphml(similarity_store, two, similar="knn", sim_k=2)
+    assert set(_similar_edges(two)) == {(1, 2), (1, 3), (2, 3), (1, 4), (2, 4),
+                                        (1, 5), (4, 5)}
+
+    default = tmp_path / "default.graphml"
+    export_graphml(similarity_store, default, similar="knn")
+    assert len(_similar_edges(default)) == 5 * 4 // 2
+
+
+# tests: REQ-GRAPHSIMILARITY-7, REQ-GRAPHSIMILARITY-8
+def test_graphml_similarity_mutual(tmp_path: Path, similarity_store: Store):
+    from phuse.graph import export_graphml
+
+    cases = (
+        ({"sim_k": 1}, {(2, 3)}),
+        ({"sim_k": 2}, {(1, 2), (1, 3), (2, 3)}),
+        ({"sim_k": 2, "sim_min": 0.7}, {(1, 2), (2, 3)}),
+        ({}, {(1, 2), (1, 3), (2, 3)}),
+        ({"sim_min": -1}, {(i, j) for i in range(1, 6) for j in range(i + 1, 6)}),
+    )
+    for index, (options, expected) in enumerate(cases):
+        out = tmp_path / f"mutual{index}.graphml"
+        export_graphml(similarity_store, out, similar="mutual", **options)
+        assert set(_similar_edges(out)) == expected, options
+
+
+# tests: REQ-GRAPHSIMILARITY-2, REQ-GRAPHSIMILARITY-13
+def test_graphml_similarity_input_ignores_kind_filter(tmp_path: Path,
+                                                      similarity_store: Store):
+    from phuse.graph import export_graphml
+
+    mutual = tmp_path / "mutual.graphml"
+    # over all chunks the only mutual pair for k=1 is (2, 3); over the code
+    # chunks alone (1, 2) would be mutual
+    export_graphml(similarity_store, mutual, kind="code", similar="mutual", sim_k=1)
+    assert _similar_edges(mutual) == {}
+
+    threshold = tmp_path / "threshold.graphml"
+    export_graphml(similarity_store, threshold, kind="code", similar="threshold", sim_min=0.5)
+    assert set(_similar_edges(threshold)) == {(1, 2)}
+
+
+# tests: REQ-GRAPHSIMILARITY-14
+def test_graphml_similarity_rel_filter(tmp_path: Path, similarity_store: Store):
+    from phuse.graph import export_graphml
+
+    uses = tmp_path / "uses.graphml"
+    export_graphml(similarity_store, uses, rels=["uses"], similar="threshold")
+    assert {edge[2] for edge in _weighted_edges(uses)} == {"uses"}
+
+    similar = tmp_path / "similar.graphml"
+    export_graphml(similarity_store, similar, rels=["similar"], similar="threshold")
+    assert {edge[2] for edge in _weighted_edges(similar)} == {"similar"}
+
+
+# tests: REQ-GRAPHSIMILARITY-9, REQ-GRAPHSIMILARITY-10
+def test_graphml_similarity_parameter_validation(tmp_path: Path, similarity_store: Store):
+    from phuse.graph import export_graphml
+
+    out = tmp_path / "invalid.graphml"
+    for options in (
+        {"similar": "knn", "sim_k": 0},
+        {"similar": "mutual", "sim_k": -3},
+        {"similar": "threshold", "sim_min": 1.5},
+        {"similar": "mutual", "sim_min": -1.01},
+        {"sim_k": 3},
+        {"sim_min": 0.5},
+        {"similar": "threshold", "sim_k": 3},
+        {"similar": "knn", "sim_min": 0.5},
+        {"similar": "nearest"},
+    ):
+        with pytest.raises(ValueError):
+            export_graphml(similarity_store, out, **options)
+        assert not out.exists(), options
+    export_graphml(similarity_store, out, similar="threshold", sim_min=-1)
+    export_graphml(similarity_store, out, similar="mutual", sim_k=1, sim_min=1)
+
+
+# tests: REQ-GRAPHSIMILARITY-11
+def test_graphml_similarity_refuses_hash_store(tmp_path: Path, similarity_store: Store):
+    from phuse.graph import export_graphml
+
+    similarity_store.meta_set("embedder", "hash")
+    out = tmp_path / "hash.graphml"
+    with pytest.raises(ValueError, match="hash"):
+        export_graphml(similarity_store, out, similar="knn")
+    assert not out.exists()
+    export_graphml(similarity_store, out)
+    assert out.exists()
+
+
+# tests: REQ-GRAPHSIMILARITY-16
+def test_graphml_similarity_keeps_layout(tmp_path: Path, similarity_store: Store):
+    from phuse.graph import export_graphml
+
+    for layout in ("pca", "clustering"):
+        plain = tmp_path / f"{layout}.graphml"
+        similar = tmp_path / f"{layout}-similar.graphml"
+        export_graphml(similarity_store, plain, layout=layout)
+        export_graphml(similarity_store, similar, layout=layout, similar="knn", sim_k=2)
+        assert _similar_edges(similar)
+        assert _graphml_nodes(similar) == _graphml_nodes(plain)
+
+
+# tests: REQ-GRAPHSIMILARITY-17
+def test_graphml_similarity_reproducible(tmp_path: Path, similarity_store: Store):
+    from phuse.graph import export_graphml
+
+    first = tmp_path / "first.graphml"
+    second = tmp_path / "second.graphml"
+    export_graphml(similarity_store, first, similar="mutual", sim_k=2)
+    export_graphml(similarity_store, second, similar="mutual", sim_k=2)
+    assert first.read_bytes() == second.read_bytes()
+
+
+# tests: REQ-GRAPHSIMILARITY-18, REQ-GRAPHSIMILARITY-19
+def test_graphml_similarity_no_side_effects(tmp_path: Path, store: Store):
+    from phuse.graph import export_graphml
+
+    # a missing marker reads as MiniLM, which admits similarity export on the
+    # hash-built fixture
+    store.conn.execute("DELETE FROM meta WHERE key = 'embedder'")
+    store.conn.commit()
+    before_dump = list(store.conn.iterdump())
+    before_results, before_corrections = search(
+        store, HashEmbedder(), "serialization", k=20, min_sim=0)
+    export_graphml(store, tmp_path / "similar.graphml", similar="knn")
+    after_results, after_corrections = search(
+        store, HashEmbedder(), "serialization", k=20, min_sim=0)
+    assert _similar_edges(tmp_path / "similar.graphml")
+    assert list(store.conn.iterdump()) == before_dump
+    assert after_results == before_results
+    assert after_corrections == before_corrections
+    assert not store.conn.execute("SELECT 1 FROM edges WHERE rel = 'similar'").fetchone()
+
+
+# tests: REQ-GRAPHEXPORT-1, REQ-GRAPHEXPORT-2, REQ-GRAPHEXPORT-13, REQ-GRAPHEXPORT-14, REQ-GRAPHEXPORT-31, REQ-GRAPHEXPORT-32
 def test_graphml_export(tmp_path: Path, store: Store):
     import xml.etree.ElementTree as ET
 
@@ -689,7 +895,14 @@ def test_graphml_export(tmp_path: Path, store: Store):
     assert len(edges) == stats["edges"]
     data = node_data[next(iter({str(cid) for cid in chunk_paths}))]
     assert set(data) == {"n_label", "n_kind", "n_path", "n_line"}
-    assert {d.get("key") for e in edges for d in e.findall(f"{GRAPHML_NS}data")} == {"e_rel"}
+    keys = {key.get("id"): key for key in root.findall(f"{GRAPHML_NS}key")}
+    assert keys["e_weight"].get("attr.name") == "weight"
+    assert keys["e_weight"].get("attr.type") == "double"
+    assert keys["e_weight"].get("for") == "edge"
+    for edge in edges:
+        edge_data = {d.get("key"): d.text for d in edge.findall(f"{GRAPHML_NS}data")}
+        assert set(edge_data) == {"e_rel", "e_weight"}
+        assert float(edge_data["e_weight"]) == 1.0
 
 
 # tests: REQ-GRAPHEXPORT-3, REQ-GRAPHEXPORT-4, REQ-GRAPHEXPORT-5, REQ-GRAPHEXPORT-13, REQ-GRAPHEXPORT-14
@@ -1089,20 +1302,20 @@ def test_library_modules_import_without_cli():
 
 
 def test_chunk_markdown_strips_frontmatter():
-    source = "---\nslug: PROSE\n---\n\n# Title\n\nBody text.\n"
+    source = "---\naspect: PROSE\n---\n\n# Title\n\nBody text.\n"
     result = chunk_markdown("spec/x.md", source)
     text = "\n".join(c.text for c in result.chunks)
-    assert "slug" not in text
+    assert "aspect" not in text
     assert "---" not in text
     assert any("Body text." in c.text for c in result.chunks)
 
 
 def test_chunk_markdown_strips_crlf_frontmatter():
     # the indexer decodes raw bytes, so CRLF text reaches chunk_markdown unnormalized
-    source = "---\r\nslug: PROSE\r\n---\r\n\r\n# Title\r\n\r\nBody text.\r\n"
+    source = "---\r\naspect: PROSE\r\n---\r\n\r\n# Title\r\n\r\nBody text.\r\n"
     result = chunk_markdown("spec/x.md", source)
     text = "\n".join(c.text for c in result.chunks)
-    assert "slug" not in text
+    assert "aspect" not in text
     assert "---" not in text
     assert any("Body text." in c.text for c in result.chunks)
 
